@@ -1,0 +1,22 @@
+{
+  "name": "porto-lume",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5208 --strictPort",
+    "build": "tsc --noEmit && vite build --base=./ && python3 scripts/archive.py",
+    "preview": "vite preview --port 5208 --strictPort",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource/outfit": "6.0.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "esbuild": "0.28.2"
+  }
+}

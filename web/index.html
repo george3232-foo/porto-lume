@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#173345">
+<title>Porto Lume · A living waterfront</title><link rel="icon" type="image/svg+xml" href="./harbor.svg">
+</head>
+<body>
+<main id="world" aria-label="Animated 3D model of Porto Lume"><canvas id="city" aria-label="Porto Lume, interactive 3D waterfront" tabindex="0"></canvas></main>
+<section id="loading" aria-live="polite"><img alt="" src="./harbor.svg"><h1>Porto Lume</h1><span id="progress">Opening the harbour</span><div class="meter"><i></i></div></section>
+<div id="interface">
+  <header><img src="./harbor.svg" alt=""><div><h1>Porto Lume</h1><div class="stamp"><b></b> <span id="status">Live</span> <i></i> <time id="time">10:10</time></div></div></header>
+  <div class="tools glass" role="group" aria-label="Display options">
+    <button data-icon="settings" id="gear" aria-label="View settings" title="View settings" aria-expanded="false"></button>
+    <button data-icon="screen" id="screen" aria-label="Full screen" title="Full screen (F)"></button>
+    <button data-icon="hide" id="hide" aria-label="Hide controls" title="Hide controls (H)"></button>
+  </div>
+  <aside class="glass" id="settings" hidden>
+    <div class="eyebrow">View settings</div>
+    <fieldset><legend>Shadow detail</legend><div id="quality"><button data-quality="0">Low</button><button data-quality="1">Medium</button><button data-quality="2">High</button></div></fieldset>
+    <button class="switchline" id="turn" aria-pressed="false">Auto orbit<span class="switch"></span></button>
+    <button class="switchline" id="breeze" aria-pressed="true">Sea breeze<span class="switch"></span></button>
+    <div class="guide"><div>Orbit<span>Drag</span></div><div>Pan<span>Right drag · two fingers</span></div><div>Zoom<span>Scroll · pinch</span></div><div>Follow a vehicle<span>Click · tap</span></div><div>Pause<span>Space</span></div></div>
+    <a href="./Porto-Lume.glb" download>Download base model <span data-icon="save"></span></a>
+    <a href="./Porto-Lume-ThreeJS.zip" download>Download animated city <span data-icon="save"></span></a>
+  </aside>
+  <div id="zoom" class="glass" role="group" aria-label="Camera controls">
+    <button data-icon="plus" id="in" title="Zoom in (+)" aria-label="Zoom in"></button>
+    <button data-icon="minus" id="out" title="Zoom out (−)" aria-label="Zoom out"></button>
+    <i></i><button data-icon="home" id="home" title="Reset view (R)" aria-label="Reset view"></button>
+  </div>
+  <div id="bottom">
+    <nav id="views" class="glass" aria-label="Choose a view" hidden></nav>
+    <div class="dock glass">
+      <button data-icon="pause" id="play" aria-label="Pause" title="Pause (Space)"></button>
+      <button id="speed" aria-label="Change speed" title="Change speed">1×</button>
+      <i></i>
+      <button data-icon="left" id="prev" aria-label="Previous view" title="Previous view (←)"></button>
+      <button id="camera" aria-label="Choose a view" aria-expanded="false"><span data-icon="view" id="camicon"></span><span id="place">City overview</span><span data-icon="up" id="caret"></span></button>
+      <button data-icon="right" id="next" aria-label="Next view" title="Next view (→)"></button>
+    </div>
+  </div>
+  <div id="hint" role="status"></div>
+</div>
+<button id="show" class="glass" data-icon="eye" title="Show controls (H)" aria-label="Show controls" hidden></button>
+<script type="module" src="./src/main.ts"></script></body></html>

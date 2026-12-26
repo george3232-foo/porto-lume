@@ -1,0 +1,28 @@
+"""Write the distributable static site and a local-only launcher. No npm install needed by the recipient."""
+from pathlib import Path
+import zipfile,shutil
+root=Path(__file__).resolve().parents[1];out=root/'dist';arc=out/'Porto-Lume-ThreeJS.zip'
+for folder,name in [('three','Three'),('@fontsource/outfit','Outfit')]:
+    shutil.copyfile(root/'node_modules'/folder/'LICENSE',out/(name+'-LICENSE.txt'))
+with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+    for path in sorted(out.rglob('*')):
+        if path==arc or not path.is_file():continue
+        if path.name=='index.html':
+            html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
+        else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
+    z.write(root/'scripts'/'start.py','Porto Lume/start.py')
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  A living waterfront
+
+Unzip first. Run python3 start.py in this folder (Windows: py start.py).
+A local-only server opens the city in your browser. Stop it with Ctrl+C.
+Alternatively host this folder on any ordinary static web server.
+All models, painted textures, lettering and fonts are included. No external services are required.
+
+Drag to orbit; right-drag or use two fingers to pan. Scroll or pinch to zoom.
+Click a vehicle to follow. Drag to release. Use the camera menu to visit Platform 1
+or the Tugboat circuit. Space pauses, arrows change views, R resets, H hides the UI.
+The model download is the static, 11-vehicle base. The page supplies the animated
+coaches, passengers, crew, smoke, water and traffic. Keep all site files together.
+''')
+with zipfile.ZipFile(arc) as z:assert z.testzip() is None
+print('Packaged',arc.name,arc.stat().st_size,'bytes')

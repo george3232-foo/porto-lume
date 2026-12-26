@@ -1,0 +1,14 @@
+# Local modelling references and side-by-side studies
+/Screenshot_*.png
+/Red car - reference comparison.jpg
+
+# Generated files and local tools
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+*.blend@
+.DS_Store
+.env
+.env.*
+node_modules/
+dist/
