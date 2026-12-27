@@ -500,6 +500,7 @@ export function buildCity(w: World) {
       detail.addLevel(fine.mesh(paint), 0);
       detail.addLevel(new T.Group(), 72, 0.1);
       block.add(shell, detail);
+      block.userData.cityScenery = true;
       w.scene.add(block);
     }
   return buildDistricts(w, regionalPaint(), m, fine);

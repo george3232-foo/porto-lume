@@ -180,9 +180,8 @@
   gap: 4px;
 }
 .phone-links {
-  position: absolute;
-  bottom: clamp(3px, calc(8.5dvh - 47px), 12px);
-  right: 9px;
+  margin: 7px 9px 7px auto;
+  flex: 0 0 116px;
   display: grid;
   gap: 5px;
 }
@@ -209,6 +208,48 @@
 }
 #apps .night-launch:hover {
   background: #604194;
+}
+.out-poster > b {
+  text-wrap: balance;
+}
+.out-poster > strong {
+  color: var(--gold);
+}
+.out-stop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 6px 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.out-stop[aria-current] {
+  border-color: var(--stamp);
+  background: #216064;
+}
+.out-stop:disabled {
+  opacity: 0.8;
+  background: #0b223b66;
+}
+.out-stop svg {
+  width: 38px;
+  height: 38px;
+  padding: 5px;
+  color: var(--stamp);
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+}
+.out-stop small,
+.out-stop strong {
+  display: block;
+  font-size: 13px;
+  color: var(--stamp);
+}
+.out-stop span:last-child {
+  grid-column: 1/-1;
+  color: #d0e3e6;
+  font-weight: 400;
+  font-size: 14px;
 }
 #apps .night-poster {
   background:
@@ -536,7 +577,7 @@
     padding-block: 4px;
   }
   .phone-links {
-    bottom: 4px;
+    margin-block: 4px;
     gap: 3px;
   }
   .app-wallpaper > div {
@@ -571,7 +612,7 @@
     flex-direction: column;
   }
   .phone-links {
-    position: static;
+    flex: none;
     margin: auto 10px 8px;
     align-self: stretch;
     gap: 5px;

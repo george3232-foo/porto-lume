@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { deckY } from './region';
+import { roadGrade } from './driver';
 import type { Spot } from './layout';
 import type { StreetsWorld } from './spatial';
 import type { Unit } from './responseTypes';
@@ -144,11 +144,7 @@ export function responseArt(w: StreetsWorld) {
         boat ? 0.026 * sin(clock * 1.72) : 0,
         'YXZ',
       );
-      if (k in road && u.z < -640) {
-        const slope = 0.5 * (deckY(u.x + 1) - deckY(u.x - 1));
-        origin.rotation.x = Math.atan(slope * sin(u.yaw));
-        origin.rotation.z = Math.atan(slope * cos(u.yaw));
-      }
+      if (k in road || k === 'barrier') origin.rotation.set(0, -u.yaw, roadGrade(u.x, u.z), 'ZYX');
       origin.updateMatrix();
       place(0, 0, 0);
       put(part(k));
@@ -194,6 +190,7 @@ export function responseArt(w: StreetsWorld) {
             lens(0xfffedc, 0, -0.164, -1.838, 0.229, 0.127, 0.229);
             place(target.x, target.y + 0.048, target.z, r, 1, r);
             local.quaternion.copy(origin.quaternion).invert();
+            local.rotateZ(roadGrade(u.target.x, u.target.z, Math.max(2, r)));
             put(pool, 0xffef9a, 1.39);
           }
         }
@@ -224,6 +221,11 @@ export function responseArt(w: StreetsWorld) {
         for (const s of sides) {
           for (const a of axles) {
             place(s * (x - r * 0.243), r, a, r);
+            // Match the tyre contact to the mesh even across a ramp joint.
+            if (origin.rotation.z) {
+              from.set(local.position.x, 0, a).applyMatrix4(origin.matrix);
+              local.position.y += (w.height(from.x, from.z, from.y) - from.y) / cos(origin.rotation.z);
+            }
             local.rotation.set(state.roll, s > 0 ? 0 : PI, 0);
             put(part('wheel'));
           }

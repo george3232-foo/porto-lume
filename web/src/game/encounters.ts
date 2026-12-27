@@ -1,3 +1,4 @@
+import { inCountry } from './country';
 import type { Pose, Spot, Target } from './layout';
 import type { ActionPose, Fighter, Role } from './responseTypes';
 import type { Input } from './controls';
@@ -381,11 +382,8 @@ export class Encounters {
           x = known.x + 14 * Math.cos(a),
           z = known.z + 14 * Math.sin(a);
         if (
-          Math.abs(x) > 333 ||
-          z > 16 ||
-          z < -596 ||
-          this.w.height(x, z) < 0.1 ||
-          this.w.blocked(x, z, 0.45, 0.12)
+          (!inCountry(x, z) && (Math.abs(x) > 333 || z > 16 || z < -596 || this.w.height(x, z) < 0.1)) ||
+          this.w.blocked(x, z, 0.45, this.w.height(x, z))
         )
           continue;
         if (Math.hypot(p.x - x, p.z - z) < 10) continue;

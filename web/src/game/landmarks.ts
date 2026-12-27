@@ -136,6 +136,7 @@ export function buildLandmarks(w: World) {
         mesh.setColorAt(j, tint.setHex(colors[i][j]));
       });
       mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.cityScenery = true;
       w.scene.add(mesh);
       list.length = colors[i].length = 0;
     });
@@ -144,6 +145,7 @@ export function buildLandmarks(w: World) {
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     const mesh = new T.Mesh(geo, lettering);
     mesh.name = name + ' • lettering';
+    mesh.userData.cityScenery = true;
     w.scene.add(mesh);
     pos.length = uv.length = 0;
   }

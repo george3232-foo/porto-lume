@@ -1,3 +1,4 @@
+import { countryY, dirtTrack } from './country';
 import type { Pose, Spot, Target } from './layout';
 import { roads, route, snap } from './navigation';
 import type { Unit, UnitKind } from './responseTypes';
@@ -146,7 +147,16 @@ export function createBackup(w: StreetsWorld) {
       if (!next || path.reduce((sum, b, i) => sum + (i ? dist(b, path[i - 1]) : 0), 0) > radius * 2.5) continue;
       const yaw = a.divided ? a.yaw : u === gate ? heading(next, a) : heading(a, next);
       // On Via Marina the north half is also a live tramway.
-      const side = u === gate ? (a.z > 1.69 && sin(yaw) < 0 ? -2.25 : 2.25) : a.divided ? -1.35 : 0;
+      const side =
+        u === gate
+          ? dirtTrack(a.x, a.z)
+            ? 0
+            : a.z > 1.69 && sin(yaw) < 0
+              ? -2.25
+              : 2.25
+          : a.divided
+            ? -1.35
+            : 0;
       const b = offset(a, yaw, 0, side),
         q = { ...b, yaw, y: w.height(b.x, b.z) };
       if (!clear(u, q, p)) continue;
@@ -231,7 +241,7 @@ export function createBackup(w: StreetsWorld) {
         x = u.x + (p.x - u.x) * t,
         z = u.z + (p.z - u.z) * t,
         y = from + (to - from) * t;
-      if (w.staticBlocked(x, z, 0.16, y - 0.22, y + 0.17)) return false;
+      if ((abs(x) > 336 && countryY(x, z) > y) || w.staticBlocked(x, z, 0.16, y - 0.22, y + 0.17)) return false;
     }
     return true;
   }
@@ -260,8 +270,17 @@ export function createBackup(w: StreetsWorld) {
     return true;
   }
   function altitude(a: Spot) {
-    let y = 26;
+    let y = 26 + countryY(a.x, a.z);
     for (const b of towers) {
+      const reach = (b.hi + 10 - y) / 0.4;
+      if (
+        reach <= 0 ||
+        a.x < b.left - reach ||
+        a.x > b.right + reach ||
+        a.z < b.near - reach ||
+        a.z > b.far + reach
+      )
+        continue;
       const d = hypot(a.x - clamp(a.x, b.left, b.right), a.z - clamp(a.z, b.near, b.far));
       y = max(y, b.hi + 10 - 0.4 * d);
     }

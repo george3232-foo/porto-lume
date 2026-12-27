@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  After Dark
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Beyond the City
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,6 +27,18 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
+
+Beyond the City  /  Phase 07
+In Free roam, press O or tap Phone > Outings. Start Postcards from Porto Lume
+and drive through the east or west city gates. Collect all four stamps in any
+order. Park and press F or tap the action button on foot. The fourth stamp
+pays EUR 400. Choose Outings to change stops, abandon the job or play again.
+Stamps, the active route, time and best result are saved with your game.
+
+M > Region shows both sides of the city. Use R in the map to switch views.
+Pick a destination or use 1 to 4: Bosco waterfall, Monte Alto viewpoint,
+Valle Verde cooperative and airport departures. Walk through the terminal
+to watch the aircraft from the north windows. The runway is restricted.
 
 After Dark  /  Phase 06
 Press N or tap the clock for After Dark. At 1x, one city minute passes per

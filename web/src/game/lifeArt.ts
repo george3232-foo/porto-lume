@@ -100,6 +100,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
   const groups = [boxes, round, lamps, shades.mesh, lights],
     local = new T.Object3D(),
     root = new T.Object3D(),
+    contact = new T.Vector3(),
     matrix = new T.Matrix4(),
     tint = new T.Color();
   function part(
@@ -132,7 +133,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
       return;
     }
     root.position.set(c.x, c.y, c.z);
-    root.rotation.set(c.pitch ?? 0, -c.yaw, 0, 'YXZ');
+    root.rotation.set(c.pitch ?? 0, -c.yaw, c.bank ?? 0, 'YXZ');
     root.scale.setScalar(1);
     root.updateMatrix();
     if (lights.visible) lights.setMatrixAt(lights.count++, root.matrix);
@@ -179,8 +180,14 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
         part(paint, side * 0.77, 1.146, -0.92, 0.086, 0.62, 0.083, 0.55);
       }
       for (const axle of [-1, 1]) {
-        part(black, side * 0.818, 0.33, axle * 1.34, 0.235, 0.66, 0.66, c.roll / 0.33, round);
-        if (near) part(0xb9c5bd, side * 0.941, 0.33, axle * 1.34, 0.025, 0.39, 0.39, c.roll / 0.33, round);
+        // Let each tyre follow easing joints independently of the chassis.
+        let hub = 0.33;
+        if (w && Math.abs(c.x) > 336) {
+          contact.set(side * 0.818, 0, axle * 1.34).applyMatrix4(root.matrix);
+          hub += (w.height(contact.x, contact.z, contact.y) - contact.y) / root.matrix.elements[5];
+        }
+        part(black, side * 0.818, hub, axle * 1.34, 0.235, 0.66, 0.66, c.roll / 0.33, round);
+        if (near) part(0xb9c5bd, side * 0.941, hub, axle * 1.34, 0.025, 0.39, 0.39, c.roll / 0.33, round);
       }
       if (patrol) {
         part(ivory, side * 0.895, 0.71, 0, 0.03, 0.18, 3.75);

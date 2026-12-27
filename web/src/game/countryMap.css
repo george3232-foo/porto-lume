@@ -1,0 +1,164 @@
+#menu #progress {
+  margin-bottom: 3px;
+}
+.outingHint {
+  color: var(--mint);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+#atlas:not(.coast, .regional) .row:not(:first-child) {
+  grid-template-columns: 0.85fr 1.22fr 1.1fr;
+  gap: 4px;
+}
+#atlas:not(.coast, .regional) .row:not(:first-child) button {
+  padding-inline: 2px;
+  font-size: clamp(12px, 1.6vw, 14px);
+  white-space: nowrap;
+}
+#region {
+  color: var(--gold);
+  border-color: #ffca6073;
+}
+#atlas.regional:not(.coast, .city) {
+  --chrome: 234px;
+  width: min(94vw, 1100px, calc((94dvh - var(--chrome)) * 2.5 + 36px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+#atlas.regional:not(.coast, .city) #chart {
+  grid-area: 2/1;
+  min-width: 0;
+  margin: 0;
+  box-shadow: 0 0 0 1px #b5e0de35;
+}
+#atlas.regional:not(.coast) .row:not(:first-child) {
+  grid-template-columns: 1fr auto auto;
+}
+#atlas.regional:not(.coast) #maptip {
+  grid-column: auto;
+}
+#countryStops {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+#countryStops button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 15%, transparent), #ffffff06);
+  font-size: clamp(13px, 1.65vw, 18px);
+  padding: 10px;
+  line-height: 1.2;
+}
+#countryStops b {
+  flex: none;
+  width: 1.65em;
+  line-height: 1.65;
+  text-align: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--accent);
+}
+#countryStops small {
+  display: block;
+  font-size: 0.85em;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+#countryStops button:hover,
+#countryStops [aria-pressed='true'] {
+  border-color: var(--accent);
+  background-color: #ffffff11;
+}
+#countryStops [aria-pressed='true'] b {
+  background: var(--gold);
+}
+#atlas button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+@media (max-width: 800px), (max-height: 560px) {
+  #countryStops {
+    gap: 5px;
+  }
+  #countryStops button {
+    padding: 6px 5px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) and (min-height: 561px) {
+  #atlas.regional:not(.coast, .city) {
+    width: 94vw;
+    padding: 12px;
+  }
+  #countryStops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #countryStops button {
+    min-height: 62px;
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  #atlas.regional:not(.coast) .row:not(:first-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+  #atlas.regional:not(.coast) #maptip {
+    grid-column: 1/-1;
+    min-height: 1.4em;
+  }
+}
+@media (max-height: 560px) {
+  #atlas.regional:not(.coast, .city) {
+    --chrome: 169px;
+    gap: 6px;
+    padding: 9px 12px;
+  }
+  #atlas.regional .row:first-child h2 {
+    font-size: 20px;
+  }
+  #countryStops button {
+    font-size: clamp(11px, 1.78vw, 14px);
+    padding: 4px;
+    min-height: 44px;
+    gap: 4px;
+  }
+  .outingHint {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 350px) and (min-width: 551px) {
+  #atlas.city #destinations button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #atlas.regional:not(.coast, .city) {
+    --chrome: 159px;
+    gap: 4px;
+  }
+  #atlas.regional #countryStops button {
+    font-size: 11px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 550px) and (max-height: 560px) {
+  #countryStops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #atlas.regional:not(.coast, .city) {
+    --chrome: 211px;
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  #atlas.regional .row:first-child h2 {
+    font-size: 19px;
+  }
+  #atlas.regional .row:first-child button {
+    padding-inline: 7px;
+  }
+}

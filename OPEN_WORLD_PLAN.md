@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified on `game/after-dark`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified on `game/beyond-the-city`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | Phase 7: Beyond the City · countryside, airport, mountains, farms and forests. |
+| Next milestone | **Phase 8: Land, Sea and Air** · boats, planes, helicopters, trains and heavy machinery. Start a new local branch from the verified Phase 7 release. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 6 acceptance criteria](#phase-6-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 7 acceptance criteria](#phase-7-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -66,7 +66,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [27. Phase 4: Life in Porto Lume](#27-phase-4-life-in-porto-lume)
 - [28. Phase 5: Law and Disorder](#28-phase-5-law-and-disorder)
 - [29. Phase 6: After Dark](#29-phase-6-after-dark)
-- [30. Preserving our current work](#30-preserving-our-current-work)
+- [30. Phase 7: Beyond the City](#30-phase-7-beyond-the-city)
+- [31. Preserving our current work](#31-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1516,7 +1517,62 @@ These are short samples. Four seven-weather cycles held steady at 237 geometries
 
 ---
 
-## 30. Preserving our current work
+## 30. Phase 7: Beyond the City
+
+[Technical brief](PHASE_7_BUILD_PROMPT.md) · local branch `game/beyond-the-city`, based on `520e1f8`. In **Free roam**, choose **O** or **Phone → Outings → Start outing**. Open **M → Region** to see both sides of the city. Choose a stop in Outings to reroute the job. Collect stamps on foot with **F**, **E** or the action button. Playable flight, rail, boats and heavy equipment are scheduled for Phase 8.
+
+### Phase 7 acceptance criteria
+
+- [x] Drive from the original waterfront through the city into both wings without a loading screen, fast travel or a vehicle change. Keep the A1 connected, the four portal openings clear and the other boundary walls intact.
+- [x] Follow the forest trail to the waterfall, climb the winding pass to the 61 m belvedere, cross the farm track to the staffed cooperative and walk into the passenger terminal. Protect the operating runway.
+- [x] Run the aircraft circuit, grazing sheep, windmill, forest wildlife, waterfall, rural traffic and pedestrians. Carry day, night, weather, lighting, audio and emergency calls into the new terrain.
+- [x] Support both perspectives, weather-dependent handling, touch controls, the regional map, GPS and changing destinations from the phone.
+- [x] Pay €400 once per completed outing. Keep partial stamps, elapsed time and results through reload. Accept the four previous v1 save formats. Block conflicting jobs, patrol-time stamp collection and invalid progress.
+- [x] Verify both pages and assets in the offline package, desktop and emulated touch play, earlier gameplay, original asset hashes and LAN delivery. Keep all six earlier releases independent.
+
+### Phase 7 verification
+
+**Continuous play.** The integrated test started at the Free roam spawn on Via Marina, entered the R:TN and drove to Bosco. It climbed the northern road to Monte Alto, descended the southern pass, crossed the city to Valle Verde and took the eastern loop to the airport. It covered **4,521.4 m driving and 150.9 m walking**, including the trip past the check-in desks to the north windows. The fourth stamp took the balance from €120 to €520 at 511.0 seconds. Health remained at 100. The test used the real 60 Hz player, steering controller, collision world and all 89 drivers. No position or time was reset en route.
+
+**Independent browser checks.** Chromium used selected starting positions for the approaches, collected the summit stamp first, reloaded at 61.06 m with the first-person camera, radio and next stop intact, then finished the set. Reloading at the terminal retained one fee, one completion and the best time. Replay and cancellation kept the prior result. The phone paused the clock. The save tests also covered a full wallet, mixed jobs, manual destinations and malformed records. Removing `outing`, `after`, `order` and `daily` reproduces the first v1 save shape.
+
+| Check | Measurement |
+| --- | --- |
+| Roads and GPS | 4.284 km added, 15.839 km total. Four 10.8 m gateways; 22,018 lane checks, 20 directed GPS routes and 2,100 ground rays. Maximum support error 0.002 mm, peak grade 18.23%. |
+| Pass cameras and wheels | 45,816 lens samples across the three player vehicles, two approaches, two directions and both views. Minimum chase distance 6.41 m, largest frame step 0.45 m. All 76,360 wheel probes matched the intended 2 mm offset to two decimal places in millimetres. |
+| Rain and stopping | 710 wet-surface rays found exactly one layer. At 14 m/s the hatchback and scooter stopped in 6.42/8.83 m on dry/wet asphalt and 7.81/11.78 m on the farm track. The truck took 8.79/12.09 and 10.70/16.10 m respectively. |
+| Bosco | 987 rooted trees. Nearest tree or prop in the checked corridor 8.10 m from a through-road centre. Clear approach, protected pool and open sightlines to the falls. |
+| Monte Alto | 407 trees and 3,379 flower clumps. 12,504 rock contact samples, 0.28 m embedment, 0.38 m minimum bell clearance and an 8.25 m road reserve. |
+| Valle Verde | 3,829 grounded instances including 520 trees, 440 vines and 24 sheep. Mill sails clear the ground by 3.60 m and the tower by 1.31 m. |
+| Airport | 1,594 clear walking samples; 5,220 perimeter samples closed. 4,963 flight intervals and 1,204 wheel contacts. Minimum fence clearance 8.79 m. No low rain particles inside the hall in either storm view. |
+| Rural life | 18 additional drivers, 30 extra walkers, 21 completed emergency dispatches and seven five-star pursuit locations including the bends and summit. |
+
+**Rendering and sound.** Visibility checks use both the camera and sun frusta, with one shared buffer per static vegetation batch. The shadow window follows the slope. The revised vault blocks rain in departures, and the travelling aircraft sound uses the same trajectory as its model. All 17 stereo renders at 48 kHz passed, including the falls, clearing, aircraft and shelter. Rapid tuning and pause still ended with zero active sources.
+
+**Production.** All 23 Chromium exercises passed: five for the new world plus the 18 earlier checks. At the four destinations, the camera review covered both perspectives at dawn, in daylight, during a thunderstorm and at night. All three vehicles were checked in chase and driver views, including a wet ascent. The touch suite exercised 360 × 640, 390 × 844, 412 × 915, their landscape rotations, 840 × 546 and 1366 × 768. The phone and map stayed usable through live rotation. Four loops through all seven weather states and the new districts held at 370 geometries, 19 textures and 46 shader programs. The reduced-motion test held the mill stationary.
+
+| High, GTX 1650, Chromium 147, 840 × 546 | Sample FPS | Draw calls | Submitted triangles |
+| --- | ---: | ---: | ---: |
+| Centrale · clear | 60.00 | 135 | 421,101 |
+| Western gate, facing the city | 60.00 | 106 | 257,311 |
+| Cascata Azzurra | 60.00 | 52 | 198,693 |
+| Forest track | 60.00 | 79 | 315,514 |
+| Monte Alto · café | 60.00 | 34 | 111,610 |
+| Monte Alto · approach | 60.00 | 33 | 175,409 |
+| Valle Verde · cooperative | 60.00 | 117 | 348,435 |
+| Valle Verde · windmill | 60.00 | 44 | 87,890 |
+| Terminal · clear | 60.00 | 46 | 79,378 |
+| Terminal · thunderstorm | 60.00 | 43 | 74,208 |
+
+These were short desktop runs. Touch testing used Chromium emulation; mobile performance on physical hardware is unmeasured. Some wider, more detailed views cost more than the rural target. At 1000 × 625, the fixed cooperative view drew 126 calls and 364,338 triangles, and looking back into the city from the western approach drew 252 calls and 645,747 triangles. The original game textures and quality levels are intact. Vite still warns about the game and shared port chunks exceeding 500 kB before compression.
+
+`npm test`, `npm run test:audio`, `npm run build`, strict TypeScript, Prettier and Git whitespace checks passed. Evidence: `dist/qa/beyond-the-city/` contains `simulation.log`, `verified.json`, `performance7.json`, `driving.json`, contact sheets, browser captures and the offline launcher checks. Chromium opened the extracted showcase and game and reported zero external resource requests.
+
+**Package:** `dist/releases/Porto-Lume-Beyond-the-City.zip` · 20,478,124 bytes · SHA-256 `ee5972cbc09b3754db6a05dd18b385ad078dfccc6df3aab61d88d521b1db42d1`. Both pages and all nine production assets were served from the extracted archive by `start.py` on loopback 5210. The loopback and LAN previews on 5208 matched the build byte for byte. All six prior ZIPs passed integrity checks and retain the original GLB. The editable Blender project, original viewer and public `main` remain unchanged.
+
+---
+
+## 31. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1524,7 +1580,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/after-dark` · previous versions on `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/beyond-the-city` · previous versions on `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1541,4 +1597,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods and bring work, shopping and home ownership to those streets.
+The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods, a mountain pass, forest, farms and the international airport. They bring paid work, shopping, home ownership, pursuits and nightlife to the same world.

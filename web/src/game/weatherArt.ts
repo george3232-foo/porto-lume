@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { countryRoad, countryY, inCountry, dirtTrack } from './country';
 import type { Car, Target, Traffic } from './layout';
 import type { Climate } from './skyState';
 import { clamp, road, type StreetsWorld } from './spatial';
@@ -247,7 +248,7 @@ export function weatherArt(w: StreetsWorld) {
       if (
         y < -0.8 ||
         y < roof.height(x, z) + 0.27 ||
-        y < (z < -640 ? w.height(x, z) : water(x, z) ? -0.81 : 0.12) + 0.12
+        y < (inCountry(x, z) ? countryY(x, z) : z < -640 ? w.height(x, z) : water(x, z) ? -0.81 : 0.12) + 0.12
       )
         continue;
       const d2 = (eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2;
@@ -299,8 +300,11 @@ export function weatherArt(w: StreetsWorld) {
         for (const v of fleet) {
           const velocity = Math.abs(v.speed),
             d = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
-          if (velocity < 1.9 || d > 18 ** 2 || !road(v.x, v.z)) continue;
-          const power = clamp((velocity - 1.9) / 11),
+          if (velocity < 1.9 || d > 18 ** 2) continue;
+          const country = inCountry(v.x, v.z);
+          if (!(country ? countryRoad(v.x, v.z) : road(v.x, v.z))) continue;
+          const base = country ? countryY(v.x, v.z) : 0,
+            power = clamp((velocity - 1.9) / 11) * (dirtTrack(v.x, v.z) ? 0.72 : 1),
             sx = Math.sin(v.yaw),
             sz = -Math.cos(v.yaw);
           const count = Math.ceil((17 + power * 21) * quality * motion);
@@ -312,8 +316,10 @@ export function weatherArt(w: StreetsWorld) {
             const behind = Math.sign(v.speed) * (v.length * 0.35 + age * (0.7 + power * 2.15));
             const x = v.x - sx * behind - sz * across,
               z = v.z - sz * behind + sx * across;
-            const floor = w.height(x, z, v.y);
-            if (Math.abs(floor - v.y) > 0.31 || w.staticBlocked(x, z, 0.06, floor + 0.46, floor + 6)) continue;
+            const expected = v.y + (country ? countryY(x, z) - base : 0);
+            const floor = w.height(x, z, expected);
+            if (Math.abs(floor - expected) > 0.31 || w.staticBlocked(x, z, 0.06, floor + 0.46, floor + 6))
+              continue;
             const y = floor + 0.09 + age * (1 - age) * (0.68 + 2.3 * power) * seeds[k + 3];
             if ((x - eye.x) ** 2 + (z - eye.z) ** 2 + (y - eye.y) ** 2 < clearance ** 2) continue;
             add(

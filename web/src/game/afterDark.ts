@@ -267,6 +267,7 @@ export class AfterDark {
   shelter(p: Target) {
     return (
       inClub(p) ||
+      (p.x >= 906 && p.x <= 978 && p.z >= -356 && p.z <= -316 && p.y < 7) ||
       p.car?.id === 0 ||
       p.car?.id === 2 ||
       this.w.staticBlocked(p.x, p.z, 0.024, p.y + 1.84, p.y + 9.5)

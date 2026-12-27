@@ -1,3 +1,4 @@
+import { inCountry } from './country';
 import { HALF, X, type Spot } from './layout';
 
 // Keep waterfront indices stable: the tram, signal timers and route 08 use them.
@@ -64,6 +65,7 @@ export function inRegion(x: number, z: number) {
   return (
     (Math.abs(x) <= 150 && z >= -214 && z <= 35.5) ||
     (Math.abs(x) <= 336 && z >= -611 && z <= -180) ||
+    inCountry(x, z) ||
     onHighway(x, z, 1)
   );
 }

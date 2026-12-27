@@ -1,3 +1,4 @@
+import { countryRoad, countryY, inCountry, retaining } from './country';
 import type { Climate } from './skyState';
 import * as T from 'three';
 import { deckY, onAvenue } from './region';
@@ -40,6 +41,7 @@ function area(x: number, z: number, w: number, d: number) {
   return { left: x - w * 0.5, right: x + w * 0.5, near: z - d * 0.5, far: z + d * 0.5 };
 }
 export function road(x: number, z: number) {
+  if (Math.abs(x) > 318 && countryRoad(x, z)) return true;
   if (z <= -196 || Math.abs(x) > 150) return onAvenue(x, z);
   if (Math.abs(x) <= 24 && z >= -17.5 && z <= 17.5)
     return (z >= -2.6 && z <= 6) || (x > 1.72 && x < 8.13 && z < 0);
@@ -50,6 +52,7 @@ export function road(x: number, z: number) {
   );
 }
 export function terrain(x: number, z: number) {
+  if (inCountry(x, z)) return countryY(x, z);
   if (road(x, z)) return z < -640 ? deckY(x) : 0;
   if (Math.abs(x) <= 24 && z >= -17.5 && z <= 17.5) {
     if (z < 0) return x < -14.53 ? 0.11 : 0.115;
@@ -108,6 +111,7 @@ export class StreetsWorld implements World {
   }
   height(x: number, z: number, y = 0) {
     let h = terrain(x, z);
+    if (inCountry(x, z)) y = Math.max(y, h);
     const planes = this.planes.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (planes)
       for (const f of planes) {
@@ -234,7 +238,9 @@ export class StreetsWorld implements World {
     this.box(0, -609.9, 625.4, 0.6, -4, 5);
     for (const side of [-1, 1]) {
       this.box(side * 329.72, -609.9, 12.64, 0.6, -4, 5);
-      this.box(side * 335.85, -395, 0.6, 431, -4, 7);
+      for (const [a, b] of retaining) this.box(side * 335.85, (a + b) * 0.5, 0.6, b - a, -4, 7);
+      for (const z of [-609.89, -180.11]) this.box(side * 778, z, 884.2, 0.55, -4, 72);
+      this.box(side * 1219.88, -395, 0.56, 430, -4, 72);
       this.box(side * 243, -180.1, 187, 0.6, -4, 7);
       this.box(side * 149.85, -81.25, 0.75, 198, -4, 12);
     }

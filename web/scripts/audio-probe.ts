@@ -15,6 +15,8 @@ type Settings = {
   volume?: number;
   weather?: 'clear' | 'storm';
   muted?: boolean;
+  point?: typeof listener;
+  indoors?: boolean;
 };
 async function render(name: string, settings: (tick: number) => Settings, ticks = 50, stop = false) {
   let seed = 17;
@@ -45,7 +47,15 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const ambience = createAmbience(ctx, master, noise);
   function update(i: number) {
-    const { station = 0, club = 0, volume = 1, weather, muted = false } = settings(i);
+    const {
+      station = 0,
+      club = 0,
+      volume = 1,
+      weather,
+      muted = false,
+      point = listener,
+      indoors = false,
+    } = settings(i);
     const t = context.currentTime,
       before = total;
     if (i >= ticks && stop) {
@@ -73,9 +83,9 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
           flash: i === 0 ? storm : 0,
           sunset: 0,
         },
-        listener,
+        point,
         t,
-        false,
+        indoors,
         silent,
       );
     }
@@ -161,13 +171,23 @@ export async function run() {
   const clear = await render('Clear', () => ({ weather: 'clear' }), 75);
   const storm = await render('Storm', () => ({ weather: 'storm' }), 75);
   check(storm.stats.rms > clear.stats.rms * 1.5 && storm.stats.maxLive <= 32, 'Storm level or source budget');
+  const across = (name: string, x: number, z: number, indoors = false) =>
+    render(name, () => ({ weather: 'clear', point: { ...listener, x, z }, indoors }), 75);
+  const glade = await across('Clearing', -501, -400);
+  const falls = await across('Waterfall', -566, -400);
+  const ramp = await across('Aircraft', 943, -354);
+  const cabin = await across('Terminal', 943, -354, true);
+  check(falls.stats.rms > glade.stats.rms * 1.45, 'No change approaching falls');
+  check(ramp.stats.rms > cabin.stats.rms * 2, 'Missing terminal shelter');
+  for (const sample of [glade, falls, ramp, cabin]) check(sample.stats.maxLive <= 32, 'Country source budget');
   const churn = await render(
     'Retune + pause',
     (i) => ({ station: (i % 6) + 1, club: (i % 5) / 4, weather: 'storm', muted: i % 17 === 16 }),
     96,
     true,
   );
-  for (const sample of [club, blend, tuned, off, clear, storm, churn]) rows.push(sample.stats);
+  for (const sample of [club, blend, tuned, off, clear, storm, glade, falls, ramp, cabin, churn])
+    rows.push(sample.stats);
   check(!errors.length, errors.join('; '));
   return rows;
 }

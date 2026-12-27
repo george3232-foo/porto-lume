@@ -1,3 +1,4 @@
+import { countryY, inCountry } from './country';
 import { createBackup } from './backup';
 import { Encounters, clearView } from './encounters';
 import { assignments, clinic, desk, freight, incidentGoal, interaction, patient, wharf } from './incidents';
@@ -250,7 +251,8 @@ export class Law {
     if (kind === 'ambulance') {
       if (r.active === 'aid') return 'Use the action button beside the worker.';
       if (this.s.health === 100) return 'You’re already at full health.';
-      if (p.car || (p.y > 1.2 && p.z > -610)) return 'Call on foot near a street.';
+      if (p.car || (p.y > 1.2 + (inCountry(p.x, p.z) ? countryY(p.x, p.z) : 0) && p.z > -610))
+        return 'Call on foot near a street.';
       if (!this.support.ask(r, kind, p)) return 'Move closer to a clear road and try again.';
     } else {
       const c =

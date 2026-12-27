@@ -1,3 +1,5 @@
+import { countryY, inCountry } from './country';
+import { validOuting, type OutingRecord } from './outing';
 import { validAfter, type AfterRecord } from './skyState';
 import { validRecord, type Record5 } from './record';
 import { validDaily, type Daily } from './daily';
@@ -9,6 +11,7 @@ export interface Save {
   daily?: Daily;
   order?: Record5;
   after?: AfterRecord;
+  outing?: OutingRecord;
   saved: number;
   hero: Pose;
   seat: number;
@@ -20,7 +23,8 @@ const key = 'portolume.firstStreets.v1';
 const required = ['version', 'saved', 'hero', 'seat', 'first', 'cars', 'story'];
 const extended = [...required, 'daily'];
 const lawFields = [...extended, 'order'];
-const latest = [...lawFields, 'after'];
+const nightFields = [...lawFields, 'after'];
+const latest = [...nightFields, 'outing'];
 const poseFields = ['x', 'y', 'z', 'yaw'];
 const carFields = [...poseFields, 'id', 'lights', 'distance'];
 const lastPart = [1, 0, 2, 10, 1, 0];
@@ -40,10 +44,17 @@ function between(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER): n is n
   return typeof n === 'number' && n >= min && n <= max;
 }
 function spot(p: Record<string, unknown>) {
-  return between(p.x, -336, 336) && between(p.z, -710, 35.5) && inRegion(p.x, p.z);
+  return between(p.x, -1220, 1220) && between(p.z, -710, 35.5) && inRegion(p.x, p.z);
 }
 function pose(p: Record<string, unknown>) {
-  return spot(p) && between(p.y, -1, 16) && Number.isFinite(p.yaw);
+  if (!spot(p) || !Number.isFinite(p.yaw)) return false;
+  const x = p.x as number,
+    z = p.z as number;
+  if (inCountry(x, z)) {
+    const y = countryY(x, z);
+    return between(p.y, y - 0.5, y + 8);
+  }
+  return between(p.y, -1, 16);
 }
 function validStory(s: unknown): s is Save['story'] {
   if (
@@ -88,7 +99,11 @@ function validStory(s: unknown): s is Save['story'] {
 }
 export function validGame(v: unknown): v is Save {
   if (
-    (!fields(v, required) && !fields(v, extended) && !fields(v, lawFields) && !fields(v, latest)) ||
+    (!fields(v, required) &&
+      !fields(v, extended) &&
+      !fields(v, lawFields) &&
+      !fields(v, nightFields) &&
+      !fields(v, latest)) ||
     v.version !== 1 ||
     !between(v.saved, 1, 8.64e15) ||
     !Number.isInteger(v.saved) ||
@@ -102,6 +117,19 @@ export function validGame(v: unknown): v is Save {
   )
     return false;
   if ('after' in v && !validAfter(v.after)) return false;
+  if ('outing' in v) {
+    if (!validOuting(v.outing)) return false;
+    if (
+      v.outing.active &&
+      ((!v.story.free && v.story.chapter !== 5) ||
+        v.story.manual !== null ||
+        !validDaily(v.daily) ||
+        v.daily.shift ||
+        !validRecord(v.order) ||
+        v.order.active)
+    )
+      return false;
+  }
   if ('daily' in v) {
     if (!validDaily(v.daily)) return false;
     if (v.daily.shift !== null && ((!v.story.free && v.story.chapter !== 5) || v.story.manual !== null))

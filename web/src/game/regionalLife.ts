@@ -1,3 +1,5 @@
+import { countryApproaches, countryLoop, countryPaths, type Lane } from './countryLife';
+import { countryY } from './country';
 import type { Climate } from './skyState';
 import type { Motor, Resident } from './life';
 import type { Car, Pose, Spot, Target, Traffic } from './layout';
@@ -21,7 +23,6 @@ const paths = blocks.flatMap(({ i, j, x, z, w, d }) => [
 ]);
 const junctions = NZ.slice(1).flatMap((z) => NX.map((x) => ({ x, z })));
 const sq = (a: Spot, b: Spot) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-type Lane = { length: number; sample: (s: number) => Spot & { yaw: number; turn: boolean; y?: number } };
 
 // Continue through both end junctions, returning via the boulevard at -518.
 // Mirroring the loop also flips the offset and swaps tight and wide turns.
@@ -63,7 +64,11 @@ export function regionalPatrol(p: Target, w: StreetsWorld): Pose | undefined {
   function consider(x: number, z: number, yaw: number) {
     const d = Math.hypot(x - p.x, z - p.z),
       score =
-        abs(d - 26) + 0.46 * ((x - p.x) * sin(p.yaw) - (z - p.z) * cos(p.yaw)) + 8 * (1 - cos(yaw - p.yaw));
+        abs(d - 26) +
+        0.46 * ((x - p.x) * sin(p.yaw) - (z - p.z) * cos(p.yaw)) +
+        8 * (1 - cos(yaw - p.yaw)) +
+        // A driver on a narrow trail cannot turn around in the lane.
+        (abs(x) > 336 && (p.x - x) * sin(yaw) - (p.z - z) * cos(yaw) < 0 ? 24 : 0);
     if (d < 16 || score >= best) return;
     const y = w.height(x, z);
     if (
@@ -82,6 +87,7 @@ export function regionalPatrol(p: Target, w: StreetsWorld): Pose | undefined {
     }
   }
   for (const [a, b] of highway) consider(a.x, a.z, Math.atan2(b.x - a.x, a.z - b.z));
+  if (abs(p.x) > 318) for (const a of countryApproaches) consider(a.x, a.z, a.yaw);
   return spot;
 }
 
@@ -99,6 +105,7 @@ export function createRegionalLife(
 ) {
   const residents: Resident[] = [],
     traffic: Motor[] = [];
+  const countryTraffic: Motor[] = [];
   const drivers: { c: Motor; lane: Lane; s: number; cruise: number; fast: boolean }[] = [];
   const claims = new Map<Spot, Motor>();
   const lanes: Lane[] = [express(1), express(-1)];
@@ -115,19 +122,34 @@ export function createRegionalLife(
     [4, 8, 4, 6, 0],
   ])
     lanes.push(circuit(l, r, b, t, !!reverse, NX, NZ));
+  const firstCountry = lanes.length;
+  for (const reverse of [false, true]) {
+    lanes.push(countryLoop(circuit(0, 1, 1, 2, reverse, [-1112, -318], [0, -300, -518]), -1));
+    lanes.push(countryLoop(circuit(0, 1, 1, 2, reverse, [318, 760], [0, -300, -518]), 1));
+    lanes.push(circuit(0, 1, 1, 2, reverse, [856, 1140], [0, -236, -300]));
+  }
   function pose(c: Motor, p: ReturnType<Lane['sample']>) {
     c.x = p.x;
     c.z = p.z;
     c.y = p.y ?? 0;
     c.yaw = p.yaw;
+    if (abs(c.x) > 336) {
+      c.y = w.height(c.x, c.z);
+      const slope = (countryY(c.x + 1, c.z) - countryY(c.x - 1, c.z)) / 2;
+      c.pitch = Math.atan(slope * sin(c.yaw));
+      c.bank = Math.atan(slope * cos(c.yaw) * cos(c.pitch));
+      return;
+    }
+    c.bank = 0;
     c.pitch = c.z < -640 ? Math.atan((deckY(c.x + sin(c.yaw)) - deckY(c.x - sin(c.yaw))) / 2) : 0;
   }
   function reset(player?: Target) {
-    residents.length = traffic.length = drivers.length = 0;
+    countryTraffic.length = residents.length = traffic.length = drivers.length = 0;
     claims.clear();
     lanes.forEach((lane, i) => {
       const fast = i < 2,
-        count = fast ? 8 : 3;
+        rural = i >= firstCountry,
+        count = fast ? 8 : rural ? 4 - ((i - firstCountry) % 3) : 3;
       for (let j = 0; j < count; j++) {
         const id = 25 + drivers.length;
         for (let k = 0; k < 90; k++) {
@@ -135,6 +157,7 @@ export function createRegionalLife(
             p = lane.sample(s);
           if (
             p.turn ||
+            (rural && abs(p.x) < 350) ||
             junctions.some((q) => sq(q, p) < 13 ** 2) ||
             all.some((q) => sq(q, p) < 12 ** 2) ||
             w.parked.some((q) => sq(q, p) < 8 ** 2) ||
@@ -147,7 +170,7 @@ export function createRegionalLife(
           pose(c, p);
           c.speed = cruise * 0.8;
           all.push(c);
-          traffic.push(c);
+          (rural ? countryTraffic : traffic).push(c);
           drivers.push({ c, lane, s, fast, cruise });
           break;
         }
@@ -169,7 +192,7 @@ export function createRegionalLife(
       let room = Infinity;
       // Reserve the box before the stop line. An opposing movement may enter
       // as soon as the previous rear bumper clears the far side of the junction.
-      if (c.z > -625) {
+      if (c.z > -625 && abs(c.x) < 348) {
         const fx = sin(c.yaw),
           fz = -cos(c.yaw);
         for (const q of junctions) {
@@ -184,7 +207,7 @@ export function createRegionalLife(
             pz = q.z - player.z;
           const approach = px * sin(player.yaw) - pz * cos(player.yaw);
           const yieldToPlayer =
-            abs(player.y) < 1.8 &&
+            abs(player.y - c.y) < 1.8 &&
             abs(px * cos(player.yaw) + pz * sin(player.yaw)) < 5.4 &&
             approach > -5 &&
             approach < 7 + player.speed * 1.6 &&
@@ -206,6 +229,7 @@ export function createRegionalLife(
         }
       };
       for (const b of traffic) probe(b);
+      if (abs(c.x) > 265) for (const b of countryTraffic) probe(b);
       for (const b of w.parked) probe(b);
       for (const b of w.responders) probe(b);
       if (!player.car) probe(player);
@@ -227,5 +251,5 @@ export function createRegionalLife(
       }
     }
   }
-  return { traffic, residents, paths, step, reset };
+  return { traffic, residents, paths, countryTraffic, countryPaths, step, reset };
 }

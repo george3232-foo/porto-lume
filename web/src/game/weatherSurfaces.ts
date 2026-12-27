@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { countryPaving, countryY, gates } from './country';
 import { HALF as h, X, Z } from './layout';
 import { NX, NZ, a1, A1_LENGTH, deckHalf, flare } from './region';
 import type { Climate } from './skyState';
@@ -26,6 +27,10 @@ function asphalt() {
   network(X, Z.slice(0, -1), -150, 150);
   for (const x of X) slab(x - h, x + h, Z[4] + h, Z[3] - h);
   network(NX, NZ, -318 - h, 318 + h);
+  for (const z of gates) {
+    slab(-336, -318 - h, z - h, z + h);
+    slab(318 + h, 336, z - h, z + h);
+  }
   slab(-336, 336, -196 - h, -196 + h);
   slab(-150, -24, 1.7 - h, 1.7 + h);
   slab(24, 150, 1.7 - h, 1.7 + h);
@@ -47,7 +52,16 @@ function asphalt() {
       d = edge(i + 1, -1);
     vertices.push(...a, ...b, ...c, ...a, ...c, ...d);
   }
+  // Use the paving tessellation verbatim. Earth absorbs more of the rain.
+  const absorb = new Array<number>(vertices.length / 3).fill(0);
+  countryPaving((a, b, c, d, dirt) => {
+    for (const p of [a, b, c, a, c, d]) {
+      vertices.push(p.x, countryY(p.x, p.z) + 0.004, p.z);
+      absorb.push(dirt ? 0.42 : 0);
+    }
+  });
   const geo = new T.BufferGeometry();
+  geo.setAttribute('absorb', new T.Float32BufferAttribute(absorb, 1));
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
   return geo;
 }
@@ -70,8 +84,9 @@ function grain() {
   return tile;
 }
 const vertexShader = `
+attribute float absorb; varying float soak;
 varying vec3 pointW;
-void main(){pointW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pointW,1.);}`;
+void main(){soak=absorb;pointW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pointW,1.);}`;
 const shared = `
 varying vec3 pointW;
 uniform sampler2D grain;
@@ -81,13 +96,14 @@ float field(vec2 p){return texture2D(grain,p/128.).r;}`;
 const roadShader =
   shared +
   `
-uniform vec4 lamps[6];
+uniform vec4 lamps[6]; varying float soak;
 void main(){
  vec2 p=pointW.xz, viewRay=p-cameraPosition.xz;
  float d=max(length(viewRay),.001);
+ vec3 normal=normalize(cross(dFdx(pointW),dFdy(pointW)));
  if(d>63.)discard;
  vec2 along=viewRay/d,across=vec2(-along.y,along.x);
- float eye=max(cameraPosition.y-pointW.y,.15);
+ float eye=max(abs(dot(cameraPosition-pointW,normal)),.15);
  float glancing=d/(d+eye*2.3);
  float grit=field(p*15.3);
  float depth=.62*field(p*.83)+.23*field(p*2.72)+.11*field(p*6.8)+.04*grit;
@@ -114,7 +130,7 @@ void main(){
  vec3 tint=i<4?vec3(1.,.49,.115):mix(vec3(.95,.047,.012),vec3(1.,.86,.61),step(0.,lamp.w));
  color+=tint*abs(lamp.w)*step(.0,forward)*intensity*intensity*(1.1+.72*rough+.48*pool);
  }
- gl_FragColor=vec4(color,wet*(.41+.28*pool+.13*shine)*(1.-smoothstep(31.,63.,d)));
+ gl_FragColor=vec4(color,(1.-soak)*wet*(.41+.28*pool+.13*shine)*(1.-smoothstep(31.,63.,d)));
  #include <colorspace_fragment>
 }`;
 const seaShader =

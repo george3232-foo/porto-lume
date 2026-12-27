@@ -1,3 +1,4 @@
+import { countryY, inCountry } from './country';
 import * as T from 'three';
 import type { StreetsWorld } from './spatial';
 import type { Climate } from './skyState';
@@ -281,7 +282,11 @@ export function createSky(w: StreetsWorld, renderer: T.WebGLRenderer) {
     direction.copy(handoff >= 0 ? solar : lunar);
     direction.y = Math.max(0.23, direction.y);
     direction.normalize();
-    sun.target.position.set(Math.round(at.x / 2) * 2, 0, Math.round(at.z / 2) * 2);
+    sun.target.position.set(
+      Math.round(at.x / 2) * 2,
+      inCountry(at.x, at.z) ? countryY(at.x, at.z) : 0,
+      Math.round(at.z / 2) * 2,
+    );
     sun.position.copy(sun.target.position).addScaledVector(direction, 78);
   }
   const quality = (level: number) => {
@@ -296,5 +301,5 @@ export function createSky(w: StreetsWorld, renderer: T.WebGLRenderer) {
     renderer.setPixelRatio(Math.min([1, 1.35, 1.85][level], devicePixelRatio));
     renderer.setSize(innerWidth, innerHeight, false);
   };
-  return { quality, update };
+  return { quality, update, sun };
 }

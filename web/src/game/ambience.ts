@@ -1,3 +1,4 @@
+import { flightAt } from './airportFlight';
 import { tugAt } from '../harbor';
 import type { Target } from './layout';
 import type { Climate } from './skyState';
@@ -154,17 +155,19 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     const coast = unit((p.z + 57) / 72),
       station = near(-3, -15, 54),
       plaza = near(0, -270, 82);
-    const park = near(-56, -440, 105),
+    const falls = near(-585, -400, 81),
+      woods = near(-556, -400, 213);
+    const park = Math.max(near(-56, -440, 105), woods, 0.45 * near(549, -398, 200)),
       club = c.open ? near(-254, -188, 48) : 0;
     const busy = 1 - 0.62 * c.night,
-      traffic = busy * (p.z < -605 ? 1.35 : p.z < -440 ? 0.47 : 0.9);
+      traffic = busy * (Math.abs(p.x) > 336 ? 0.24 : p.z < -605 ? 1.35 : p.z < -440 ? 0.47 : 0.9);
     const gust = 0.75 + 0.17 * Math.sin(0.73 * t) + 0.08 * Math.sin(1.81 * t),
       dry = 1 - 0.94 * c.rain;
     room.frequency.setTargetAtTime(shelter ? 970 : p.car ? 2350 : 10500, ctx.currentTime, 0.1);
     output.gain.setTargetAtTime(shelter ? 0.29 : p.car ? 0.56 : 1, ctx.currentTime, 0.1);
     air(210 + gust * c.wind * 495, (0.026 + 0.034 * coast + 0.106 * c.wind) * gust);
     road(265 + c.wet * 210, 0.058 * traffic);
-    rain(3150 + gust * 1450, c.rain * (0.046 + 0.018 * gust));
+    rain(3150 + gust * 1450 - falls * 2100, c.rain * (0.046 + 0.018 * gust) + falls * 0.1);
     if (t >= drop && c.rain > 0.08) {
       drop = t + random(0.08, 0.32) / (c.rain + 0.25);
       sound('noise', random(-0.85, 0.85), 0, 0.105, 0.055 * c.rain, random(1250, 3900), 650, 0.004);
@@ -210,6 +213,15 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     }
     if (t >= motors) {
       motors = t + 0.48;
+      if (falls > 0.01) sound('noise', side(-585, -400), 0, 1.54, 0.16 * falls, 706, 321, 0.33);
+      if (p.x > 415) {
+        const plane = flightAt(t);
+        const level = unit(1 - Math.hypot(plane.x - p.x, plane.z - p.z, plane.alt - p.y) / 372);
+        const pan = side(plane.x, plane.z);
+        const rpm = 82 + 20 * unit(plane.time / 5);
+        sound('noise', pan, 0, 1.48, 0.16 * level, 265, 120, 0.27);
+        sound('sine', pan, 0, 1.22, 0.027 * level, rpm, rpm - 2, 0.21);
+      }
       const boat = tugAt(t),
         launch = near(boat.x, boat.z, 37),
         prop = near(-19.44, -10.8, 24);
@@ -231,7 +243,7 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     }
     if (t >= bird) {
       bird = t + random(5, 13);
-      const level = 0.017 * coast * dry * (1 - c.night),
+      const level = 0.017 * Math.max(coast, woods * 0.65) * dry * (1 - c.night),
         pan = random(-0.76, 0.76),
         pitch = random(840, 1130);
       sound('sine', pan, 0, 0.19, level, pitch, pitch * 1.36, 0.076);
@@ -247,7 +259,16 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     }
     if (t >= talk) {
       talk = t + random(1.6, 4.2);
-      const crowd = Math.max(station, near(20, 4, 47), plaza, near(57, -370, 77), near(32, -46, 55));
+      const crowd = Math.max(
+        station,
+        near(20, 4, 47),
+        plaza,
+        near(57, -370, 77),
+        near(32, -46, 55),
+        near(942, -336, 52),
+        near(540, -386, 31),
+        near(-1132, -404, 22),
+      );
       const level = 0.026 * Math.max(club, (0.15 + 0.85 * crowd) * busy) * (1 - 0.57 * c.rain);
       const hz = random(115, 209),
         pan = random(-0.74, 0.74);

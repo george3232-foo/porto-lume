@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · After Dark</title>
+    <title>Under the Sun • Porto Lume · Phase 07 · Beyond the City</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 06 &nbsp; / &nbsp; AFTER DARK</div>
+        <div class="kicker"><b></b> 07 &nbsp; / &nbsp; BEYOND THE CITY</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>Tune in as the sun goes down.<br />Find the midnight set in After Dark.</p>
+        <p>Take the pass to Monte Alto.<br />Open Phone &gt; Outings for country work.</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -141,9 +141,10 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 06</div>
+        <div class="kicker">PHASE 07 &nbsp; / &nbsp; BEYOND THE CITY</div>
         <h2>On a break</h2>
         <p id="progress"></p>
+        <div class="outingHint">Phone &gt; Outings · Country work</div>
         <div id="list">
           <button data-key="Escape" class="gold">Resume</button><button data-key="KeyM">City map</button>
           <button id="save">Save game</button><button id="loadSave">Load game</button>
@@ -173,9 +174,11 @@
           <button data-key="KeyM" class="gold">Back</button>
         </div>
         <div id="destinations" role="group" aria-label="District destinations"></div>
+        <div id="countryStops" role="group" aria-label="Regional destinations" hidden></div>
         <canvas id="chart" width="1100" height="885" aria-label="City map and waypoint selector"></canvas>
         <div class="row">
           <p id="maptip" role="status">Tap a street to set a waypoint.</p>
+          <button id="region" aria-pressed="false">Region</button>
           <button id="waterfront">Waterfront</button><button id="clear">Clear route</button>
         </div>
         <div id="linekey" hidden>

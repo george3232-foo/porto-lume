@@ -1,8 +1,10 @@
-import { deckY } from './region';
+import { roadGrade } from './driver';
 import * as T from 'three';
 import { clamp, ease, easeAngle, StreetsWorld, turnBy } from './spatial';
 import type { Input } from './controls';
 import type { Car, HeroPose, Target } from './layout';
+
+const worldZ = new T.Vector3(0, 0, 1);
 
 export class View {
   cam = new T.PerspectiveCamera(59, innerWidth / innerHeight, 0.045, 620);
@@ -206,14 +208,16 @@ export class View {
       lookBack = input.down('KeyC'),
       v = Math.abs(target.speed),
       facing = target.yaw;
+    const grade = drive ? roadGrade(car.x, car.z, first ? 2 : 4) : 0;
     if (drive && first && lookBack) {
       // Hold C for a rear bumper view instead of looking through an opaque cabin.
-      this.cam.position.set(
-        car.x - Math.sin(facing) * (car.length * 0.5 + 0.14),
-        car.y + 1.15,
-        car.z + Math.cos(facing) * (car.length * 0.5 + 0.14),
-      );
+      const rear = car.length * 0.5 + 0.14;
+      this.cam.position
+        .set(-Math.sin(facing) * rear, 1.15, Math.cos(facing) * rear)
+        .applyAxisAngle(worldZ, grade)
+        .add(car.root.position);
       this.cam.rotation.set(-0.09, -facing - Math.PI, 0, 'YXZ');
+      this.cam.rotateOnWorldAxis(worldZ, grade);
       this.cam.updateMatrixWorld();
       return false;
     }
@@ -223,10 +227,7 @@ export class View {
     }
     if (drive && first) input.yaw = facing + clamp(turnBy(input.yaw - facing), -1.34, 1.34);
     const a = input.yaw + (lookBack ? Math.PI : 0),
-      slope =
-        drive && target.z < -640
-          ? Math.atan((deckY(target.x + 1) - deckY(target.x - 1)) * 0.5) * Math.sin(a)
-          : 0,
+      slope = first ? 0 : Math.atan(Math.tan(grade) * Math.sin(a)),
       pitch = clamp(input.pitch + slope, first ? -1.33 : -1.24, first ? 1.24 : 0.54);
     const lift = drive ? (car.id === 2 ? 1.72 : 1.25) : cover ? 1.11 : armed ? 1.53 : 1.39,
       oy = drive ? target.y : pose.y;
@@ -243,6 +244,7 @@ export class View {
           pose.z - 0.065 * Math.cos(a),
         );
       this.cam.rotation.set(pitch, -a, 0, 'YXZ');
+      if (grade) this.cam.rotateOnWorldAxis(worldZ, grade);
       this.distance = -1;
       this.lens(
         ease(this.fov, (drive ? 73 : 72) + (this.cam.aspect < 1 ? 7 : 0) + Math.min(5, v * 0.33), 9, dt),

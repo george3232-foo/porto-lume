@@ -1,3 +1,4 @@
+import { countryEdges, countryName, inCountry } from './country';
 import { avenues, highway, a1, A1_LENGTH, onHighway } from './region';
 import { X, Z, type Spot, PLACES } from './layout';
 import { clamp, dist } from './spatial';
@@ -21,7 +22,7 @@ roads.push([
   { x: 4.93, z: Z[0] },
   { x: 4.93, z: Z[1] },
 ]);
-roads.push(...avenues);
+roads.push(...avenues, ...countryEdges);
 const divided = roads.length;
 roads.push(...highway);
 
@@ -41,6 +42,7 @@ export const stops = [
   { p: PLACES.pier, id: 'M', name: 'Marina' },
 ];
 export const placeName = (x: number, z: number) => {
+  if (inCountry(x, z)) return countryName(x, z);
   if (z > 6) return x < -24 ? 'Lido Ponente' : x > 24 ? 'Costa Bella' : 'Molo Tre';
   if (z > -4) return 'Via Marina';
   if (onHighway(x, z, 1)) return Math.abs(x) < 170 ? 'A1 · Ponte del Sole' : 'A1';

@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · After Dark
+## Under the Sun · Beyond the City
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 6 brief](PHASE_6_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 7 brief](PHASE_7_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -21,10 +21,26 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | Hold B / hold Shift / Space | Walk / sprint / jump or handbrake |
 | F or E | Interact, collect, deliver, shop, board, eat or rest |
 | L / H | Lights / horn |
-| P / M / Esc | Phone / city and transit maps / back or pause |
+| P / M / Esc | Phone / maps / back or pause |
+| O / R in the map / 1–4 in Region | Outings / regional map / select destination |
 | N / T / Y | After Dark / next station / radio off |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### A drive beyond the city
+
+In **Free roam**, press **O** or open **Phone → Outings**. Start **Postcards from Porto Lume** and collect four stamps in any order. You can also choose a single destination without starting the job. The roads continue through two openings on each side of the city, one beside downtown and another in San Marco.
+
+| Map key | Stop | What to look for |
+| --- | --- | --- |
+| 1 | Bosco · Cascata Azzurra | Follow the forest track to the wooden rail overlooking the waterfall. The campsite lies across the trail. |
+| 2 | Monte Alto · Belvedere | Take either winding road up to the 61 m terrace. Look for the café beside the bell pavilion. |
+| 3 | Valle Verde · Cooperativa Verde | Turn down the farm track, past the windmill and livestock, and walk west to the produce counter. |
+| 4 | Aeroporto · Partenze | Park beside the southern approach. Collect the stamp outside, then enter departures and walk around the check-in desks to the viewing windows. |
+
+Park near each stop and **press F or tap the gold action button on foot**. Choose **Outings** to change the next stop. The fourth stamp pays **€400**. Current stamps, the chosen destination, elapsed time, completed outings and best time travel with the save. The timer stops when you open the phone or pause. Replay for another fee or abandon the current run to unlock other jobs. Clear any pursuit before collecting a stamp.
+
+Open **M → Region** or tap the minimap and **Region**. Use **R** inside the map to switch between city and regional views. Pick a label, pin, destination button or number key to set GPS. An active outing manages its route through the phone. These are connected roads with no fast travel. Aircraft follow a circuit over the airfield; the runway is restricted and aircraft are scenery in this release.
 
 ### A night at Miraggio
 
@@ -88,7 +104,7 @@ Open **M** or tap the minimap. Choose a name or a pin for turn guidance. **Water
 | Parco degli Aranci | In San Marco, walk through the orange grove, then head east to the school tennis court. |
 | Ponte del Sole | Follow either outer avenue north onto the A1. The divided road bends past the hills and crosses the river. |
 
-The city now has 74 blocks, 11.555 km of roads and 71 drivers. The title tour visits all four destinations after the harbour. The browser’s reduced-motion setting keeps the opening camera at the waterfront.
+The 74 city blocks connect to 4.284 km of new roads. The full network covers 15.839 km, with 89 drivers and 30 new pedestrians in the countryside. The title tour visits all four destinations after the harbour. The browser’s reduced-motion setting keeps the opening camera at the waterfront.
 
 ### Riding the waterfront
 
@@ -104,6 +120,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 - An onboard save resumes on foot at the last clear platform with the fare already paid. Timed deliveries, races and active pursuits disable boarding. Both services are passenger-only.
 
 ### Verification
+
+[Beyond the City checks](OPEN_WORLD_PLAN.md#phase-7-verification) include a continuous **4.52 km drive** in the red R:TN, 151 m on foot, all four stamps and the walk through the terminal. All 23 production browser exercises and 17 offline audio scenarios passed. At 840 × 546 on High, short GTX 1650 samples at all four stops ran at **60 FPS**. The busiest of these four sampled views was the cooperative at 117 calls and 348,435 submitted triangles. Wider views looking back into the city cost more. Touch checks used Chromium emulation; performance on a physical phone remains unmeasured. The local release is `dist/releases/Porto-Lume-Beyond-the-City.zip` (20,478,124 bytes).
 
 [After Dark checks](OPEN_WORLD_PLAN.md#phase-6-verification) cover local time, weather transitions, wet braking, the six stations, club geometry, the walk to the decks and the payment after reload. The station sample measured **60 FPS, 136 calls and 420,459 submitted triangles** on High at 840 × 546 on a GTX 1650. The thunderstorm sample on Via Marina measured 221 calls and 518,138 triangles. Touch and rotation checks used Chromium emulation. Run `npm run test:audio` in `web/` with local Chromium to exercise the offline audio renders.
 
@@ -134,7 +152,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For After Dark, run these commands in the local `game/after-dark` checkout. The public `main` branch contains the showcase.
+For Beyond the City, run these commands in the local `game/beyond-the-city` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -146,6 +164,7 @@ Open [localhost:5208](http://localhost:5208/). Stop the development server befor
 
 ```sh
 npm test
+npm run test:audio
 npm run build
 npm run preview
 ```
@@ -154,7 +173,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 6 checklist](OPEN_WORLD_PLAN.md#phase-6-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 7 checklist](OPEN_WORLD_PLAN.md#phase-7-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

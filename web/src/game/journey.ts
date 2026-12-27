@@ -1,3 +1,5 @@
+import type { Outing } from './outing';
+import { countryStops, countryY } from './country';
 import { club } from './skyState';
 import type { AfterDark } from './afterDark';
 import type { Law } from './law';
@@ -37,6 +39,7 @@ export const duration = (t: number) => `${Math.floor(t / 60)}:${String(Math.floo
 export class Journey {
   law?: Law;
   after?: AfterDark;
+  outing?: Outing;
   daily = newDay();
   chapter = 0;
   part = 0;
@@ -64,6 +67,7 @@ export class Journey {
   }
   get name() {
     if (this.law?.name) return this.law.name;
+    if (this.outing?.r.active) return 'Postcards from Porto Lume';
     if (this.daily.shift) return offers[this.daily.shift.job].name;
     return this.active
       ? missionNames[this.chapter]
@@ -78,7 +82,14 @@ export class Journey {
     return this.chapter === 3 && this.part > 0 && this.active;
   }
   get allowToggle() {
-    return !this.law?.r.active && !this.wanted && !this.sprint && !this.delivering && !this.daily.shift;
+    return (
+      !this.outing?.r.active &&
+      !this.law?.r.active &&
+      !this.wanted &&
+      !this.sprint &&
+      !this.delivering &&
+      !this.daily.shift
+    );
   }
   get lost() {
     return Math.max(0, Math.ceil(6 - this.hidden));
@@ -87,7 +98,10 @@ export class Journey {
     const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
     const assignment = this.law?.goal(p);
     if (assignment) return assignment;
+    if (this.outing?.r.active && !this.wanted) return this.outing.goal();
     if (this.manual && !this.wanted) {
+      const landmark = countryStops.find((v) => dist(v.p, this.manual!) < 0.1);
+      if (landmark) return go(this.manual, landmark.name + ' · Approach on foot', 1.95);
       if (dist(this.manual, club) < 0.1)
         return go(this.manual, 'Club Miraggio · Enter from the north on foot.', 1.85);
       const place = serviceAt(this.manual);
@@ -104,7 +118,7 @@ export class Journey {
           : 'Lose the patrol. Break their line of sight.',
       );
     if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
-    if (!this.active) return go(null, this.after?.tip(p) || 'Open your phone for Dispatch, jobs and places.');
+    if (!this.active) return go(null, this.after?.tip(p) || 'Open your phone for Outings, Dispatch and jobs.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -237,7 +251,10 @@ export class Journey {
       d.completed++;
       d.earnings += job.pay;
       d.shift = null;
-      this.say({ title: job.name + ' · +' + cash(job.pay), body: 'Paid in full. Your receipt is in Wallet.' });
+      this.say({
+        title: job.name + ' · +' + cash(job.pay),
+        body: 'Paid in full. Your receipt is in Wallet.',
+      });
     }
     this.save();
     return true;
@@ -272,16 +289,22 @@ export class Journey {
     const platform = platformIndex(this.manual);
     const service = this.manual && serviceAt(this.manual);
     const miraggio = this.manual && dist(this.manual, club) < 0.1;
+    const visit = this.manual && countryStops.find((d) => dist(this.manual!, d.p) < 0.1);
     if (
       this.manual &&
-      (service || miraggio
-        ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
-        : platform < 0
-          ? dist(p, this.manual) < 4.5
-          : !p.car && canBoardAt(platform, p))
+      (visit
+        ? !p.car && dist(p, visit.p) < 1.95 && Math.abs(p.y - countryY(p.x, p.z)) < 0.55
+        : service || miraggio
+          ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
+          : platform < 0
+            ? dist(p, this.manual) < 4.5
+            : !p.car && canBoardAt(platform, p))
     ) {
       this.manual = null;
-      if (service) this.say({ title: locations[service].name, body: 'Use the action button to look around.' });
+      if (visit)
+        this.say({ title: visit.name, body: visit.district + ' · Collect a stamp on a Postcards outing.' });
+      else if (service)
+        this.say({ title: locations[service].name, body: 'Use the action button to look around.' });
       else if (!miraggio && platform < 0)
         this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
     }

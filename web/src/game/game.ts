@@ -1,3 +1,7 @@
+import { placeName } from './navigation';
+import { ruralVisibility } from './ruralVisibility';
+import { Outing } from './outing';
+import { buildCountry } from './countryScene';
 import './game.css';
 import './combat.css';
 import './afterDark.css';
@@ -105,6 +109,9 @@ async function launch() {
   const interiors = buildRooms(w);
   buildClinic(w);
   const miraggio = buildMiraggio(w);
+  load(0.83, 'Opening the mountain pass and airport');
+  const country = buildCountry(w);
+  const visibility = ruralVisibility(w.scene, light.sun);
   load(0.84, 'Opening the shops');
   await nextFrame();
   const life = createLife(w, port.fleet);
@@ -126,6 +133,7 @@ async function launch() {
   const fleet = responseArt(w),
     cast = peopleArt(w.scene);
   const after = new AfterDark(w, story, save, fx.note.bind(fx));
+  const outing = new Outing(story, save);
   const illuminate = nightLights(w, port.fleet),
     weather = weatherArt(w);
   // The hand-painted atlas has a built-in daylight fill. Scale that fill only
@@ -190,6 +198,7 @@ async function launch() {
       daily: structuredClone(story.daily),
       order: law.snapshot(),
       after: after.snapshot(),
+      outing: outing.snapshot(),
     };
   }
   function checkpoint() {
@@ -218,6 +227,7 @@ async function launch() {
     life.reset(player.target);
     law.reset(slot.order);
     after.reset(slot.after);
+    outing.reset(slot.outing);
     visited = inClub(player.target);
     fx.reset();
     port.update(story.clock);
@@ -259,6 +269,7 @@ async function launch() {
     player.reset(free ? { x: 11.43, z: 5.17, y: 0, yaw: 1.54 } : port.start);
     law.reset();
     after.reset();
+    outing.reset();
     visited = false;
     fx.reset();
     port.update(0);
@@ -310,11 +321,14 @@ async function launch() {
     illuminate(c, eye, t, after.reduced);
     weather(c, passage.target, view.cam, t, dt, after.reduced, quality);
     miraggio(c, eye, t, after.reduced);
+    country(c, eye, t, after.reduced);
+    const { x, z } = view.cam.position;
+    port.model.visible = z > -394 && Math.hypot(Math.max(0, Math.abs(x) - 100), Math.max(0, -z - 25)) < 434;
+    visibility(view.cam, renderer.shadowMap.enabled);
   }
   function renderScene() {
     interiors.draw(view.cam.position, state === 'title' ? titleTime : story.clock);
     districts(view.cam.position.x, view.cam.position.z);
-    port.model.visible = view.cam.position.z > -394;
     renderer.render(w.scene, view.cam);
   }
   let intro = 0;
@@ -399,6 +413,7 @@ async function launch() {
     story,
     law,
     after,
+    outing,
     saves,
     save,
     checkpoint,
@@ -420,13 +435,14 @@ async function launch() {
       return canvas;
     },
   });
-  function openPhone(venue?: Parameters<Phone['open']>[0], nightPage = false) {
+  function openPhone(venue?: Parameters<Phone['open']>[0], nightPage: boolean | 'outing' = false) {
     if (player.busy || !player.hero.grounded) {
       message('Phone', 'Finish the current movement first.');
       return;
     }
     show('phone');
-    if (nightPage) phone.openAfterDark();
+    if (nightPage === 'outing') phone.openOutings();
+    else if (nightPage) phone.openAfterDark();
     else phone.open(venue);
   }
   function action() {
@@ -435,6 +451,8 @@ async function launch() {
     if (player.hero.grounded) {
       const prompt = law.prompt(player.target);
       if (prompt) return prompt;
+      const stamp = outing.prompt(player.target);
+      if (stamp) return stamp;
       const club = after.prompt(player.target);
       if (club) return club;
     }
@@ -466,7 +484,10 @@ async function launch() {
       return;
     }
     if (player.busy) return;
-    if (player.hero.grounded && (law.interact(player.target) || after.interact(player.target))) {
+    if (
+      player.hero.grounded &&
+      (law.interact(player.target) || outing.interact(player.target) || after.interact(player.target))
+    ) {
       if (after.mix) $('toast').hidden = true;
       return;
     }
@@ -536,7 +557,7 @@ async function launch() {
     }
     const putting = player.car && garage(),
       err = player.interact();
-    if (err) message('Via Marina', err);
+    if (err) message(placeName(player.target.x, player.target.z), err);
     else {
       law.combat.holster();
       if (putting && player.car) {
@@ -572,12 +593,16 @@ async function launch() {
     }
     if (state === 'phone') {
       if (k === 'Escape' || k === 'Backspace') phone.back();
-      if (k === 'KeyP' || k === 'KeyN') show('play');
+      if (k === 'KeyP' || k === 'KeyN' || k === 'KeyO') show('play');
       return;
     }
     if (after.mix && state === 'play' && !['Escape', 'KeyV', 'KeyN', 'KeyP', 'KeyR'].includes(k)) {
       if (k === 'Space' || k === 'Mouse0') after.tap();
       else if (k === 'KeyF' || k === 'KeyE') after.cancel();
+      return;
+    }
+    if (k === 'KeyO' && (state === 'play' || state === 'pause') && !after.mix) {
+      openPhone(undefined, 'outing');
       return;
     }
     if (k === 'KeyN' && (state === 'play' || state === 'pause')) {
@@ -902,6 +927,7 @@ async function launch() {
         view,
         hud,
         after,
+        outing,
         fx,
         atmosphere,
         save,

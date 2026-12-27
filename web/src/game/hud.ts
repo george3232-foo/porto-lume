@@ -1,3 +1,7 @@
+import './countryMap.css';
+import { roadGrade } from './driver';
+import { countryStops, inCountry } from './country';
+import { countryBase, countryLabels, type Badge } from './countryMap';
 import * as T from 'three';
 import { platformPoint, platforms, platformIndex, routeName } from './services';
 import { $ } from './controls';
@@ -28,6 +32,7 @@ const beacons: Record<UnitKind, [string, string]> = {
   fire: [danger, 'F'],
   tow: ['#ffad51', 'T'],
 };
+const landmarks = [...destinations, ...countryStops];
 const facilities = [
   { p: clinic, name: 'Clinic', symbol: '+', color: mint },
   { p: desk, name: 'Police desk', symbol: 'P', color: blue },
@@ -50,24 +55,25 @@ function stroke(ctx: CanvasRenderingContext2D, pts: Spot[], tint: string, thick:
   ctx.lineWidth = thick;
   ctx.stroke();
 }
-// Cache once at two pixels/metre. Both map scales and the rotating dial
+// Cache once at 1.5 pixels/metre (3840 px wide). All maps and the rotating dial
 // sample this same drawing, including the taper on each carriageway.
-const bounds = { left: -416, top: -800, width: 832, height: 928 };
+const bounds = { left: -1280, top: -852, width: 2560, height: 1024 };
 function baseMap(w: StreetsWorld) {
   const b = document.createElement('canvas');
-  b.width = bounds.width * 2;
-  b.height = bounds.height * 2;
+  b.width = bounds.width * 1.5;
+  b.height = bounds.height * 1.5;
   const c = b.getContext('2d')!;
-  c.scale(2, 2);
+  c.scale(1.5, 1.5);
   c.translate(-bounds.left, -bounds.top);
   const patch = (color: string, x: number, z: number, width: number, height: number) => {
     c.fillStyle = color;
     c.fillRect(x, z, width, height);
   };
-  patch('#154d62', -416, -800, 832, 928);
+  patch('#154d62', bounds.left, bounds.top, bounds.width, bounds.height);
   for (let i = 0; i < 75; i++)
     patch('#226179', ((i * 127) % 800) - 406, 22 + ((i * 31) % 104), 8 + (i % 17), 1.4);
-  patch('#203e40', -416, -800, 832, 620);
+  patch('#203e40', bounds.left, bounds.top, bounds.width, 672);
+  countryBase(c);
   patch('#316453', -336, -710, 672, 112);
   for (let i = 0; i < 230; i++) {
     c.beginPath();
@@ -95,7 +101,16 @@ function baseMap(w: StreetsWorld) {
       patch('#e7f5ed21', a.left, a.near, a.right - a.left, a.far - a.near);
   c.lineCap = 'round';
   for (const s of roads)
-    if (s[0].z >= -598 && s[1].z >= -598) stroke(c, s, '#83a2ac', s[0].x === 4.93 && s[1].x === 4.93 ? 5 : 8);
+    if (s[0].z >= -598 && s[1].z >= -598) {
+      const rural = Math.max(Math.abs(s[0].x), Math.abs(s[1].x)) > 336;
+      const dirt = s[0].x === s[1].x && (s[0].x === -556 || s[0].x === 564);
+      stroke(
+        c,
+        s,
+        dirt ? '#f4ca8e' : rural ? '#d4e4d5' : '#83a2ac',
+        dirt ? 6 : rural ? 10 : s[0].x === 4.93 && s[1].x === 4.93 ? 5 : 8,
+      );
+    }
   for (const [width, tint] of [
     [12, ink],
     [8, '#ffad79'],
@@ -156,12 +171,17 @@ export class HUD {
   private oldDrive = false;
   private transit = false;
   private local = false;
+  private region = false;
+  private opening = false;
+  private get regional() {
+    return this.region && !this.transit;
+  }
   private chartZ = -340;
   private chartWidth = 780;
   private get city() {
-    return !this.transit && !this.local;
+    return !this.transit && !this.local && !this.region;
   }
-  private districtLabels: { x: number; z: number; w: number; h: number; index: number }[] = [];
+  private districtLabels: Badge[] = [];
   private stopLabels: { x: number; z: number; w: number; h: number }[] = [];
   private pin = new T.Vector3();
   private path: Spot[] = [];
@@ -201,14 +221,33 @@ export class HUD {
     }
     w.scene.add(this.gate, this.ring);
     this.gate.visible = this.ring.visible = false;
-    for (const [i, d] of destinations.entries()) {
-      const btn = document.createElement('button');
-      btn.dataset.destination = String(i);
-      btn.style.setProperty('--accent', d.color);
-      btn.innerHTML = `<b>${i + 1}</b><span><small>${d.district}</small>${d.name}</span>`;
-      btn.onclick = () => this.select(d.p);
-      $('destinations').append(btn);
-    }
+    for (const [id, places] of [
+      ['destinations', destinations],
+      ['countryStops', countryStops],
+    ] as const)
+      for (const [i, d] of places.entries()) {
+        const btn = document.createElement('button');
+        if (id === 'destinations') btn.dataset.destination = String(i);
+        else {
+          btn.dataset.country = String(i);
+          btn.setAttribute('aria-keyshortcuts', String(i + 1));
+        }
+        btn.style.setProperty('--accent', d.color);
+        btn.innerHTML = `<b>${i + 1}</b><span><small>${d.district}</small>${d.name}</span>`;
+        btn.onclick = () => this.select(d.p);
+        $(id).append(btn);
+      }
+    $('region').onclick = () => {
+      this.region = !this.region;
+      this.local = false;
+      this.onChange();
+    };
+    $('region').setAttribute('aria-keyshortcuts', 'R');
+    window.addEventListener('keydown', (e) => {
+      if ($('atlas').hidden || e.repeat || e.ctrlKey || e.altKey || e.metaKey || this.transit) return;
+      if (e.code === 'KeyR') $('region').click();
+      else if (this.regional && /^[1-4]$/.test(e.key)) this.select(countryStops[Number(e.key) - 1].p);
+    });
     $('waterfront').onclick = () => {
       this.local = !this.local;
       this.onChange();
@@ -225,7 +264,11 @@ export class HUD {
       const z = ((e.clientY - b.top) * this.chart.height) / b.height;
       const inside = (box: { x: number; z: number; w: number; h: number }) =>
         Math.abs(x - box.x) < box.w && Math.abs(z - box.z) < box.h;
-      if (this.transit) {
+      if (this.regional) {
+        const badge = this.districtLabels.find(inside);
+        const nearest = countryStops.find((d) => dist(pos, d.p) * s < 18);
+        story.manual = { ...(badge ? countryStops[badge.index].p : (nearest?.p ?? snap(pos).q)) };
+      } else if (this.transit) {
         // The two Centrale platforms are only eleven metres apart. Their
         // labels are additional, deliberately separated touch targets.
         const hit = this.stopLabels.findIndex(inside);
@@ -250,10 +293,6 @@ export class HUD {
     });
     $('transit').onclick = () => {
       this.transit = !this.transit;
-      $('transit').setAttribute('aria-pressed', String(this.transit));
-      label($('transit'), this.transit ? 'Streets' : 'Transit');
-      label($('mapname'), this.transit ? 'Transit' : 'Street map');
-      $('linekey').hidden = !this.transit;
       this.onChange();
     };
     $('clear').onclick = () => {
@@ -266,11 +305,15 @@ export class HUD {
     if (this.story.allowToggle) return false;
     label(
       $('maptip'),
-      this.story.daily.shift
-        ? 'Finish or cancel your shift in Jobs.'
-        : this.law.r.active
-          ? 'Finish or cancel the incident first.'
-          : 'Complete the current run before changing routes.',
+      this.story.wanted
+        ? 'Lose the police before changing routes.'
+        : this.story.daily.shift
+          ? 'Finish or cancel your shift in Jobs.'
+          : this.law.r.active
+            ? 'Finish or cancel the incident first.'
+            : this.story.outing?.r.active
+              ? 'Choose your next stop in Outings.'
+              : 'Complete the current run before changing routes.',
     );
     return true;
   }
@@ -350,6 +393,8 @@ export class HUD {
     const law = this.law,
       r = law.r,
       streets = !wide || !this.transit;
+    const overview = wide && this.regional;
+    const pixels = wide ? c.width / c.clientWidth : 1;
     const size = wide && this.city ? clamp((8 * c.width) / c.clientWidth, 17, 28) : 16;
     const ring = (q: Spot, radius: number, color: string, shade = false) => {
       const pos = point(q);
@@ -370,10 +415,13 @@ export class HUD {
     if (lastSeen && law.radius > 0) ring(lastSeen, law.radius * s, blue, true);
     if (goal.point) {
       const line = (wide ? itinerary(p, goal.point) : this.path).map(point);
-      stroke(ctx, line, '#402b2b', 12);
-      stroke(ctx, line, gold, 7);
+      const weight = overview ? Math.max(7, pixels * 2.8) : 7;
+      stroke(ctx, line, '#402b2b', weight * 1.7);
+      stroke(ctx, line, gold, weight);
     }
-    if (wide && this.city) {
+    if (overview) {
+      this.districtLabels = countryLabels(ctx, point, pixels);
+    } else if (wide && this.city) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#c1dedc';
@@ -472,7 +520,7 @@ export class HUD {
         ctx.fillText(stop.name, x, z);
         mark(q, 14, color);
       }
-    } else {
+    } else if (!overview) {
       if (!wide || !this.city) for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
       for (const f of facilities) {
         // Waterfront already has a P pin on the forecourt.
@@ -523,11 +571,20 @@ export class HUD {
       for (const [i, d] of destinations.entries())
         mark(d.p, radius, goal.point && dist(goal.point, d.p) < 0.1 ? gold : d.color, String(i + 1));
     }
+    if (overview || !wide)
+      for (const [i, d] of countryStops.entries()) {
+        const selected = goal.point && dist(goal.point, d.p) < 0.1;
+        if (!wide && selected) continue;
+        mark(d.p, overview ? clamp(pixels * 11, 21, 66) : 15, selected ? gold : d.color, String(i + 1));
+      }
     const arrow = point(p);
     ctx.save();
     ctx.translate(arrow.x, arrow.z);
     ctx.rotate(p.yaw - a);
-    if (wide && this.city) {
+    if (overview) {
+      const k = clamp(pixels * 0.56, 1.2, 3.3);
+      ctx.scale(k, k);
+    } else if (wide && this.city) {
       const factor = clamp((8 * c.width) / c.clientWidth / 15, 1.15, 2);
       ctx.scale(factor, factor);
     }
@@ -545,27 +602,68 @@ export class HUD {
     ctx.restore();
     ctx.fillStyle = paper;
     ctx.textAlign = 'center';
-    ctx.font = '700 26px Outfit';
+    const north = overview ? clamp(10 * pixels, 26, 53) : 26;
+    ctx.font = `700 ${north}px Outfit`;
     ctx.textBaseline = 'middle';
-    ctx.fillText('N', wide ? c.width - 31 : m - 164 * Math.sin(a), wide ? 31 : n - 164 * Math.cos(a));
+    ctx.fillText('N', wide ? c.width - (north + 5) : m - 164 * Math.sin(a), wide ? 31 : n - 164 * Math.cos(a));
   }
   chartDraw(p: Target) {
-    this.chartWidth = this.city ? 780 : 320;
+    if (this.opening) {
+      this.opening = false;
+      const goal = this.story.goal(p).point;
+      if (inCountry(p.x, p.z) || (goal && inCountry(goal.x, goal.z))) {
+        this.region = true;
+        this.local = this.transit = false;
+      }
+    }
+    const regional = this.regional;
+    this.chartWidth = regional ? 2560 : this.city ? 780 : 320;
+    $('atlas').classList.toggle('regional', regional);
+    $('countryStops').hidden = !regional;
+    $('region').hidden = this.transit;
+    $('region').setAttribute('aria-pressed', String(regional));
+    label($('region'), regional ? 'City' : 'Region');
+    $('transit').setAttribute('aria-pressed', String(this.transit));
+    label($('transit'), this.transit ? 'Streets' : 'Transit');
+    label($('mapname'), this.transit ? 'Transit' : regional ? 'Regional map' : 'Street map');
+    $('linekey').hidden = !this.transit;
     $('linekey').querySelector('strong')!.textContent = this.story.daily.pass ? 'Porto Pass' : '€2 per ride';
-    this.chartZ = this.city ? -340 : this.transit ? -48 : -87;
+    this.chartZ = regional || this.city ? -340 : this.transit ? -48 : -87;
     $('atlas').classList.toggle('coast', this.transit);
     $('atlas').classList.toggle('city', this.city);
     $('destinations').hidden = !this.city;
-    $('legend').hidden = this.transit || this.city;
-    $('waterfront').hidden = this.transit;
+    $('legend').hidden = this.transit || this.city || regional;
+    $('waterfront').hidden = this.transit || regional;
     label($('waterfront'), this.city ? 'Waterfront' : 'Whole city');
-    const height = this.city ? 1100 : this.transit ? 620 : 885;
+    const width = regional ? 2000 : 1100;
+    if (this.chart.width !== width) this.chart.width = width;
+    this.chart.setAttribute(
+      'aria-label',
+      regional ? 'Regional map and waypoint selector' : 'City map and waypoint selector',
+    );
+    const height = regional ? 800 : this.city ? 1100 : this.transit ? 620 : 885;
     if (this.chart.height !== height) this.chart.height = height;
     this.map(this.chart, p, 0, this.story.goal(p), true);
-    const manual = this.story.manual;
+    const selected = this.story.outing?.r;
+    const touring = selected?.active && !this.story.wanted;
+    const manual = touring ? countryStops[selected.selected].p : this.story.manual;
     const district = destinations.findIndex((d) => manual && dist(manual, d.p) < 0.1);
     for (const [i, b] of Array.from($('destinations').children).entries())
       b.setAttribute('aria-pressed', String(i === district));
+    const country = countryStops.findIndex((d) => manual && dist(d.p, manual) < 0.1);
+    for (const [i, b] of Array.from($('countryStops').children).entries())
+      b.setAttribute('aria-pressed', String(i === country));
+    if (country >= 0 && manual) {
+      const metres = itinerary(p, manual).reduce(
+        (sum, a, i, path) => (i ? sum + dist(a, path[i - 1]) : sum),
+        0,
+      );
+      label(
+        $('maptip'),
+        `${countryStops[country].name} · ${Math.ceil(metres)} m${touring ? ' · Outings' : ''}`,
+      );
+      return;
+    }
     const stop = platforms[platformIndex(manual)],
       facility = facilityAt(manual);
     label(
@@ -593,6 +691,7 @@ export class HUD {
     if (q && show) {
       const y = this.w.height(q.x, q.z, serviceAt(q) ? 0 : 5) + 0.048;
       this.ring.position.set(q.x, y, q.z);
+      this.ring.rotation.set(-Math.PI / 2, 0, roadGrade(q.x, q.z), 'ZXY');
       if (goal.kerbDepth) this.ring.scale.set(goal.radius, goal.kerbDepth, 1);
       else this.ring.scale.setScalar(clamp(goal.radius * 0.52, 0.85, 3.3));
       this.gate.position.set(q.x, y, q.z);
@@ -605,6 +704,7 @@ export class HUD {
     }
   }
   show(on: boolean) {
+    this.opening = !on;
     this.visible = on;
     $('hud').hidden = !on;
     if (!on) this.gate.visible = this.ring.visible = false;
@@ -632,7 +732,7 @@ export class HUD {
     );
     label($('timer'), s.timer);
     const landmark =
-      s.manual && goal.point === s.manual ? destinations.find((d) => dist(d.p, s.manual!) < 0.1) : undefined;
+      s.manual && goal.point === s.manual ? landmarks.find((d) => dist(d.p, s.manual!) < 0.1) : undefined;
     const facility = goal.point === s.manual ? facilityAt(s.manual) : null;
     label(
       $('direction'),

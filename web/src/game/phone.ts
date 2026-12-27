@@ -1,4 +1,6 @@
 import './phone.css';
+import { countryStops } from './country';
+import type { Outing } from './outing';
 import type { AfterDark } from './afterDark';
 import { club, type Weather } from './skyState';
 import { nightPhone, nightTitles, type NightPage } from './nightPhone';
@@ -31,6 +33,23 @@ import { assignments, clinic, desk, garage, incidentGoal } from './incidents';
 import { repairCost } from './support';
 import { dist } from './spatial';
 
+const landmarks = [
+  [
+    'Follow the forest trail to the waterfall overlook.',
+    'M7 3l-5 9h3l-3 5h10l-3-5h3zM7 17v4m7-14h4v10m-4-6v6m-2 4q2-2 5 0t5 0',
+  ],
+  ['Climb the switchbacks to the summit terrace.', 'M2 20L12 4l10 16zM8 11l4 2 4-2'],
+  [
+    'Turn off the farm track for the produce stall.',
+    'M12 21V8M12 17C5 17 3 14 3 9q9 0 9 8Zm0-5q0-9 9-9 0 9-9 9Z',
+  ],
+  [
+    'Walk through the south doors into departures.',
+    'M10 9V5q2-6 4 0v4l8 5v2l-8-2v4l3 2v2l-5-1-5 1v-2l3-2v-4l-8 2v-2z',
+  ],
+];
+const outingTime = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const destinations = { clinic, desk, garage, club };
 const dispatchTitles = {
   dispatch: 'Dispatch',
@@ -41,6 +60,7 @@ const dispatchTitles = {
 };
 type DispatchPage = keyof typeof dispatchTitles;
 interface Bridge {
+  outing: Outing;
   after: AfterDark;
   law: Law;
   story: Journey;
@@ -54,7 +74,7 @@ interface Bridge {
   riding(): boolean;
   capture(): HTMLCanvasElement;
 }
-type Screen = 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
+type Screen = 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -131,6 +151,10 @@ export class Phone {
     this.shop = shop;
     this.render(shop ? 'counter' : 'home');
   }
+  openOutings(): void {
+    this.shop = undefined;
+    this.render('outings');
+  }
   openAfterDark(): void {
     this.shop = undefined;
     this.render('after');
@@ -150,7 +174,62 @@ export class Phone {
       d = s.daily,
       p = this.bridge.target();
     const title = d.shift ? offers[d.shift.job].name : placeName(p.x, p.z);
-    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><nav class="phone-links"><button data-do="after" class="night-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3Z M18 3v6m-3-3h6"/></svg>After Dark</button><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button></nav></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><nav class="phone-links"><button data-do="after" class="night-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3Z M18 3v6m-3-3h6"/></svg>After Dark</button><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button><button data-do="outings" class="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20L12 4l10 16zM8 11l4 2 4-2"/></svg>Outings</button></nav></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+  }
+  private canStartOuting() {
+    const { story: s, outing } = this.bridge;
+    return !outing.r.active && !s.active && s.allowToggle && !this.bridge.riding();
+  }
+  private outings() {
+    const {
+        outing: { r },
+        story: s,
+      } = this.bridge,
+      p = this.bridge.target(),
+      next = countryStops[r.selected],
+      stamped = (i: number) => r.active && !!(r.mask & (1 << i)),
+      count = countryStops.filter((_, i) => stamped(i)).length;
+    const controls = r.active
+      ? split(btn('close', 'Continue', 'mint'), btn('outcancel', 'Abandon', 'warn'))
+      : this.canStartOuting()
+        ? btn('outstart', r.completed ? 'Play again · €400' : 'Start outing · €400', 'mint')
+        : this.bridge.riding()
+          ? note('Step off transit or cancel your wait to start.')
+          : !s.allowToggle
+            ? note('Finish your run or lose the patrol to start.')
+            : btn('roam', 'Switch to free roam', 'gold');
+    const cards = countryStops
+      .map(({ district, name, color, p: stop }, i) => {
+        const done = stamped(i),
+          current = r.active && r.selected === i;
+        const [detail, path] = landmarks[i];
+        return `<button class="out-stop" data-do="outgps:${i}" style="--stamp:${color}" ${done || s.wanted || (!r.active && !s.allowToggle) ? 'disabled' : ''} ${current ? 'aria-current="step"' : ''}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${done ? 'M4 12l5 5L20 6' : path}"/></svg>
+        <span><small>${district} · ${Math.round(dist(p, stop))} m</small><b>${name}</b></span>
+        <strong>${done ? 'Stamped' : current ? 'Next · GPS' : 'GPS'}</strong>
+        <span>${detail}</span></button>`;
+      })
+      .join('');
+    return (
+      `<section class="app-lead out-poster">
+      <span>${r.active ? `${count} / 4 stamps · ${outingTime(r.elapsed)}` : 'Free roam · Four landmarks'}</span>
+      <b>Postcards from Porto Lume</b>
+      <small>Visit in any order. On foot at each stop, press F or tap to stamp. Earn €400 on the fourth stamp.</small>
+      ${r.active && next ? `<strong>Next · ${next.name}</strong>` : ''}
+      ${controls}
+      <small>${r.completed} completed · Best time ${r.best > 0 ? outingTime(r.best) : '—'}</small>
+    </section>` +
+      note(
+        s.wanted
+          ? 'Lose the patrol to use GPS and collect stamps.'
+          : r.active
+            ? 'Tap any uncollected stop to change your route.'
+            : s.allowToggle
+              ? 'Explore on your own with GPS, or start an outing to collect stamps.'
+              : 'GPS locked during your current run.',
+      ) +
+      cards
+    );
   }
   private dispatch() {
     const { law, story: s } = this.bridge,
@@ -461,6 +540,8 @@ export class Phone {
     if (screen in nightTitles)
       return nightPhone(screen as NightPage, this.bridge.after, Math.round(dist(this.bridge.target(), club)));
     switch (screen) {
+      case 'outings':
+        return this.outings();
       case 'dispatch':
         return this.dispatch();
       case 'incidents':
@@ -560,11 +641,13 @@ export class Phone {
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : next in nightTitles
-            ? nightTitles[next as NightPage]
-            : next in dispatchTitles
-              ? dispatchTitles[next as DispatchPage]
-              : apps[next as App][0];
+          : next === 'outings'
+            ? 'Outings'
+            : next in nightTitles
+              ? nightTitles[next as NightPage]
+              : next in dispatchTitles
+                ? dispatchTitles[next as DispatchPage]
+                : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -638,9 +721,42 @@ export class Phone {
   private action(action: string) {
     const [op, arg] = action.split(':'),
       i = Number(arg),
-      { story: s, saves, law, after } = this.bridge,
+      { story: s, saves, law, after, outing } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'outings':
+        this.openOutings();
+        break;
+      case 'outgps':
+        if (this.screen !== 'outings' || !countryStops[i]) break;
+        if ((outing.r.active ? !(outing.r.mask & (1 << i)) : s.allowToggle) && outing.choose(i))
+          this.bridge.play();
+        else $('pAlert').textContent = 'This stop is unavailable right now.';
+        break;
+      case 'outstart':
+        if (this.screen === 'outings' && this.canStartOuting())
+          this.confirm(
+            'Start Postcards from Porto Lume?',
+            'GPS will guide you to the first landmark. Collect all four stamps in any order for €400.',
+            'Start outing',
+            () => {
+              if (this.canStartOuting() && outing.start()) this.bridge.play();
+              else this.render('outings', 'This outing is unavailable right now.');
+            },
+          );
+        break;
+      case 'outcancel':
+        if (this.screen === 'outings' && outing.r.active)
+          this.confirm(
+            'Abandon this outing?',
+            'You’ll lose this run’s stamps and forfeit €400. Your best time and past completions stay saved.',
+            'Abandon',
+            () => {
+              outing.cancel();
+              this.bridge.play();
+            },
+          );
+        break;
       case 'after':
         this.render((arg || 'after') as NightPage);
         break;

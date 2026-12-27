@@ -137,7 +137,11 @@ export function checkExpansion(w, update) {
   }
   assert(support < 0.002 && grade < 0.061);
   for (const side of [-1, 1]) {
-    for (const z of NZ) assert(w.staticBlocked(335.77 * side, z, 0.27, 0));
+    for (const z of NZ) assert.equal(w.staticBlocked(335.77 * side, z, 0.27, 0), z !== -518 && z !== -300);
+    for (const z of [-518, -300]) {
+      for (let i = 320; i <= 340; i++) assert(!w.staticBlocked(i * side, z, 1.18, 0, 3.5));
+      for (const dz of [-6, 6]) assert(w.staticBlocked(335.77 * side, z + dz, 0.28, 0));
+    }
     for (const z of [-50, -112, -163]) assert(w.staticBlocked(149.77 * side, z, 0.27, 0));
     for (let x = 151; x < 336; x++) assert(w.staticBlocked(side * x, -180, 0.27, 0));
   }

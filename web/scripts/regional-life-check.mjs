@@ -14,7 +14,7 @@ export function checkRegionalLife(w, life, dock) {
   assert.equal(life.waterfront.length, 25);
   assert.equal(cars.length, 46);
   assert.equal(walkers.length, 108);
-  assert.equal(new Set(life.traffic.map((c) => c.id)).size, 71);
+  assert.equal(new Set(life.traffic.map((c) => c.id)).size, 89);
   for (const b of blocks) {
     const residents = walkers.filter((p) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2);
     assert.equal(residents.length, 2);

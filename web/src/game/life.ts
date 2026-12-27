@@ -1,3 +1,4 @@
+import { countryY } from './country';
 import { plazaVisitors } from './visitors';
 import * as T from 'three';
 import type { StreetsWorld } from './spatial';
@@ -98,6 +99,7 @@ export type Motor = Traffic & {
   braking: boolean;
   roll: number;
   pitch?: number;
+  bank?: number;
   doors?: number;
   waiting?: 'signal' | 'stop';
 };
@@ -231,7 +233,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
           z = horizontal ? lane : u;
         if (
           (abs(x) < 24.5 && abs(z) < 18) ||
-          w.blocked(x, z, 0.34, 0.12) ||
+          w.blocked(x, z, 0.34, abs(x) > 336 ? w.height(x, z) : 0.12) ||
           (player && distance(player, { x, z }) < 1.5) ||
           walkers.some((a) => hypot(a.x - x, a.z - z) < 2.1)
         )
@@ -260,6 +262,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     const original = walkers.length;
     for (const path of regional.paths) pavement(path.horizontal, path.lo, path.hi, path.lane, true);
     regional.residents.push(...walkers.slice(original));
+    for (const path of regional.countryPaths) pavement(path.horizontal, path.lo, path.hi, path.lane, true);
   }
   function stroll(p: Resident & ReturnType<typeof makeWalker>, dt: number, player: Target) {
     const d = distance(player, p),
@@ -269,7 +272,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     const along = (dx * sin(player.yaw) - dz * cos(player.yaw)) * Math.sign(player.speed);
     const side = dx * cos(player.yaw) + dz * sin(player.yaw);
     const risk =
-      player.y < 1.8 &&
+      (abs(p.x) > 336 ? abs(player.y - p.y) < 1.8 : player.y < 1.8) &&
       (d < (car ? 3.65 : 1.4) ||
         (car && along > 0 && along < min(18, 3 + abs(player.speed) * 1.05) && abs(side) < 2.9));
     if (risk) p.alarm = 1.24;
@@ -508,11 +511,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   }
   function plan(c: Motor, p: Target) {
     const d = distance(c, p);
-    visible = d < 36 && abs(c.y - p.y) < 3.2;
+    const rural = abs(p.x) > 336 || abs(c.x) > 336;
+    visible = d < 36 && abs(c.y - p.y) < (rural ? 3.2 + d * 0.19 : 3.2);
     for (let i = 3; visible && i < d - (p.car ? p.car.length / 2 : 1); i += 1.05) {
       const x = c.x + ((p.x - c.x) * i) / d,
         z = c.z + ((p.z - c.z) * i) / d;
-      if (w.blocked(x, z, 0.13, c.y + ((p.y - c.y) * i) / d + 1.15, p.car ?? undefined)) visible = false;
+      const y = c.y + ((p.y - c.y) * i) / d + 1.15;
+      if ((rural && countryY(x, z) > y) || w.blocked(x, z, 0.13, y, p.car ?? undefined)) visible = false;
     }
     // Outside sight the patrol searches the last observed street. Do not
     // give it the player's position through a block of apartments.
@@ -639,7 +644,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
         if (a.id >= 500 && (tick + a.id) % 12 === 0) stroll(a, dt * 12, player);
         continue;
       }
-      if (!a.reported && player.car && abs(player.speed) > 5 && gap(a, player.car) < 1.8 && player.y < 1.8) {
+      if (
+        !a.reported &&
+        player.car &&
+        abs(player.speed) > 5 &&
+        gap(a, player.car) < 1.8 &&
+        (abs(a.x) > 336 ? abs(player.y - a.y) < 1.8 : player.y < 1.8)
+      ) {
         a.reported = true;
         out.nearMiss = true;
       }

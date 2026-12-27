@@ -31,7 +31,11 @@ export function buildStreets(w: World) {
   root.name = 'Via Marina • Passeggiata e ferrovia';
   w.scene.add(root);
   const solid = new T.MeshLambertMaterial(),
-    paint = new T.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    paint = new T.MeshLambertMaterial({
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
   const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry().rotateX(-Math.PI / 2);
   const transform = new T.Object3D(),
@@ -57,6 +61,7 @@ export function buildStreets(w: World) {
     });
     mesh.receiveShadow = true;
     mesh.castShadow = shadow;
+    mesh.userData.cityScenery = true;
     root.add(mesh);
     stamps.length = 0;
   }
@@ -85,6 +90,7 @@ export function buildStreets(w: World) {
     const mesh = new T.Mesh(geo, facets);
     mesh.receiveShadow = true;
     mesh.castShadow = shadow;
+    mesh.userData.cityScenery = true;
     root.add(mesh);
     pos.length = rgb.length = 0;
   }

@@ -1,3 +1,9 @@
+import { checkTour, checkCountry, checkRuralCalls, checkCountryRigs } from './scripts/country-check.mjs';
+import { buildCountry } from './src/game/countryScene';
+import { checkBosco } from './scripts/bosco-check.mjs';
+import { checkMonte } from './scripts/monte-check.mjs';
+import { checkValle } from './scripts/valle-check.mjs';
+import { checkAirport } from './scripts/airport-check.mjs';
 import { buildMiraggio } from './src/game/miraggio';
 import { checkMiraggio } from './scripts/miraggio-check.mjs';
 import { checkAfter } from './scripts/after-check.mjs';
@@ -59,6 +65,14 @@ buildLandmarks(w);
 const interiors = buildRooms(w);
 buildClinic(w);
 buildMiraggio(w);
+buildCountry(w);
+console.log('Bosco:', checkBosco(w));
+checkMonte(w);
+checkValle(w);
+checkAirport(w);
+checkCountry(w);
+checkRuralCalls(w);
+
 checkMiraggio(w);
 checkClinic(w);
 checkLandmarks(w);
@@ -134,7 +148,7 @@ function walk(x, z) {
 }
 assert.equal(dock.fleet.length, 11);
 assert.equal(life.waterfront.length, 25);
-assert.equal(life.traffic.length, 71);
+assert.equal(life.traffic.length, 89);
 assert.ok(w.solids.length > 650);
 for (const s of w.solids)
   assert.ok(Object.values(s).every(Number.isFinite) && s.right >= s.left && s.far >= s.near && s.hi > s.lo);
@@ -521,6 +535,7 @@ for (const [i, c] of drive.cars.entries()) Object.assign(c, spawns[i], { speed: 
 checkRegionalLife(w, life, dock);
 checkVisitors(w, life, dock);
 checkHighwayViews(w, drive);
+checkCountryRigs(w, drive, life);
 checkWaterfront(w, life, dock, player, journey);
 checkServiceDoors(w, life, dock);
 checkRideView(w, life, dock);
@@ -626,7 +641,7 @@ function explore() {
   journey.toggle();
   const time = journey.clock,
     start = red.distance;
-  assert(journey.free && player.seated && player.car === red && w.traffic.length === 71);
+  assert(journey.free && player.seated && player.car === red && w.traffic.length === 89);
   drivePath([
     [34.25, 2, 5],
     [34.25, -104, 4, 11],
@@ -866,3 +881,4 @@ checkAfter(w, {
   order: law.snapshot(),
   cars: drive.cars.map(({ x, y, z, yaw, id, lights, distance }) => ({ x, y, z, yaw, id, lights, distance })),
 });
+checkTour({ w, red, drive, journey, law, resetForWork, player, ticks, walk, driveTowards, brake });

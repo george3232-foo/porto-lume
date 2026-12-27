@@ -1,3 +1,4 @@
+import { countryY, gates, retaining } from './country';
 import { HALF as H, X, type World } from './layout';
 import { NX, NZ } from './region';
 import type { GuideSigns } from './signs';
@@ -76,17 +77,29 @@ export function buildAvenues(w: World, kit: Kit, signs: GuideSigns) {
   for (const side of sides) {
     const a = side === 1 ? 318 + H : -336,
       b = side === 1 ? 336 : -318 - H;
-    slab(a, b, -598 - H, -196 + H, 0xb6ae99);
-    edge(false, -598 - H, -196 + H, side > 0 ? a : b, side);
+    const kerb = side > 0 ? a : b;
+    for (const [from, to] of retaining) {
+      const north = Math.max(from, -598 - H),
+        south = Math.min(to, -196 + H);
+      slab(a, b, north, south, 0xb6ae99);
+      edge(false, north, south, kerb, side);
+      box(335.84 * side, 0, (from + to) / 2, 0.49, 1.67, to - from, stone);
+      box(335.84 * side, 1.67, (from + to) / 2, 0.58, 0.17, to - from, trim);
+    }
     slab(a, b, -610, -598 - H);
-    box(335.84 * side, 0, -395, 0.49, 1.67, 430, stone);
-    box(335.84 * side, 1.67, -395, 0.58, 0.17, 430, trim);
+    for (const z of gates) {
+      edge(true, a, b, z - H, -1);
+      edge(true, a, b, z + H, 1);
+      mark(330 * side, z, 10, 0.135, 0xffefd9);
+      for (const s of sides) mark(330 * side, z + 4.85 * s, 10, 0.11, 0xf7dfac);
+    }
     box(side * 243, 0, -180.05, 186, 1.39, 0.43, stone);
     box(side * 243, 1.39, -180.05, 186, 0.16, 0.5, trim);
     box(side * 329.7, 0, -609.84, 12.7, 1.15, 0.36, stone);
     for (const z of NZ)
-      for (let k = -4; k <= 4; k++)
-        box(side * 335.57, 0.55, z + k, 0.08, 0.44, 0.99, k % 2 ? 0x234052 : 0xf7b648);
+      if (!gates.includes(z))
+        for (let k = -4; k <= 4; k++)
+          box(side * 335.57, 0.55, z + k, 0.08, 0.44, 0.99, k % 2 ? 0x234052 : 0xf7b648);
   }
   slab(-318 + H, 318 - H, -610, -598 - H, 0xc1bf9f);
   edge(true, -318 + H, 318 - H, -598 - H, -1);
@@ -172,7 +185,7 @@ function horizon({ box, quad, rnd, flush }: Kit) {
   for (let k = 0; k < 20; k++) {
     const s = k % 2 ? 1 : -1;
     const x = s * (443 + 95 * rnd()),
-      z = 90 - 26 * Math.floor(k / 2);
+      z = 144 - 20 * Math.floor(k / 2);
     const h = 26 + 82 * rnd(),
       b = 73 + rnd() * 28;
     for (let i = 0; i < 9; i++) {
@@ -199,7 +212,7 @@ function horizon({ box, quad, rnd, flush }: Kit) {
   box(0, -0.18, -865.6, 162, 0.55, 1.2, 0x829256);
   flush(false);
 
-  // One continuous folded surface around the three inland edges. Warp the
+  // One continuous surface behind the A1 and the north wall of both wings. Warp the
   // sample positions as well as the elevations to break up regular ridges.
   const { sin, cos, abs } = Math;
   const ramp = (d: number) => Math.min(1, Math.max(0, d));
@@ -208,14 +221,16 @@ function horizon({ box, quad, rnd, flush }: Kit) {
       z = -710 - j * 15;
     if (abs(i) === 5) x = Math.sign(i) * 81;
     else if (abs(i) !== 21) x += 4 * sin(i * 6.8 + j * 3.4);
-    if (j !== 0 && j !== 11 && j !== -36) z += 4 * cos(j * 7.5 - i * 2.1);
-    const d = Math.hypot(Math.max(0, abs(x) - 336), Math.max(0, -710 - z));
+    if (j === -7) z = -610;
+    else if (j !== 0 && j !== 11) z += 4 * cos(j * 7.5 - i * 2.1);
+    const d = Math.hypot(Math.min(205, Math.max(0, abs(x) - 336)), Math.max(0, -710 - z));
     const river = ramp(Math.max(abs(x) - 84, -875 - z) / 87);
     const fold = sin(x / 41 + z / 59) + cos(z / 32 - x / 64) + 0.5 * sin((x + z) / 17);
     const rise = 0.31 * d + fold * Math.min(8, d * 0.108) + Math.min(1, d / 64) * 4 * sin(x / 11 - z / 12);
     const crest = 34 * sin((x - z) / 51) + 20 * cos(z / 28 + x / 55) + 6 * sin((z + x) / 9);
     const h = Math.max(d * 0.06, rise + ramp((d - 98) / 84) * crest);
-    return [x, -0.12 + h * river * ramp((-170 - z) / 91), z];
+    const foot = countryY(x, z);
+    return [x, foot - 0.12 + h * river * ramp((-610 - z) / 135) * (x > 336 ? 0.72 : 1), z];
   }
   // Sample the same diagonal as streets.quad, including on steep faces.
   function ground(x: number, z: number) {
@@ -267,9 +282,7 @@ function horizon({ box, quad, rnd, flush }: Kit) {
     flush(false);
   }
   for (const s of sides) {
-    const l = s < 0 ? -40 : 21;
-    slope(l, l + 19, -36, -7);
-    slope(l, l + 19, -7, 22);
+    for (let i = 21; i < 89; i += 17) slope(s > 0 ? i : -i - 17, s > 0 ? i + 17 : -i, -7, 22);
     slope(s < 0 ? -21 : 0, s < 0 ? 0 : 21, 0, 22);
   }
 
@@ -371,18 +384,13 @@ function horizon({ box, quad, rnd, flush }: Kit) {
   for (const s of sides) {
     // A clipped hedge at the wall, with irregular gaps between groups.
     for (let k = 0; k < 24; k++) {
-      box(s * 338, -0.3, -190 - k * 17, 2.9, 2.5 + rnd(), 15 + rnd() * 2, 0x527636);
+      rnd();
+      rnd();
       box(s * (89 + k * 9), -0.24, -613, 8.75, 1.55 + rnd(), 3, 0x547936);
       if (k % 2 === 0) tree(s * (89 + k * 9), -614, false, -0.12);
     }
     flush(false);
-    for (let k = 0; k < 14; k++) {
-      const z = -220 - 35 * k;
-      villa(s * (384 + rnd() * 53), z, k === 11 && s === 1);
-      for (let i = 0; i < 6; i++) tree(s * (344 + rnd() * 25), z + 16 - i * 5.7, rnd() < 0.6);
-      if (k === 6) flush(false);
-    }
-    flush(false);
+    // Only keep the farms beyond the A1 embankment.
     for (let i = 0; i < 16; i++) tree(s * (88 + rnd() * 8), -718 - i * 9, i % 3 === 0);
     for (let k = 0; k < 9; k++) {
       if (k === 4) flush(false);
