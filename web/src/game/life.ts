@@ -1,3 +1,4 @@
+import { plazaVisitors } from './visitors';
 import * as T from 'three';
 import type { StreetsWorld } from './spatial';
 import { X, Z, PARK, type Spot, type Target, type Traffic, type Encounter } from './layout';
@@ -7,6 +8,8 @@ import { buildStopArt } from './stopArt';
 import { createResidents } from './residents';
 import { tramDoors } from './serviceDoors';
 import { BusSchedule, tramPosition, tramService, platforms } from './services';
+import { createRegionalLife, regionalPatrol } from './regionalLife';
+import { route as directions } from './navigation';
 import { makeStreetCast } from './lifeArt';
 
 const { sin, cos, PI, abs, min, max, hypot, sqrt } = Math;
@@ -19,13 +22,13 @@ const nodes = Z.flatMap((z, j) => X.map((x, i) => ({ x, z: j ? z : coast, i, j }
 const nearest = (v: number, lines: number[]) => lines.reduce((a, b) => (abs(v - a) < abs(v - b) ? a : b));
 
 // A circuit is measured in metres, including quarter circles tangent to both lanes.
-function circuit(left: number, right: number, south: number, north: number, reverse = false) {
+function circuit(left: number, right: number, south: number, north: number, reverse = false, xs = X, zs = Z) {
   const sign = reverse ? -1 : 1,
     r = reverse ? 3.7 : 6.8;
-  const x0 = X[left] - sign * 2.25,
-    x1 = X[right] + sign * 2.25;
-  const bottom = south ? Z[south] + sign * 2.25 : coast,
-    top = Z[north] - sign * 2.25;
+  const x0 = xs[left] - sign * 2.25,
+    x1 = xs[right] + sign * 2.25;
+  const bottom = south ? zs[south] + sign * 2.25 : coast,
+    top = zs[north] - sign * 2.25;
   const arc = (PI * r) / 2,
     width = x1 - x0 - 2 * r,
     depth = bottom - top - 2 * r;
@@ -94,9 +97,26 @@ export type Motor = Traffic & {
   id: number;
   braking: boolean;
   roll: number;
+  pitch?: number;
   doors?: number;
   waiting?: 'signal' | 'stop';
 };
+
+function motor(id: number, x: number, z: number, yaw: number): Motor {
+  return {
+    id,
+    x,
+    z,
+    yaw,
+    y: 0,
+    speed: 0,
+    width: id === 0 ? 2.55 : 1.79,
+    length: id === 0 ? 6.55 : 4.16,
+    police: id < 0,
+    braking: false,
+    roll: 0,
+  };
+}
 
 export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   const traffic: Motor[] = [],
@@ -124,7 +144,8 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     detour?: Detour;
   }[] = [];
   const claims = new Map<(typeof nodes)[number], Motor>();
-  let previousSpeed = 0;
+  let previousSpeed = 0,
+    tick = 0;
   let cop: Motor | undefined,
     eye: Target | undefined,
     goal: Spot | undefined,
@@ -136,22 +157,8 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   const atStop = buildStopArt(w, platforms),
     locals = createResidents(w),
     doors = tramDoors(fleet[7]);
+  const plazas = plazaVisitors();
   const cast: Resident[] = [];
-  function motor(id: number, x: number, z: number, yaw: number): Motor {
-    return {
-      id,
-      x,
-      z,
-      yaw,
-      y: 0,
-      speed: 0,
-      width: id === 0 ? 2.55 : 1.79,
-      length: id === 0 ? 6.55 : 4.16,
-      police: id < 0,
-      braking: false,
-      roll: 0,
-    };
-  }
   function makeWalker(id: number, x: number, z: number, horizontal: boolean, lo: number, hi: number) {
     const dir = id % 2 ? 1 : -1;
     return {
@@ -173,9 +180,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       pause: 0,
     };
   }
-  function reset() {
+  const regional = createRegionalLife(w, traffic, motor, circuit, gap);
+  const waterfront: Motor[] = [];
+  function reset(player?: Target) {
     drivers.length = walkers.length = traffic.length = 0;
     claims.clear();
+    waterfront.length = 0;
+    tick = 0;
     locals.reset();
     cop = goal = lastSeen = eye = undefined;
     visible = false;
@@ -193,7 +204,8 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
           nodes.some((q) => distance(q, p) < 10) ||
           traffic.some((q) => distance(q, p) < 12) ||
           w.parked.some((q) => distance(q, p) < 8) ||
-          PARK.some((q) => distance(q, p) < 7)
+          PARK.some((q) => distance(q, p) < 7) ||
+          (player && distance(player, p) < 8)
         )
           continue;
         const car = motor(n, p.x, p.z, p.yaw),
@@ -206,11 +218,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
         const headway = n ? 0.82 + ((n * 5) % 11) * 0.047 : 1.42;
         drivers.push({ car, route, s, cruise, acceleration, headway, wait: 0 });
         traffic.push(car);
+        waterfront.push(car);
         break;
       }
     }
-    function pavement(horizontal: boolean, lo: number, hi: number, lane: number) {
-      const id = walkers.length;
+    regional.reset(player);
+    function pavement(horizontal: boolean, lo: number, hi: number, lane: number, regionalPath = false) {
+      const id = walkers.length + (regionalPath ? 500 : 0);
       for (let i = 0; i < 10; i++) {
         const u = lo + (hi - lo) * (0.1 + 0.8 * ((id * 0.617 + i * 0.29 + 0.21) % 1)),
           x = horizontal ? u : lane,
@@ -218,6 +232,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
         if (
           (abs(x) < 24.5 && abs(z) < 18) ||
           w.blocked(x, z, 0.34, 0.12) ||
+          (player && distance(player, { x, z }) < 1.5) ||
           walkers.some((a) => hypot(a.x - x, a.z - z) < 2.1)
         )
           continue;
@@ -242,6 +257,9 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
           pavement(true, l, r, 9.55);
         }
       }
+    const original = walkers.length;
+    for (const path of regional.paths) pavement(path.horizontal, path.lo, path.hi, path.lane, true);
+    regional.residents.push(...walkers.slice(original));
   }
   function stroll(p: Resident & ReturnType<typeof makeWalker>, dt: number, player: Target) {
     const d = distance(player, p),
@@ -448,30 +466,35 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   function dispatch(p: Target) {
     // Prefer the approach behind the player, on a road with an unobstructed spawn.
     let best = Infinity;
-    for (const q of nodes)
-      for (const sign of [-1, 1])
-        for (const vertical of [true, false]) {
-          if (vertical ? q.j === 0 : q.i === 0) continue;
-          const a = vertical
-            ? { x: q.x + sign * 1.85, z: q.z + 24 }
-            : { x: q.x - 24, z: q.j ? q.z + sign * 1.85 : coast };
-          const d = distance(a, p),
-            score =
-              abs(d - 26) +
-              0.41 * ((a.x - p.x) * sin(p.yaw) - (a.z - p.z) * cos(p.yaw)) +
-              0.48 * (vertical ? abs(a.x - p.x) : abs(a.z - p.z));
-          if (
-            d < 16 ||
-            score >= best ||
-            traffic.some((c) => distance(a, c) < 7) ||
-            w.parked.some((c) => distance(a, c) < 7) ||
-            w.blocked(a.x, a.z, 1, 0)
-          )
-            continue;
-          const yaw = vertical ? (a.z < p.z ? PI : 0) : a.x < p.x ? PI / 2 : -PI / 2;
-          cop = motor(-1, a.x, a.z, yaw);
-          best = score;
-        }
+    if (p.z < -201 || abs(p.x) > 150) {
+      const spot = regionalPatrol(p, w);
+      if (spot) cop = { ...motor(-1, spot.x, spot.z, spot.yaw), y: spot.y };
+    }
+    if (!cop)
+      for (const q of nodes)
+        for (const sign of [-1, 1])
+          for (const vertical of [true, false]) {
+            if (vertical ? q.j === 0 : q.i === 0) continue;
+            const a = vertical
+              ? { x: q.x + sign * 1.85, z: q.z + 24 }
+              : { x: q.x - 24, z: q.j ? q.z + sign * 1.85 : coast };
+            const d = distance(a, p),
+              score =
+                abs(d - 26) +
+                0.41 * ((a.x - p.x) * sin(p.yaw) - (a.z - p.z) * cos(p.yaw)) +
+                0.48 * (vertical ? abs(a.x - p.x) : abs(a.z - p.z));
+            if (
+              d < 16 ||
+              score >= best ||
+              traffic.some((c) => distance(a, c) < 7) ||
+              w.parked.some((c) => distance(a, c) < 7) ||
+              w.blocked(a.x, a.z, 1, 0)
+            )
+              continue;
+            const yaw = vertical ? (a.z < p.z ? PI : 0) : a.x < p.x ? PI / 2 : -PI / 2;
+            cop = motor(-1, a.x, a.z, yaw);
+            best = score;
+          }
     if (cop) {
       traffic.push(cop);
       cop.speed = 6;
@@ -480,16 +503,19 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   }
   function plan(c: Motor, p: Target) {
     const d = distance(c, p);
-    visible = d < 36 && p.y < 3.2;
+    visible = d < 36 && abs(c.y - p.y) < 3.2;
     for (let i = 3; visible && i < d - (p.car ? p.car.length / 2 : 1); i += 1.05) {
       const x = c.x + ((p.x - c.x) * i) / d,
         z = c.z + ((p.z - c.z) * i) / d;
-      if (w.blocked(x, z, 0.13, 1.15, p.car ?? undefined)) visible = false;
+      if (w.blocked(x, z, 0.13, c.y + ((p.y - c.y) * i) / d + 1.15, p.car ?? undefined)) visible = false;
     }
     // Outside sight the patrol searches the last observed street. Do not
     // give it the player's position through a block of apartments.
     if (visible || !lastSeen) lastSeen = { x: p.x, z: p.z };
     const known = lastSeen;
+    if (min(c.z, known.z) < -201 || max(abs(c.x), abs(known.x)) > 150) {
+      return directions(c, known).find((q) => distance(c, q) > 6) ?? known;
+    }
     const px = nearest(known.x, X),
       pz = nearest(known.z, Z);
     const end =
@@ -570,11 +596,11 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     if (traffic.some((b) => b !== c && gap(nose, b) < 0.92) || gap(nose, tram) < 0.98 || touch < 2.28)
       c.speed = 0;
     else {
-      const m = w.move(c.x, c.z, dx, dz, 0.89, 0, 'traffic', c.yaw, c.length);
+      const m = w.move(c.x, c.z, dx, dz, 0.89, c.y, 'traffic', c.yaw, c.length);
       c.roll += distance(m, c);
       c.x = m.x;
       c.z = m.z;
-      c.y = w.height(c.x, c.z, 0);
+      c.y = w.height(c.x, c.z, c.y);
       if (m.hit) c.speed *= 0.7;
     }
     if (visible && touch < 2.45 && cool <= 0) {
@@ -590,8 +616,14 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     const out = { copDistance: Infinity, seen: false, impact: 0, nearMiss: false };
 
     for (const [q, c] of claims) if (distance(q, c) > 11) claims.delete(q);
+    tick++;
     for (const a of walkers) {
-      if (abs(a.x - player.x) > 85 || abs(a.z - player.z) > 85) continue;
+      if (abs(a.x - player.x) > 85 || abs(a.z - player.z) > 85) {
+        // Distribute off-screen walks over twelve ticks. Their simulation stays
+        // live beyond the draw range without testing 108 footpaths per tick.
+        if (a.id >= 500 && (tick + a.id) % 12 === 0) stroll(a, dt * 12, player);
+        continue;
+      }
       if (!a.reported && player.car && abs(player.speed) > 5 && gap(a, player.car) < 1.8 && player.y < 1.8) {
         a.reported = true;
         out.nearMiss = true;
@@ -613,6 +645,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     }
     previousSpeed = car ? player.speed : 0;
     for (const d of drivers) drive(d, dt, player, t);
+    regional.step(dt, player);
     pursuit(dt, player, wanted, out);
     return out;
   }
@@ -623,7 +656,10 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   return {
     step,
     traffic,
+    waterfront,
+    regional,
     residents: walkers,
+    plazas,
     commuters,
     bus,
     locals,
@@ -633,13 +669,14 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
         : { vehicle: traffic[0], at: bus.at, next: bus.next, doors: bus.doors, elapsed: bus.elapsed };
     },
     reset,
-    draw(t: number, hideBus = false) {
+    draw(t: number, hideBus = false, focus?: Spot) {
       const service = tramService(w.tram, t);
       doors(service.doors);
 
       cast.length = 0;
-      cast.push(...walkers, ...locals.people, ...commuters(t, service));
-      art(traffic, cast, eye ?? PARK[0], t, hideBus);
+      if (eye) plazas.update(t, eye);
+      cast.push(...walkers, ...locals.people, ...commuters(t, service), ...plazas.people);
+      art(traffic, cast, focus ?? eye ?? PARK[0], t, hideBus);
     },
   };
 }

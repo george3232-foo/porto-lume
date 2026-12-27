@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · Living Waterfront
+## Under the Sun · City Expansion
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 2 brief](PHASE_2_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 3 brief](PHASE_3_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -21,11 +21,24 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | Hold B / hold Shift / Space | Walk / sprint / jump or handbrake |
 | F or E | Enter, exit, ride transit, eat at Caffè Luna, rest at home or use the garage |
 | L / H | Lights / horn |
-| M / Esc or P | Street map and transit routes / pause, save, load and settings |
+| M / Esc or P | City, Waterfront and Transit maps / pause, save, load and settings |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
 
 **Saving:** one slot per browser and origin, mirrored in localStorage and IndexedDB. Use **Save game** while stationary or rely on checkpoints, vehicle transitions and periodic saves. Return to the same address and port to continue. A different host, a private window or deleted browser data can make the slot unavailable. **Return to road** resets the current objective. **New story** requires confirmation and replaces the slot.
+
+### Exploring the city
+
+Open **M** or tap the minimap. Choose a name or a pin for turn guidance. **Waterfront** zooms in on the old harbour streets; **Transit** shows the bus and tram stops. Use **Clear route** to return to the current story objective. You can also tap an unmarked street to set your own waypoint.
+
+| Destination | What to look for |
+| --- | --- |
+| Piazza dell’Orologio | Head north into Centro Storico. Leave the car on the south side and walk past the market stalls to the clock tower. |
+| Torre Aurora | Follow the avenue to the financial district. The tower rises above a plaza with fountains and shaded benches. |
+| Parco degli Aranci | In San Marco, walk through the orange grove, then head east to the school tennis court. |
+| Ponte del Sole | Follow either outer avenue north onto the A1. The divided road bends past the hills and crosses the river. |
+
+The city now has 74 blocks, 11.555 km of roads and 71 drivers. The title tour visits all four destinations after the harbour. The browser’s reduced-motion setting keeps the opening camera at the waterfront.
 
 ### Riding the waterfront
 
@@ -42,7 +55,7 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
-[Living Waterfront checks](OPEN_WORLD_PLAN.md#phase-2-verification) cover the five jobs, street traffic, crossings, moving doors, platform clearance and passenger cameras. A second journey starts on Platform 1, rides both services, then walks back to the red R:TN. Earlier [Phase 1 results](OPEN_WORLD_PLAN.md#24-phase-1-the-first-streets) remain available. A short station sample in Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.1 FPS, 98 draw calls and 320,895 submitted triangles. Frame rate varies by view and device. Touch and layout checks used Chromium emulation. See the [full release record](OPEN_WORLD_PLAN.md#phase-2-verification) for the archive checksum and test conditions.
+[City Expansion checks](OPEN_WORLD_PLAN.md#phase-3-verification) include the five jobs, the earlier [waterfront tests](OPEN_WORLD_PLAN.md#phase-2-verification), a continuous bus, tram, driving and walking tour, camera and lane clearance, and a saved game on the bridge. Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.45 FPS, 124 draw calls and 387,975 submitted triangles at the station. Short samples at the clock tower, downtown, park and bridge measured 59.34, 58.76, 58.81 and 58.78 FPS respectively. Frame rate varies by view and device. Touch and layout checks used Chromium emulation.
 
 ## Explore the original showcase
 
@@ -67,7 +80,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For Living Waterfront, run these commands in the local `game/living-waterfront` checkout. The public `main` branch contains the showcase.
+For City Expansion, run these commands in the local `game/city-expansion` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -87,7 +100,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 2 checklist](OPEN_WORLD_PLAN.md#phase-2-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 3 checklist](OPEN_WORLD_PLAN.md#phase-3-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  A living waterfront
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  City Expansion
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -20,7 +20,9 @@ WASD moves or drives; drag to look, V switches view and F enters/exits.
 Space jumps or brakes, Shift sprints, B walks, M opens the map and Esc pauses.
 L controls headlights, H sounds the horn and C looks back. R aligns the camera.
 Tap the minimap to place a waypoint. At Casa Limone, go upstairs to room 12.
-Living Waterfront: choose Transit on the map and select a stop label.
+Head north through Centro Storico, downtown and San Marco. Take either outer
+avenue to join the A1 and drive across Ponte del Sole. Select a landmark on
+the city map to follow a route, or open Transit and select a stop label.
 F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.

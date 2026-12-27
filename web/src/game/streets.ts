@@ -1,3 +1,6 @@
+import { buildAvenues } from './avenues';
+import { buildHighway } from './highway';
+import { GuideSigns } from './signs';
 import * as T from 'three';
 import { signalised, signalLenses } from './signals';
 import { HALF as H, X, Z, type World } from './layout';
@@ -90,7 +93,7 @@ export function buildStreets(w: World) {
   }
   // Continuous road bed, including a recessed backing for millimetre-wide
   // export gaps. Keep the original canal entirely open to the water below.
-  slab(-150, 150, -214, -17.5, asphalt, 0);
+  slab(-150, 150, Z[4] - H, -17.5, asphalt, 0);
   for (const side of sides) {
     slab(side < 0 ? -150 : 24, side < 0 ? -24 : 150, -17.5, 17.5, asphalt, 0);
   }
@@ -155,7 +158,7 @@ export function buildStreets(w: World) {
   }
   for (let j = 0; j < Z.length; j++) {
     const south = Z[j] - H,
-      north = j === 4 ? -214 : Z[j + 1] + H;
+      north = j === 4 ? south : Z[j + 1] + H;
     for (let i = -1; i < X.length; i++) {
       const a = i < 0 ? -150 : X[i] + H,
         b = i === 5 ? 150 : X[i + 1] - H;
@@ -173,9 +176,9 @@ export function buildStreets(w: World) {
           slab(s < 0 ? a : 24, s < 0 ? -24 : b, -17.5, south);
           edge(false, north + 2.4, south, s < 0 ? a : b, -s);
         }
-      } else {
-        slab(a, b, north, south, j === 4 || i < 0 || i === 5 ? 0xbeb6a5 : pave);
-        if (j !== 4) edge(true, a, b, north, 1);
+      } else if (j !== 4) {
+        slab(a, b, north, south, i < 0 || i === 5 ? 0xbeb6a5 : pave);
+        edge(true, a, b, north, 1);
         edge(true, a, b, south, -1);
         if (i >= 0) edge(false, north + 2.4, south - 2.4, a, 1);
         if (i < 5) edge(false, north + 2.4, south - 2.4, b, -1);
@@ -381,23 +384,16 @@ export function buildStreets(w: World) {
     }
     flush();
   }
-  // Perimeter roads end at retaining walls with hazard boards; soft ridges
-  // and sunlit hill towns break up the skyline beyond the playable district.
+  // The two sea walls now stop at the southern edge of the new district.
   for (const s of sides) {
-    box(s * 149.77, -1, -98.25, 0.46, 2.39, 231.5, stone);
-    box(s * 149.77, 1.39, -98.25, 0.49, 0.16, 231.5, curb);
-    w.box(s * 149.77, -98.25, 0.49, 231.5, -1, 4);
-    for (const z of Z)
+    box(s * 149.77, -1, -81.25, 0.46, 2.39, 197.5, stone);
+    box(s * 149.77, 1.39, -81.25, 0.49, 0.16, 197.5, curb);
+    for (const z of Z.slice(0, 4))
       for (let i = -4; i <= 4; i++) box(149.52 * s, 0.54, z + i, 0.06, 0.61, 0.99, i % 2 ? gold : petrol);
-    for (let i = 0; i < 13; i++)
+    for (let i = 0; i < 11; i++)
       if (i !== 1 && Z.every((z) => Math.abs(z - (10 - i * 18)) > H + 0.65))
         palm(s * 145, 10 - i * 18, 4 + rnd() * 2);
   }
-  box(0, 0, -213.75, 300, 2.8, 0.5, stone);
-  box(0, 2.8, -213.75, 300, 0.23, 0.63, curb);
-  w.box(0, -213.75, 300, 0.63, 0, 5);
-  for (const x of X)
-    for (let i = -4; i <= 4; i++) box(x + i, 0.54, -213.46, 0.99, 0.61, 0.09, i % 2 ? line : red);
   flush();
   // A continuous inlet under the model's animated canal, then offshore bands
   // of gradually deeper water. Small facets catch light near the quayside.
@@ -439,35 +435,10 @@ export function buildStreets(w: World) {
     tri([x + 0.24, 0.68, z], [x + 0.24, h * 0.78, z], [x + h * 0.29, 0.68, z], i % 3 ? 0xffb338 : 0xed9776);
   }
   flush(false);
-  // Back the silhouette all the way down to street level, including the
-  // viaduct portals; keep the full width of the southern horizon open.
-  for (const s of sides) box(235 * s, -4, -128, 170, 4, 291, 0x879862);
-  box(0, -4, -273, 300, 4, 118, 0x879862);
-  for (let k = 0; k < 66; k++) {
-    const angle = -0.67 + k * 0.069,
-      dx = Math.cos(angle),
-      dz = -Math.sin(angle);
-    const x = dx * (302 + 50 * rnd()),
-      z = -85 + dz * (302 + 54 * rnd()),
-      h = 21 + 68 * rnd();
-    const apex: Point = [x, h, z];
-    function foot(i: number): Point {
-      return [x + 87 * Math.cos((i * Math.PI) / 4), -5, z + 68 * Math.sin((i * Math.PI) / 4)];
-    }
-    for (let i = 0; i < 8; i++)
-      tri(foot(i), foot(i + 1), apex, [0x72968b, 0x779692, 0x819e94, 0x94aa93][k % 4]);
-  }
-  for (let i = 0; i < 105; i++) {
-    const x = i < 50 ? (i % 2 ? 1 : -1) * (162 + 32 * rnd()) : rnd() * 360 - 180;
-    const z = i < 50 ? -24 - rnd() * 189 : -223 - rnd() * 28;
-    const h = 6 + 24 * rnd(),
-      sx = 6 + 9 * rnd();
-    box(x, -3, z, sx, h + 3, 10, [0xe4c59f, 0xd49b7b, 0x9ab4ae, 0xd5c6a9][i % 4]);
-    box(x, h, z, sx + 0.6, 0.7, 10.6, 0xb96b54);
-    box(x, h + 0.7, z, sx * 0.51, 2, 6, 0xe6d4b8);
-    for (let y = 4; y < h - 1; y += 3.4) box(x, y, z, sx + 0.05, 0.89, 10.05, 0x647c83);
-  }
-  flush(false);
+  const signs = new GuideSigns(w);
+  buildAvenues(w, { slab, edge, road, box, mark, quad, lamp, hydrant, palm, flush, rnd }, signs);
+  buildHighway(w, signs);
+  signs.finish();
   const nightLamps = lampsAtNight(w.scene, lampPositions),
     signals = signalLenses(w.scene);
   return (night: boolean, t: number) => {

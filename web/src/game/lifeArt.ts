@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { busDoors } from './serviceDoors';
 import type { Motor, Resident } from './life';
-import type { Local } from './residents';
+import { rallyBall, type Visitor } from './visitors';
 import type { Spot } from './layout';
 
 const paints = [0xd6553b, 0xf6bc3c, 0x72b9b2, 0x355077, 0xffecc7, 0x8aa56a, 0x81394a, 0x4586a7];
@@ -45,9 +45,12 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     return b;
   }
   const cube = new T.BoxGeometry(),
-    boxes = batch(cube, 3600),
-    round = batch(new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateZ(Math.PI / 2), 220),
-    lamps = batch(cube, 128, new T.MeshBasicMaterial({ toneMapped: false }));
+    boxes = batch(cube, 4608),
+    round = batch(new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateZ(Math.PI / 2), 576),
+    lamps = batch(cube, 300, new T.MeshBasicMaterial({ toneMapped: false }));
+  boxes.name = 'Street life • bodies';
+  round.name = 'Street life • wheels';
+  lamps.name = 'Street life • lamps';
   const groups = [boxes, round, lamps],
     local = new T.Object3D(),
     root = new T.Object3D(),
@@ -64,6 +67,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     pitch = 0,
     b = boxes,
   ) {
+    if (b.count >= b.instanceMatrix.count) throw new Error('Street cast instance capacity exceeded');
     local.position.set(x, y, z);
     local.scale.set(w, h, d);
     local.rotation.x = pitch;
@@ -82,11 +86,12 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
       return;
     }
     root.position.set(c.x, c.y, c.z);
-    root.rotation.y = -c.yaw;
+    root.rotation.set(c.pitch ?? 0, -c.yaw, 0, 'YXZ');
     root.scale.setScalar(1);
     root.updateMatrix();
     const patrol = c.police,
-      paint = patrol ? 0x195698 : paints[c.id % 8],
+      taxi = c.id >= 25 && c.id % 7 === 0,
+      paint = patrol ? 0x195698 : taxi ? 0xffbc35 : paints[c.id % 8],
       wagon = !patrol && c.id % 3 === 1;
     const high = wagon ? 1.58 : 1.42,
       rear = wagon ? 1.53 : 1.07;
@@ -98,7 +103,15 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     part(patrol ? ivory : paint, 0, high, 0.25 + (wagon ? 0.17 : 0), 1.59, 0.1, wagon ? 2.48 : 2.09);
     part(black, 0, 0.6, -2.034, 0.91, 0.23, 0.04);
     part(ivory, 0, 0.53, 2.035, 0.46, 0.14, 0.035);
+    if (taxi) {
+      part(black, 0, high + 0.09, 0.07, 0.65, 0.09, 0.22);
+      part(ivory, 0, high + 0.175, 0.07, 0.53, 0.12, 0.18);
+    }
     for (const side of [-1, 1]) {
+      if (taxi) {
+        part(navy, side * 0.895, 0.78, 0, 0.024, 0.11, 3.78);
+        if (near) for (let k = -3; k <= 3; k++) part(ivory, side * 0.91, 0.78, k * 0.22, 0.014, 0.106, 0.106);
+      }
       part(0xffedb0, side * 0.659, 0.725, -2.04, 0.38, 0.16, 0.041, 0, lamps);
       part(c.braking ? 0xff3020 : 0x96201e, side * 0.66, 0.725, 2.04, 0.4, 0.17, 0.046, 0, lamps);
       part(paint, side * 0.78, (high + 0.9) / 2, 0.19, 0.063, high - 0.84, 0.106);
@@ -131,7 +144,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     }
     if (patrol) part(black, 0, 1.516, 0.08, 1.36, 0.073, 0.297);
   }
-  function person(p: Local, near: boolean) {
+  function person(p: Visitor, near: boolean) {
     const i = p.id,
       skin = [0xb97149, 0xedac78, 0x935537, 0xf6be89][i % 4],
       hair = [0x442a23, 0x30242a, 0xa66740][i % 3];
@@ -140,12 +153,12 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
       phone = p.phone ?? 0,
       top = shirts[i % 7],
       pants = i % 3 ? navy : 0xa77352,
-      scale = seated ? 1 : 0.92 + 0.02 * (i % 8);
+      scale = seated || p.tennis ? 1 : 0.92 + 0.02 * (i % 8);
     const swing = Math.sin(p.phase) * p.walk,
       panic = Math.min(1, p.alarm * 2);
     // Thigh underside at 0.630 on the timber; shoes touch the quay at 0.120.
     root.position.set(p.x, seated ? -0.181 : p.y + 0.027 * Math.abs(swing), p.z);
-    root.rotation.y = -p.yaw;
+    root.rotation.set(0, -p.yaw, 0);
     root.scale.setScalar(scale);
     root.updateMatrix();
     part(top, 0, 1.133, 0, 0.419, 0.576, 0.266, panic * -0.16);
@@ -167,7 +180,14 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
       const hip = seated ? Math.PI / 2 : s * swing * (0.466 + 0.223 * panic),
         bag = shopping && s === -1,
         lift = s === 1 ? Math.max(phone, p.gesture ?? 0) : 0,
-        arm = bag ? 0.12 - hip * 0.24 : seated ? 0.79 : panic * 1.22 - hip + lift * 0.76;
+        arm =
+          p.tennis && s === 1
+            ? 0.46 + 0.66 * lift
+            : bag
+              ? 0.12 - hip * 0.24
+              : seated
+                ? 0.79
+                : panic * 1.22 - hip + lift * 0.76;
       const x = s * 0.115,
         kneeY = 0.9 - 0.407 * Math.cos(hip),
         kneeZ = -0.407 * Math.sin(hip);
@@ -195,12 +215,26 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
         0.268,
       );
       part(top, s * 0.257, 1.324 - 0.131 * Math.cos(arm), -0.131 * Math.sin(arm), 0.129, 0.316, 0.18, arm);
-      const bend = arm + (seated ? 0.76 : 0) + lift * (seated ? 0.94 : 1.76);
+      const bend = p.tennis && s === 1 ? arm + 0.2 : arm + (seated ? 0.76 : 0) + lift * (seated ? 0.94 : 1.76);
       const elbowY = 1.324 - 0.27 * Math.cos(arm),
         elbowZ = -0.27 * Math.sin(arm);
       const handY = elbowY - 0.34 * Math.cos(bend),
         handZ = elbowZ - 0.34 * Math.sin(bend);
       part(skin, s * 0.257, (elbowY + handY) / 2, (elbowZ + handZ) / 2, 0.111, 0.367, 0.129, bend);
+      if (p.tennis && s === 1) {
+        // Follow the palm on the approach swing. Full extension meets the
+        // ball at the same instant on either side of the net.
+        const swing = (1 - lift) * 0.93;
+        const dy = -0.31 * Math.sin(swing),
+          dz = -0.31 * Math.cos(swing);
+        part(black, 0.257, handY + dy / 2, handZ + dz / 2, 0.049, 0.048, 0.33, -swing);
+        for (const side of [-1, 1]) {
+          part(0xf7ae42, 0.257 + side * 0.115, handY + dy, handZ + dz, 0.025, 0.34, 0.035);
+          part(ivory, 0.257, handY + dy + side * 0.16, handZ + dz, 0.24, 0.024, 0.035);
+          part(0xdedbc9, 0.257 + side * 0.04, handY + dy, handZ + dz, 0.009, 0.32, 0.009);
+          part(0xdedbc9, 0.257, handY + dy + side * 0.06, handZ + dz, 0.23, 0.012, 0.009);
+        }
+      }
       if (bag) {
         part(i % 2 ? 0xe4aa51 : 0x268776, -0.343, handY - 0.295, handZ, 0.208, 0.35, 0.33);
         part(ivory, -0.302, handY - 0.06, handZ, 0.037, 0.158, 0.104);
@@ -223,6 +257,11 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     for (const p of people) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (d < 68) person(p, d < 28);
+    }
+    if (Math.hypot(eye.x, eye.z + 495) < 52) {
+      const ball = rallyBall(t);
+      root.matrix.identity();
+      part(0xf5f758, ball.x, ball.y, ball.z, 0.128, 0.128, 0.128, 0, round);
     }
     for (const b of groups) {
       b.instanceMatrix.needsUpdate = true;

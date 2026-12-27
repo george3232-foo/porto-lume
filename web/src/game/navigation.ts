@@ -1,3 +1,4 @@
+import { avenues, highway, a1, A1_LENGTH, onHighway } from './region';
 import { X, Z, type Spot, PLACES } from './layout';
 import { clamp, dist } from './spatial';
 
@@ -20,6 +21,17 @@ roads.push([
   { x: 4.93, z: Z[0] },
   { x: 4.93, z: Z[1] },
 ]);
+roads.push(...avenues);
+const divided = roads.length;
+roads.push(...highway);
+
+const bridge = a1(A1_LENGTH / 2, 4.5);
+export const destinations = [
+  { district: 'A1', name: 'Ponte del Sole', p: { x: bridge.x, z: bridge.z }, color: '#ffab7c' },
+  { district: 'San Marco', name: 'Parco degli Aranci', p: { x: -56, z: -440 }, color: '#8ee7ae' },
+  { district: 'Distretto Finanziario', name: 'Torre Aurora', p: { x: 57, z: -370 }, color: '#89daff' },
+  { district: 'Centro Storico', name: 'Piazza dell’Orologio', p: { x: 0, z: -248 }, color: '#ffce89' },
+];
 export const stops = [
   { p: PLACES.home, id: 'A', name: 'Via Forno • Home' },
   { p: PLACES.garage, id: 'G', name: 'Garage' },
@@ -31,67 +43,103 @@ export const stops = [
 export const placeName = (x: number, z: number) => {
   if (z > 6) return x < -24 ? 'Lido Ponente' : x > 24 ? 'Costa Bella' : 'Molo Tre';
   if (z > -4) return 'Via Marina';
+  if (onHighway(x, z, 1)) return Math.abs(x) < 170 ? 'A1 · Ponte del Sole' : 'A1';
+  if (z < -606) return 'Cintura Verde';
+  if (z <= -440) return 'San Marco';
+  if (z <= -300) return 'Distretto Finanziario';
+  if (z < -202 || Math.abs(x) > 150) return 'Centro Storico';
   if (z < -181) return 'Viale del Sole';
-  if (z < -101) return x < 0 ? 'San Marco' : 'Monte Alto';
+  if (z < -101) return x < 0 ? 'Via San Marco' : 'Via Monte Alto';
   if (z < -41) return x < 0 ? 'Borgo Ovest' : 'Piazza Nuova';
   return Math.abs(x) < 30 ? 'Lume Centrale' : x < 0 ? 'Officine' : 'Via Forno';
 };
 const nodes: Spot[] = [];
+const ids = new Map<string, number>();
+const inbound: { node: number; length: number }[][] = [];
 function id(p: Spot) {
-  const index = nodes.findIndex((q) => q.x === p.x && q.z === p.z);
-  if (index >= 0) return index;
-  nodes.push(p);
-  return nodes.length - 1;
+  const key = `${p.x},${p.z}`;
+  const index = ids.get(key);
+  if (index !== undefined) return index;
+  ids.set(key, nodes.length);
+  inbound.push([]);
+  return nodes.push(p) - 1;
 }
-const ends = roads.map(([a, b]) => [id(a), id(b)]);
+const edges = roads.map(([a, b], i) => {
+  const start = id(a),
+    end = id(b),
+    dx = b.x - a.x,
+    dz = b.z - a.z,
+    squared = dx * dx + dz * dz,
+    length = Math.sqrt(squared);
+  inbound[end].push({ node: start, length });
+  if (i < divided) inbound[start].push({ node: end, length });
+  return { a, b, start, end, dx, dz, squared };
+});
 export function snap(p: Spot) {
   let best = Infinity,
-    q = p,
-    edge = 0;
-  roads.forEach(([a, b], i) => {
-    const x = clamp(p.x, Math.min(a.x, b.x), Math.max(a.x, b.x)),
-      z = clamp(p.z, Math.min(a.z, b.z), Math.max(a.z, b.z));
-    const d = dist(p, { x, z });
+    edge = 0,
+    x = p.x,
+    z = p.z;
+  for (let i = 0; i < edges.length; i++) {
+    const { a, b, dx, dz, squared } = edges[i];
+    const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / squared, 0, 1);
+    const px = t === 1 ? b.x : a.x + dx * t,
+      pz = t === 1 ? b.z : a.z + dz * t;
+    const d = (px - p.x) ** 2 + (pz - p.z) ** 2;
     if (d < best) {
       best = d;
-      q = { x, z };
       edge = i;
+      x = px;
+      z = pz;
     }
-  });
-  return { q, edge };
+  }
+  return { q: { x, z }, edge };
 }
-// Connect both endpoints to their nearest street segments, then route by actual road length.
+
+// The waypoint stays still while the player moves. Compute the shortest paths
+// back from the destination once, then follow successor links at radar speed.
+const costs = new Float64Array(nodes.length),
+  next = new Int32Array(nodes.length);
+let target: ReturnType<typeof snap> | undefined;
+function directions(b: ReturnType<typeof snap>) {
+  if (target && target.edge === b.edge && target.q.x === b.q.x && target.q.z === b.q.z) return;
+  target = b;
+  costs.fill(Infinity);
+  next.fill(-1);
+  const { start, end } = edges[b.edge];
+  costs[start] = dist(nodes[start], b.q);
+  if (b.edge < divided || dist(nodes[end], b.q) < 1e-7) costs[end] = dist(nodes[end], b.q);
+  const closed = new Uint8Array(nodes.length);
+  for (;;) {
+    let v = -1,
+      lowest = Infinity;
+    for (let i = 0; i < costs.length; i++)
+      if (!closed[i] && costs[i] < lowest) {
+        v = i;
+        lowest = costs[i];
+      }
+    if (v < 0) break;
+    closed[v] = 1;
+    for (const { node, length } of inbound[v])
+      if (lowest + length < costs[node]) {
+        costs[node] = lowest + length;
+        next[node] = v;
+      }
+  }
+}
 export function route(from: Spot, to: Spot): Spot[] {
-  if (dist(from, to) < 12) return [from, to];
   const a = snap(from),
     b = snap(to);
-  if (a.edge === b.edge) return [from, a.q, b.q, to];
-  const costs = nodes.map(() => Infinity),
-    prev = nodes.map(() => -1),
-    done = new Set<number>();
-  for (const i of ends[a.edge]) costs[i] = dist(nodes[i], a.q);
-  while (done.size < nodes.length) {
-    let v = -1;
-    for (let i = 0; i < costs.length; i++) if (!done.has(i) && (v < 0 || costs[i] < costs[v])) v = i;
-    if (v < 0 || costs[v] === Infinity) break;
-    done.add(v);
-    for (const [i, j] of ends) {
-      const k = v === i ? j : v === j ? i : -1;
-      if (k < 0) continue;
-      const next = costs[v] + dist(nodes[v], nodes[k]);
-      if (next < costs[k]) {
-        costs[k] = next;
-        prev[k] = v;
-      }
-    }
-  }
-  let v = ends[b.edge].reduce((i, j) =>
-    costs[i] + dist(nodes[i], b.q) < costs[j] + dist(nodes[j], b.q) ? i : j,
-  );
-  const chain = [b.q, to];
-  while (v >= 0) {
-    chain.unshift(nodes[v]);
-    v = prev[v];
-  }
-  return [from, a.q, ...chain];
+  if (a.edge < divided && b.edge < divided && dist(from, to) < 12) return [from, to];
+  const { start, end, dx, dz } = edges[a.edge];
+  if (a.edge === b.edge && (a.edge < divided || (b.q.x - a.q.x) * dx + (b.q.z - a.q.z) * dz >= 0))
+    return [from, a.q, b.q, to];
+  directions(b);
+  const back = dist(nodes[start], a.q);
+  let v =
+    (a.edge < divided || back < 1e-7) && back + costs[start] < dist(nodes[end], a.q) + costs[end] ? start : end;
+  const path = [from, a.q];
+  for (; v >= 0; v = next[v]) path.push(nodes[v]);
+  path.push(b.q, to);
+  return path;
 }

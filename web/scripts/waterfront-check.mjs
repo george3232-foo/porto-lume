@@ -125,7 +125,7 @@ export function checkWaterfront(w, life, dock, player, story) {
         if (p.y < 0.04) crossed.add(p.id);
         for (const v of life.traffic) closest = Math.min(closest, gap(p, v));
       }
-      for (const c of life.traffic) {
+      for (const c of life.waterfront) {
         const last = previous.get(c.id);
         if (last) maxTravel = Math.max(maxTravel, dist(c, last));
         checkLines(c, last, t);

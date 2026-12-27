@@ -1,6 +1,7 @@
+import { buildDistricts } from './districts';
 import * as T from 'three';
 import { X, Z, type World } from './layout';
-import { cityPaint, windowArt, display, label, dial, enamel, roof, stone } from './cityPaint';
+import { regionalPaint, cityPaint, windowArt, display, label, dial, enamel, roof, stone } from './cityPaint';
 import { Masonry } from './cityMesh';
 
 const ivory = 0xffedc2,
@@ -501,4 +502,5 @@ export function buildCity(w: World) {
       block.add(shell, detail);
       w.scene.add(block);
     }
+  return buildDistricts(w, regionalPaint(), m, fine);
 }

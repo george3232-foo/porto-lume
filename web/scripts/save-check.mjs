@@ -67,6 +67,34 @@ export async function checkSaves() {
   ]) {
     assert(!validGame({ ...game, cars: [{ ...cars[0], ...patch }, ...cars.slice(1)] }));
   }
+  for (const [x, z, y] of [
+    [-304, -410, 0.12],
+    [57, -370, 0],
+    [-56, -455, 0.12],
+    [-318, -619, 0],
+    [0, -685.5, 6.2],
+    [185, -694.5, 2.3],
+  ]) {
+    const local = {
+      ...game,
+      hero: { x, z, y, yaw: 0 },
+      cars: [{ ...cars[0], x, z, y }, ...cars.slice(1)],
+      story: { ...story, manual: { x, z } },
+    };
+    assert(validGame(local));
+  }
+  for (const [x, z] of [
+    [152, -36],
+    [-210, -169],
+    [2, -630],
+    [0, -704],
+    [350, -380],
+    [-336, -675],
+    [Infinity, 0],
+  ]) {
+    assert(!validGame({ ...game, hero: { ...game.hero, x, z } }));
+    assert(!validGame(withStory({ manual: { x, z } })));
+  }
   for (const path of [[], ['story'], ['cars', 0], ['hero']]) {
     for (const field of Object.keys(path.reduce((a, k) => a[k], game))) {
       const copy = structuredClone(game);

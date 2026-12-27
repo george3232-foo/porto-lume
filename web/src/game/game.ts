@@ -79,7 +79,8 @@ async function launch() {
   const lamps = buildStreets(w);
   w.bounds();
   await nextFrame();
-  buildCity(w);
+  load(0.8, 'Building the three northern districts');
+  const districts = buildCity(w);
   buildLandmarks(w);
   load(0.84, 'Opening the shops');
   await nextFrame();
@@ -162,7 +163,7 @@ async function launch() {
     story.restore(slot.story);
     lastSave = story.clock;
     synchronizeTram(w, port.tramPosition, story.clock);
-    life.reset();
+    life.reset(player.target);
     port.update(story.clock);
   }
   function park(c: Car) {
@@ -223,6 +224,7 @@ async function launch() {
       $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
       $('audio').textContent = 'Sound · ' + (fx.enabled ? 'On' : 'Off');
     }
+    if (play) canvas.style.opacity = '';
     if (!play) input.unlock();
     else {
       fx.start();
@@ -230,6 +232,12 @@ async function launch() {
       input.reset();
     }
     fx.mute(!play);
+  }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function renderScene() {
+    districts(view.cam.position.x, view.cam.position.z);
+    port.model.visible = view.cam.position.z > -394;
+    renderer.render(w.scene, view.cam);
   }
   let intro = 0;
   function arrive() {
@@ -258,7 +266,7 @@ async function launch() {
     const x = port.fleet[6].position.x;
     view.arrival(x, intro);
     light.update(view.cam, view.focus, false, dt);
-    renderer.render(w.scene, view.cam);
+    renderScene();
     if (intro > 6.12) arrive();
   }
   $('skip').onclick = () => {
@@ -534,10 +542,17 @@ async function launch() {
     for (const c of drives.cars) {
       drives.draw(c, dt, c === p.car, view.first && player.seated, player.car === c ? pose.entry : 0, t);
     }
-    life.draw(t, cabin === '08');
+    if (title) {
+      const time = reducedMotion.matches ? 0 : t,
+        loc = view.title(time);
+      const tag = $('vista');
+      if (tag.textContent !== loc) tag.textContent = loc;
+      const fade = clamp((0.43 - Math.abs(((time + 5) % 10) - 5)) / 0.43);
+      canvas.style.opacity = time < 1 || !fade ? '' : String(1 - fade);
+    }
+    life.draw(t, cabin === '08', title ? view.focus : undefined);
     contact(p, t, !title && story.active && story.chapter === 4 && story.part === 1 && !story.wanted);
     if (title) {
-      view.title(t);
       hero.draw({ ...pose, entry: 1 }, dt);
     } else {
       if (passage.aboard) {
@@ -555,7 +570,7 @@ async function launch() {
     }
     hud.marker(goal);
     light.update(view.cam, view.focus, !title && story.night, dt);
-    renderer.render(w.scene, view.cam);
+    renderScene();
   }
   function loop(now: number) {
     const dt = last ? clamp((now - last) / 1000, 0, 0.16) : 0;

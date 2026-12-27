@@ -1189,3 +1189,164 @@ body:not(.touch).driving #use {
     font-size: 10px;
   }
 }
+/* Keep street choices outside the drawing so they never cover a junction. */
+#atlas.city {
+  --side: clamp(244px, 30vw, 320px);
+  --size: min(calc(94vw - var(--side) - 52px), calc(94dvh - 36px), 690px);
+  width: max-content;
+  display: grid;
+  grid-template-columns: var(--size) var(--side);
+  grid-template-rows: auto 1fr auto;
+  gap: 12px 16px;
+}
+.city #chart {
+  grid-area: 1/1/4/2;
+  align-self: center;
+  margin: 0;
+}
+#destinations {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+#destinations button {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(6px, 1.55dvh, 16px) 12px;
+  font-size: clamp(15px, 2.2dvh, 20px);
+  line-height: 1.2;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--accent) 13%, transparent), #ffffff08);
+}
+#destinations small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.78em;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+#destinations b {
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 50%;
+  min-width: 1.65em;
+  line-height: 1.65;
+  text-align: center;
+}
+#destinations button:hover,
+#destinations button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background-color: #ffffff15;
+}
+#destinations button[aria-pressed='true'] b {
+  background: var(--gold);
+}
+#atlas.city .row:first-child {
+  grid-area: 1/2;
+}
+#atlas.city h2 {
+  font-size: 23px;
+}
+#atlas.city .row button,
+#atlas:not(.coast) .row button {
+  padding: 7px 10px;
+  font-size: 14px;
+  min-height: 40px;
+}
+#atlas:not(.coast) .row:not(:first-child) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#atlas:not(.coast) #maptip {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 14px;
+}
+#atlas:not(.city, .coast) {
+  --controls: 220px;
+}
+#waterfront {
+  color: var(--mint);
+}
+@media (max-width: 669px) and (orientation: portrait), (max-width: 550px) {
+  #atlas.city {
+    width: min(94vw, calc(94dvh - 242px));
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 9px;
+  }
+  #atlas.city .row:first-child {
+    grid-area: 1/1;
+  }
+  .city #chart {
+    min-width: 0;
+    grid-area: 2/1;
+  }
+  #destinations {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #destinations button {
+    font-size: clamp(12px, 3.45vw, 16px);
+    padding: 6px 5px;
+    gap: 5px;
+    min-height: 48px;
+  }
+  #destinations small {
+    font-size: 0.86em;
+  }
+  #destinations b {
+    min-width: 1.5em;
+    line-height: 1.5;
+  }
+}
+@media (max-height: 560px) and (min-width: 551px) {
+  #atlas.city {
+    --size: min(calc(94vw - var(--side) - 40px), calc(94dvh - 20px));
+    gap: 6px 14px;
+  }
+  #atlas.city h2 {
+    font-size: 20px;
+  }
+  #destinations {
+    gap: 4px;
+  }
+  #destinations button {
+    padding: 3px 10px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  #atlas:not(.coast) .row button {
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+  #atlas:not(.coast) #maptip {
+    font-size: 12px;
+  }
+  #atlas:not(.city, .coast) {
+    width: max-content;
+    display: grid;
+    grid-template-columns: min(calc((94dvh - 22px) * 1.243), calc(94vw - 282px)) 242px;
+    gap: 12px;
+    align-items: center;
+  }
+  #atlas:not(.city, .coast) #chart {
+    grid-area: 1/1/4/2;
+    margin: 0;
+  }
+  #atlas:not(.city, .coast) #legend {
+    font-size: 13px;
+    line-height: 1.6;
+    grid-area: 2/2;
+  }
+}
+
+#legend span {
+  display: inline-block;
+  white-space: nowrap;
+  margin-inline-end: 0.5em;
+}

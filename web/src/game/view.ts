@@ -1,3 +1,4 @@
+import { deckY } from './region';
 import * as T from 'three';
 import { clamp, ease, easeAngle, StreetsWorld, turnBy } from './spatial';
 import type { Input } from './controls';
@@ -223,13 +224,45 @@ export class View {
     }
     this.cam.lookAt(this.focus);
   }
+  // A slow title sequence introduces the landmarks used on the map. Each shot
+  // has a separate framing for a narrow screen; gameplay never uses this path.
   title(t: number) {
-    const portrait = innerWidth < innerHeight,
-      pan = 1.15 * Math.sin(t * 0.112);
-    this.lens(portrait ? 59 : 44);
-    this.cam.position.set(19 + pan, portrait ? 26 : 22, portrait ? 49 : 42);
-    this.focus.set(portrait ? 0 : -10, portrait ? -0.3 : 2.9, 1);
+    const portrait = this.cam.aspect < 1;
+    const shot = Math.floor(t / 10) % 5;
+    const pan = Math.sin(((t % 10) / 10 - 0.5) * 1.9);
+    let location = 'PORTO LUME';
+    switch (shot) {
+      case 0:
+        this.lens(portrait ? 59 : 44);
+        this.cam.position.set(20 + pan * 1.3, portrait ? 26 : 22, portrait ? 49 : 42);
+        this.focus.set(portrait ? 0 : -10, portrait ? -0.3 : 2.9, 1);
+        break;
+      case 1:
+        location = 'CENTRO STORICO';
+        this.lens(portrait ? 68 : 55);
+        this.cam.position.set(2.4 + pan * 2, 10 + pan * 2, -244 - pan * 1.5);
+        this.focus.set(portrait ? -1 : -10, portrait ? 10 : 13.7, -282);
+        break;
+      case 2:
+        location = 'TORRE AURORA';
+        this.lens(portrait ? 61 : 52);
+        this.cam.position.set(77 + pan * 7, 73 + pan * 3, -292 - pan * 4);
+        this.focus.set(portrait ? 56 : 20, portrait ? 24 : 37, -404);
+        break;
+      case 3:
+        location = 'SAN MARCO';
+        this.lens(portrait ? 64 : 49);
+        this.cam.position.set(-58.7 + pan * 1.1, 5.6 + pan * 0.6, -458 - pan * 2);
+        this.focus.set(portrait ? -56 : -61, portrait ? 2 : 3.7, -480);
+        break;
+      default:
+        location = 'A1  ·  PONTE DEL SOLE';
+        this.lens(portrait ? 62 : 44);
+        this.cam.position.set(-123 + pan * 5, 29 + pan * 1.7, -742 + pan * 4);
+        this.focus.set(portrait ? -42 : -48, portrait ? 8 : 11, portrait ? -675 : -698);
+    }
     this.cam.lookAt(this.focus);
+    return location;
   }
   set(target: Target, pose: HeroPose, inside: boolean, seat: (c: Car) => T.Vector3, dt: number) {
     const car = target.car,
@@ -256,7 +289,11 @@ export class View {
     }
     if (drive && first) input.yaw = facing + clamp(turnBy(input.yaw - facing), -1.34, 1.34);
     const a = input.yaw + (lookBack ? Math.PI : 0),
-      pitch = clamp(input.pitch, first ? -1.33 : -1.24, first ? 1.24 : 0.54);
+      slope =
+        drive && target.z < -640
+          ? Math.atan((deckY(target.x + 1) - deckY(target.x - 1)) * 0.5) * Math.sin(a)
+          : 0,
+      pitch = clamp(input.pitch + slope, first ? -1.33 : -1.24, first ? 1.24 : 0.54);
     const lift = drive ? (car.id === 2 ? 1.72 : 1.25) : 1.39,
       oy = drive ? target.y : pose.y;
     if (!pose.grounded || drive || Math.abs(this.eyeY - oy) > 0.45) this.eyeY = oy;
@@ -290,7 +327,7 @@ export class View {
         .add(this.focus);
       // A shorter boom stays below the station roof. In tight doorways, put
       // the camera at eye height so it cannot clip through the character.
-      const platform = pose.y > 4 && pose.z < -10 && Math.abs(pose.x) < 9;
+      const platform = !drive && pose.y > 4 && pose.z < -10 && pose.z > -15 && Math.abs(pose.x) < 9;
       const limit = Math.min(platform ? 1.88 : Infinity, this.w.boomLength(this.focus, this.desired));
       this.distance = this.distance < 0 || limit < this.distance ? limit : ease(this.distance, limit, 8, dt);
       this.cam.position.copy(this.desired).sub(this.focus).setLength(this.distance).add(this.focus);

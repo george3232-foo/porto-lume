@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { deckY, onAvenue } from './region';
 import { HALF, X, Z, type Car, type Mover, type Move, type Spot, type Traffic, type World } from './layout';
 
 export const clamp = (n: number, l = 0, h = 1) => Math.min(h, Math.max(l, n));
@@ -27,6 +28,7 @@ function area(x: number, z: number, w: number, d: number) {
   return { left: x - w * 0.5, right: x + w * 0.5, near: z - d * 0.5, far: z + d * 0.5 };
 }
 export function road(x: number, z: number) {
+  if (z <= -196 || Math.abs(x) > 150) return onAvenue(x, z);
   if (Math.abs(x) <= 24 && z >= -17.5 && z <= 17.5)
     return (z >= -2.6 && z <= 6) || (x > 1.72 && x < 8.13 && z < 0);
   return (
@@ -36,7 +38,7 @@ export function road(x: number, z: number) {
   );
 }
 export function terrain(x: number, z: number) {
-  if (road(x, z)) return 0;
+  if (road(x, z)) return z < -640 ? deckY(x) : 0;
   if (Math.abs(x) <= 24 && z >= -17.5 && z <= 17.5) {
     if (z < 0) return x < -14.53 ? 0.11 : 0.115;
     if (x >= 10.98) return 0.04;
@@ -188,11 +190,16 @@ export class StreetsWorld implements World {
   blocked(x: number, z: number, r: number, y: number, ignore?: Car) {
     return this.pushout(x, z, r, y + 0.025, y + 1.69, 'player', ignore);
   }
-  // The coast, walls and outlying hills enclose a playable 300 x 250 metre block.
+  // Two wings meet the coast at the return walls. The bridge has its own crash rails.
   bounds() {
-    this.box(0, -214.1, 310, 1, -4, 14);
+    this.box(0, -609.9, 625.4, 0.6, -4, 5);
+    for (const side of [-1, 1]) {
+      this.box(side * 329.72, -609.9, 12.64, 0.6, -4, 5);
+      this.box(side * 335.85, -395, 0.6, 431, -4, 7);
+      this.box(side * 243, -180.1, 187, 0.6, -4, 7);
+      this.box(side * 149.85, -81.25, 0.75, 198, -4, 12);
+    }
     this.box(0, 17.87, 310, 0.85, -4, 2.6);
-    for (const s of [-1, 1]) this.box(s * 149.85, -98, 0.95, 237, -4, 12);
     this.box(0.54, 14.5, 20.74, 7.25, -3, 1.42);
   }
   move(

@@ -92,7 +92,7 @@ export class Journey {
     switch (this.chapter) {
       case 0:
         if (this.part) return go({ x: 52, z: -25.05 }, 'Climb the Casa Limone stairs and enter room 12.', 1.48);
-        if (p.y > 0.5 && p.z < -3.32 && p.x < 4 && p.x > -8)
+        if (p.y > 0.5 && p.z < -3.32 && p.z > -15 && p.x < 4 && p.x > -8)
           return go(
             { x: 2.48, z: -3.35 },
             p.z < -10.56

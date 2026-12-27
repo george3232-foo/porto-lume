@@ -2,7 +2,8 @@ import * as T from 'three';
 import { platformPoint, platforms, platformIndex, routeName } from './services';
 import { $ } from './controls';
 import { clamp, dist, turnBy, StreetsWorld } from './spatial';
-import { placeName, roads, route, snap, stops } from './navigation';
+import { blocks, highway } from './region';
+import { destinations, placeName, roads, route, snap, stops } from './navigation';
 import { cash, Journey, type Card, type Goal } from './journey';
 import { type Spot, type Target } from './layout';
 
@@ -25,24 +26,58 @@ function stroke(ctx: CanvasRenderingContext2D, pts: Spot[], tint: string, thick:
   ctx.lineWidth = thick;
   ctx.stroke();
 }
+// Cache once at two pixels/metre. Both map scales and the rotating dial
+// sample this same drawing, including the taper on each carriageway.
+const bounds = { left: -416, top: -800, width: 832, height: 928 };
 function baseMap(w: StreetsWorld) {
   const b = document.createElement('canvas');
-  b.width = 1280;
-  b.height = 1040;
+  b.width = bounds.width * 2;
+  b.height = bounds.height * 2;
   const c = b.getContext('2d')!;
-  c.scale(4, 4);
-  c.translate(160, 217);
-  c.fillStyle = '#144d5d';
-  c.fillRect(-160, -217, 320, 260);
-  c.fillStyle = '#284457';
-  c.fillRect(-150, -214, 300, 231);
-  c.fillStyle = '#145263';
-  c.fillRect(-10, 10.7, 21, 8);
-  c.fillStyle = '#39586a';
+  c.scale(2, 2);
+  c.translate(-bounds.left, -bounds.top);
+  const patch = (color: string, x: number, z: number, width: number, height: number) => {
+    c.fillStyle = color;
+    c.fillRect(x, z, width, height);
+  };
+  patch('#154d62', -416, -800, 832, 928);
+  for (let i = 0; i < 75; i++)
+    patch('#226179', ((i * 127) % 800) - 406, 22 + ((i * 31) % 104), 8 + (i % 17), 1.4);
+  patch('#203e40', -416, -800, 832, 620);
+  patch('#316453', -336, -710, 672, 112);
+  for (let i = 0; i < 230; i++) {
+    c.beginPath();
+    c.arc(((i * 157) % 654) - 327, -699 + ((i * 47) % 93), 3 + (i % 7), 0, Math.PI * 2);
+    c.fillStyle = i % 3 ? '#38745e' : '#285844';
+    c.fill();
+  }
+  patch('#2a4858', -150, -196, 300, 213);
+  patch('#145263', -10, 10.7, 21, 8);
+  patch('#305857', -336, -610, 672, 170);
+  patch('#224662', -336, -440, 672, 140);
+  patch('#53474a', -336, -300, 672, 104);
+  patch('#2b464f', -336, -196, 672, 16);
+  for (const b of blocks) {
+    patch(
+      b.j < 2 ? '#72564f' : b.j < 4 ? '#335873' : '#396c60',
+      b.x - b.w / 2 + 7,
+      b.z - b.d / 2 + 7,
+      b.w - 14,
+      b.d - 14,
+    );
+  }
   for (const a of w.solids)
     if (a.hi > 1.9 && a.lo < 1 && (a.right - a.left) * (a.far - a.near) > 6 && a.far - a.near < 100)
-      c.fillRect(a.left, a.near, a.right - a.left, a.far - a.near);
-  for (const s of roads) stroke(c, s, '#648895', s[0].x === 4.93 && s[1].x === 4.93 ? 5 : 8);
+      patch('#e7f5ed21', a.left, a.near, a.right - a.left, a.far - a.near);
+  c.lineCap = 'round';
+  for (const s of roads)
+    if (s[0].z >= -598 && s[1].z >= -598) stroke(c, s, '#83a2ac', s[0].x === 4.93 && s[1].x === 4.93 ? 5 : 8);
+  for (const [width, tint] of [
+    [12, ink],
+    [8, '#ffad79'],
+    [4, '#98594c'],
+  ] as const)
+    for (const s of highway) stroke(c, s, tint, width);
   c.setLineDash([1.5, 1]);
   stroke(
     c,
@@ -51,9 +86,34 @@ function baseMap(w: StreetsWorld) {
       { x: 151, z: -14.98 },
     ],
     '#a3a5a5',
-    0.63,
+    0.8,
   );
   return b;
+}
+function itinerary(p: Spot, q: Spot) {
+  return q.x === 52 && q.z === -25.05 && p.z > -36 && Math.abs(p.x - 52) < 6 ? [p, q] : route(p, q);
+}
+// Ignore the short lateral approach to the centreline and the small
+// per-chord changes of heading on the A1. Headings increase clockwise.
+function guidance(path: Spot[], yaw: number) {
+  let distance = 0,
+    turn = '',
+    heading: number | undefined;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1],
+      b = path[i],
+      length = dist(a, b);
+    if (length > 0.2 && i > 1 && i < path.length - 1) {
+      const angle = Math.atan2(b.x - a.x, a.z - b.z);
+      const delta = turnBy(angle - (heading ?? yaw));
+      if (!turn && heading === undefined && Math.abs(delta) > 2.55 && a.z >= -598 && length > 5) turn = '↶';
+      if (!turn && heading !== undefined && Math.abs(delta) > 0.85)
+        turn = `${delta > 0 ? '→' : '←'} ${Math.ceil(distance)} m`;
+      heading = angle;
+    }
+    distance += length;
+  }
+  return `${turn || 'GPS'} · ${Math.ceil(distance)} m`;
 }
 export class HUD {
   private base: HTMLCanvasElement;
@@ -61,7 +121,13 @@ export class HUD {
   private hideAt = 0;
   private oldDrive = false;
   private transit = false;
-  private chartZ = -87;
+  private local = false;
+  private chartZ = -340;
+  private chartWidth = 780;
+  private get city() {
+    return !this.transit && !this.local;
+  }
+  private districtLabels: { x: number; z: number; w: number; h: number; index: number }[] = [];
   private stopLabels: { x: number; z: number; w: number; h: number }[] = [];
   private pin = new T.Vector3();
   private path: Spot[] = [];
@@ -100,25 +166,37 @@ export class HUD {
     }
     w.scene.add(this.gate, this.ring);
     this.gate.visible = this.ring.visible = false;
+    for (const [i, d] of destinations.entries()) {
+      const btn = document.createElement('button');
+      btn.dataset.destination = String(i);
+      btn.style.setProperty('--accent', d.color);
+      btn.innerHTML = `<b>${i + 1}</b><span><small>${d.district}</small>${d.name}</span>`;
+      btn.onclick = () => this.select(d.p);
+      $('destinations').append(btn);
+    }
+    $('waterfront').onclick = () => {
+      this.local = !this.local;
+      this.onChange();
+    };
     this.chart.addEventListener('pointerdown', (e) => {
       if (!story.allowToggle) {
         label($('maptip'), 'Complete the current run before changing routes.');
         return;
       }
       const b = this.chart.getBoundingClientRect(),
-        s = b.width / 320;
+        s = b.width / this.chartWidth;
       const pos = {
         x: (e.clientX - b.left - b.width * 0.5) / s,
         z: (e.clientY - b.top - b.height * 0.5) / s + this.chartZ,
       };
+      const x = ((e.clientX - b.left) * this.chart.width) / b.width;
+      const z = ((e.clientY - b.top) * this.chart.height) / b.height;
+      const inside = (box: { x: number; z: number; w: number; h: number }) =>
+        Math.abs(x - box.x) < box.w && Math.abs(z - box.z) < box.h;
       if (this.transit) {
         // The two Centrale platforms are only eleven metres apart. Their
         // labels are additional, deliberately separated touch targets.
-        const x = ((e.clientX - b.left) * this.chart.width) / b.width;
-        const z = ((e.clientY - b.top) * this.chart.height) / b.height;
-        const hit = this.stopLabels.findIndex(
-          (box) => Math.abs(x - box.x) < box.w && Math.abs(z - box.z) < box.h,
-        );
+        const hit = this.stopLabels.findIndex(inside);
         if (hit >= 0) story.manual = platformPoint(hit);
         else {
           const nearest = platforms
@@ -127,7 +205,11 @@ export class HUD {
           if (dist(pos, nearest) > Math.max(12, 18 / s)) return;
           story.manual = nearest;
         }
-      } else story.manual = snap(pos).q;
+      } else {
+        const nearest = this.city ? destinations.find((d) => dist(pos, d.p) * s < 15) : undefined;
+        const badge = this.city ? this.districtLabels.find(inside) : undefined;
+        story.manual = nearest?.p ?? (badge ? destinations[badge.index].p : snap(pos).q);
+      }
       this.onChange();
     });
     $('transit').onclick = () => {
@@ -135,7 +217,6 @@ export class HUD {
       $('transit').setAttribute('aria-pressed', String(this.transit));
       label($('transit'), this.transit ? 'Streets' : 'Transit');
       label($('mapname'), this.transit ? 'Transit' : 'Street map');
-      $('legend').hidden = this.transit;
       $('linekey').hidden = !this.transit;
       this.onChange();
     };
@@ -143,6 +224,14 @@ export class HUD {
       story.manual = null;
       this.onChange();
     };
+  }
+  private select(p: Spot) {
+    if (!this.story.allowToggle) {
+      label($('maptip'), 'Complete the current run before changing routes.');
+      return;
+    }
+    this.story.manual = { ...p };
+    this.onChange();
   }
   onChange = () => {};
   hints(car: boolean) {
@@ -170,7 +259,7 @@ export class HUD {
     const ctx = c.getContext('2d')!,
       m = c.width / 2,
       n = c.height / 2;
-    const s = c.width / (wide ? 320 : p.car ? 141 : 86),
+    const s = c.width / (wide ? this.chartWidth : p.car ? 141 : 86),
       a = wide ? 0 : angle,
       origin = wide ? { x: 0, z: this.chartZ } : p;
     const point = (q: Spot) => {
@@ -184,7 +273,7 @@ export class HUD {
     ctx.rotate(-a);
     ctx.scale(s, s);
     ctx.translate(-origin.x, -origin.z);
-    ctx.drawImage(this.base, -160, -217, 320, 260);
+    ctx.drawImage(this.base, bounds.left, bounds.top, bounds.width, bounds.height);
     ctx.restore();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -207,21 +296,42 @@ export class HUD {
       }
     };
     if (goal.point) {
-      const line = (
-        goal.point.x === 52 && goal.point.z === -25.05 && Math.abs(p.x - 52) < 6
-          ? [p, goal.point]
-          : route(p, goal.point)
-      ).map(point);
+      const line = (wide ? itinerary(p, goal.point) : this.path).map(point);
       stroke(ctx, line, '#402b2b', 12);
       stroke(ctx, line, gold, 7);
     }
-    if (wide && !this.transit) {
+    if (wide && this.city) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#c1dedc';
+      // Keep type on the blocks, away from the numbered pins on the road.
+      const size = clamp((10.5 * c.width) / c.clientWidth, 23, 36);
+      ctx.font = `700 ${size}px Outfit`;
+      ctx.strokeStyle = '#0b2636d9';
+      ctx.lineWidth = 6;
+      this.districtLabels.length = 0;
+      for (const [x, z, name, index] of [
+        [-186, -639, 'GREEN BELT', -1],
+        [176, -640, 'A1', 0],
+        [0, -559, 'SAN MARCO', 1],
+        [0, -335, 'DISTRETTO FINANZIARIO', 2],
+        [167, -224, 'CENTRO STORICO', 3],
+        [0, 31, 'P O R T O   L U M E', -1],
+      ] as const) {
+        const a = point({ x, z });
+
+        if (index >= 0)
+          this.districtLabels.push({ ...a, w: ctx.measureText(name).width / 2 + 6, h: size * 0.65, index });
+        ctx.strokeText(name, a.x, a.z);
+        ctx.fillText(name, a.x, a.z);
+      }
+    } else if (wide && !this.transit) {
       ctx.font = '600 23px Outfit';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#d2e0df';
       for (const [x, z, name] of [
-        [-56, -119, 'SAN MARCO'],
-        [56, -119, 'MONTE ALTO'],
+        [-56, -119, 'VIA SAN MARCO'],
+        [56, -119, 'VIA MONTE ALTO'],
         [0, -70, 'CENTRO'],
         [-104, -22, 'PONENTE'],
         [106, -22, 'COSTA BELLA'],
@@ -290,9 +400,10 @@ export class HUD {
         mark(q, 14, color);
       }
     } else {
-      for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
+      if (!wide || !this.city) for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
       for (const c of this.w.parked)
-        if (c !== p.car) mark(c, wide ? 14 : 11, mint, c.id === 0 ? 'R' : c.id === 8 ? 'S' : 'T');
+        if (c !== p.car && (!wide || !this.city))
+          mark(c, wide ? 14 : 11, mint, c.id === 0 ? 'R' : c.id === 8 ? 'S' : 'T');
       if (!wide)
         for (const [i, s] of platforms.entries())
           mark(platformPoint(i), 13, s.line === '03' ? coral : teal, s.line === '03' ? 'T' : 'B');
@@ -304,10 +415,19 @@ export class HUD {
     }
     if (this.transit || !wide) mark(this.w.tram, wide ? 15 : 8, coral, wide ? 'T' : '');
     if (goal.point) mark(goal.point, wide ? 15 : 13, gold, '•');
+    if (wide && this.city) {
+      const radius = clamp((11 * c.width) / c.clientWidth, 20, 39);
+      for (const [i, d] of destinations.entries())
+        mark(d.p, radius, goal.point && dist(goal.point, d.p) < 0.1 ? gold : d.color, String(i + 1));
+    }
     const arrow = point(p);
     ctx.save();
     ctx.translate(arrow.x, arrow.z);
     ctx.rotate(p.yaw - a);
+    if (wide && this.city) {
+      const factor = clamp((8 * c.width) / c.clientWidth / 15, 1.15, 2);
+      ctx.scale(factor, factor);
+    }
     ctx.beginPath();
     ctx.moveTo(0, -19);
     ctx.lineTo(14, 14);
@@ -323,27 +443,37 @@ export class HUD {
     ctx.fillStyle = paper;
     ctx.textAlign = 'center';
     ctx.font = '700 26px Outfit';
+    ctx.textBaseline = 'middle';
     ctx.fillText('N', wide ? c.width - 31 : m - 164 * Math.sin(a), wide ? 31 : n - 164 * Math.cos(a));
   }
   chartDraw(p: Target) {
-    // Frame the lines with enough space for badges at the termini. Keep the
-    // wider district visible for a player navigating from the north.
-    const coast = this.transit && p.z >= -127;
-    this.chartZ = coast ? -48 : -87;
-    $('atlas').classList.toggle('coast', coast);
-    const height = coast ? 620 : 885;
+    this.chartWidth = this.city ? 780 : 320;
+    this.chartZ = this.city ? -340 : this.transit ? -48 : -87;
+    $('atlas').classList.toggle('coast', this.transit);
+    $('atlas').classList.toggle('city', this.city);
+    $('destinations').hidden = !this.city;
+    $('legend').hidden = this.transit || this.city;
+    $('waterfront').hidden = this.transit;
+    label($('waterfront'), this.city ? 'Waterfront' : 'Whole city');
+    const height = this.city ? 1100 : this.transit ? 620 : 885;
     if (this.chart.height !== height) this.chart.height = height;
     this.map(this.chart, p, 0, this.story.goal(p), true);
-    const stop = platforms[platformIndex(this.story.manual)];
+    const manual = this.story.manual;
+    const district = destinations.findIndex((d) => manual && dist(manual, d.p) < 0.1);
+    for (const [i, b] of Array.from($('destinations').children).entries())
+      b.setAttribute('aria-pressed', String(i === district));
+    const stop = platforms[platformIndex(manual)];
     label(
       $('maptip'),
       stop
         ? `${routeName(stop.line)} · ${stop.name}`
-        : this.story.manual
-          ? 'Waypoint set. Tap to move it.'
-          : this.transit
-            ? 'Select a stop for directions.'
-            : 'Tap a street to set a waypoint.',
+        : district >= 0
+          ? destinations[district].name
+          : manual
+            ? 'Waypoint set. Tap to move it.'
+            : this.transit
+              ? 'Select a stop for directions.'
+              : 'Tap a street or destination.',
     );
   }
   marker(goal: Goal) {
@@ -386,7 +516,9 @@ export class HUD {
     document.body.classList.toggle('riding', aboard);
     label($('chapter'), serviceTitle || (s.wanted ? 'Police pursuit' : s.name));
     label($('timer'), s.timer);
-    label($('direction'), goal.task);
+    const landmark =
+      s.manual && goal.point === s.manual ? destinations.find((d) => dist(d.p, s.manual!) < 0.1) : undefined;
+    label($('direction'), landmark ? `${landmark.district} · ${landmark.name}` : goal.task);
     label($('money'), cash(s.money));
     label($('stars'), '★'.repeat(s.wanted));
     $('hp').style.width = s.health + '%';
@@ -414,9 +546,8 @@ export class HUD {
     }
     if (t > this.tick) {
       this.tick = t + 100;
-      this.path = q ? (q.x === 52 && q.z === -25.05 && Math.abs(p.x - 52) < 6 ? [p, q] : route(p, q)) : [];
-      const len = this.path.reduce((a, v, i) => (i ? a + dist(v, this.path[i - 1]) : 0), 0);
-      label($('range'), q ? `${Math.ceil(len)} m  •  GPS` : '');
+      this.path = q ? itinerary(p, q) : [];
+      label($('range'), q ? guidance(this.path, p.yaw) : '');
       this.map(this.radar, p, angle, goal, false);
     }
   }

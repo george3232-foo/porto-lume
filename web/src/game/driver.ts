@@ -1,3 +1,4 @@
+import { deckY } from './region';
 import * as T from 'three';
 import { PARK, type Car, type World } from './layout';
 import { cab, courier, door, lamps } from './driverArt';
@@ -179,7 +180,8 @@ export function createDrive(w: World, fleet: T.Group[]) {
     // speed cutoff here also erased the first increment of throttle.
     if (next.impact > 0.85 && abs(car.speed) < 0.18) car.speed = 0;
     const y = w.height(car.x, car.z, car.y);
-    r.heave += car.y - y;
+    // Only discrete kerbs compress the suspension; a steady road grade does not.
+    if (car.z > -640) r.heave += car.y - y;
     car.y = y;
     r.accel = max(-17, min(12, (car.speed - v) / max(0.001, dt)));
     return impact;
@@ -240,7 +242,10 @@ export function createDrive(w: World, fleet: T.Group[]) {
       r.heave += h * r.spring;
     }
     r.sprung.position.y = max(-0.065, min(0.075, r.heave)) + (occupied ? 0.002 * sin(time * 26) : 0);
-    r.sprung.rotation.set(r.roll, 0, r.pitch);
+    // The suspension follows each tyre. Also align bodywork and the cockpit
+    // to the deck's tangent so long vehicles stay seated on the viaduct.
+    const grade = car.z < -640 ? Math.atan((deckY(car.x + 1) - deckY(car.x - 1)) * 0.5) : 0;
+    r.sprung.rotation.set(r.roll + grade * cos(yaw), 0, r.pitch - grade * sin(yaw));
     const c = cos(yaw),
       s = sin(yaw);
     for (const { pivot, part, x, z, r: radius } of r.wheels) {

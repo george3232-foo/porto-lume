@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume</title>
+    <title>Under the Sun • Porto Lume · City Expansion</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> CHAPTER 01 &nbsp; / &nbsp; THE FIRST STREETS</div>
+        <div class="kicker"><b></b> 03 &nbsp; / &nbsp; CITY EXPANSION</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>One train ticket. A room above a bakery.<br />A set of keys waiting by the sea.</p>
+        <p>From the old town to Torre Aurora.<br />Take the A1 home through San Marco.</p>
         <div id="load">
           <div><i></i></div>
-          <span>Opening the waterfront</span>
+          <span>Opening Porto Lume</span>
         </div>
         <div id="playmenu" hidden>
           <button id="begin" class="gold">
@@ -26,9 +26,7 @@
           <button id="roam">Free roam</button>
         </div>
       </div>
-      <div class="foot">
-        <a href="../">↖ &nbsp; Waterfront showcase</a><span>02 &nbsp; — &nbsp; LIVING WATERFRONT</span>
-      </div>
+      <div class="foot"><a href="../">↖ &nbsp; Waterfront showcase</a><span id="vista">PORTO LUME</span></div>
     </div>
     <div id="arrival" hidden>
       <div><span>CENTRALE &nbsp; / &nbsp; PIATTAFORMA 1</span><strong>Porto Lume</strong></div>
@@ -74,7 +72,7 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 02</div>
+        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 03</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div id="list">
@@ -104,16 +102,18 @@
           <button id="transit" aria-pressed="false">Transit</button>
           <button data-key="KeyM" class="gold">Back</button>
         </div>
+        <div id="destinations" role="group" aria-label="District destinations"></div>
         <canvas id="chart" width="1100" height="885" aria-label="City map and waypoint selector"></canvas>
         <div class="row">
-          <p id="maptip">Tap a street to set a waypoint.</p>
-          <button id="clear">Clear route</button>
+          <p id="maptip" role="status">Tap a street to set a waypoint.</p>
+          <button id="waterfront">Waterfront</button><button id="clear">Clear route</button>
         </div>
         <div id="linekey" hidden>
           <span><b>08</b> Harbour bus</span><span><b>03</b> Old Town tram</span><strong>€2 per ride</strong>
         </div>
         <div id="legend">
-          A · Home &nbsp; G · Garage &nbsp; F · Fuel &nbsp; P · Police &nbsp; S · Station &nbsp; M · Marina
+          <span>A · Home</span> <span>G · Garage</span> <span>F · Fuel</span> <span>P · Police</span>
+          <span>S · Station</span> <span>M · Marina</span>
         </div>
       </section>
     </div>

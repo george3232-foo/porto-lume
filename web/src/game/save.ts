@@ -1,3 +1,4 @@
+import { inRegion } from './region';
 import type { Journey } from './journey';
 import { PARK, type Pose } from './layout';
 export interface Save {
@@ -29,7 +30,7 @@ function between(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER): n is n
   return typeof n === 'number' && n >= min && n <= max;
 }
 function spot(p: Record<string, unknown>) {
-  return between(p.x, -150, 150) && between(p.z, -214, 35.5);
+  return between(p.x, -336, 336) && between(p.z, -710, 35.5) && inRegion(p.x, p.z);
 }
 function pose(p: Record<string, unknown>) {
   return spot(p) && between(p.y, -1, 16) && Number.isFinite(p.yaw);

@@ -1,3 +1,6 @@
+import { checkExpansion, checkRoutes, checkHighwayViews, checkVisitors } from './scripts/expansion-check.mjs';
+import { checkRegionalLife } from './scripts/regional-life-check.mjs';
+import { a1, A1_LENGTH } from './src/game/region';
 import { Passage } from './src/game/passage';
 import { platformPoint } from './src/game/services';
 import { checkWaterfront } from './scripts/waterfront-check.mjs';
@@ -35,9 +38,11 @@ const { model, meta } = baseScene();
 const dock = buildHarbor(w, { capabilities: { getMaxAnisotropy: () => 8 } }, meta, model);
 buildStreets(w);
 w.bounds();
-buildCity(w);
+const updateDistricts = buildCity(w);
 buildLandmarks(w);
 checkLandmarks(w);
+checkExpansion(w, updateDistricts);
+checkRoutes();
 const life = createLife(w, dock.fleet),
   drive = createDrive(w, dock.fleet),
   hero = createHero(w);
@@ -102,7 +107,8 @@ function walk(x, z) {
   assert.ok(dist(p, goal) < 0.25, `Walk blocked en route to ${x},${z} at ${JSON.stringify(p)}`);
 }
 assert.equal(dock.fleet.length, 11);
-assert.equal(life.traffic.length, 25);
+assert.equal(life.waterfront.length, 25);
+assert.equal(life.traffic.length, 71);
 assert.ok(w.solids.length > 650);
 for (const s of w.solids)
   assert.ok(Object.values(s).every(Number.isFinite) && s.right >= s.left && s.far >= s.near && s.hi > s.lo);
@@ -111,7 +117,8 @@ for (const [a, b] of roads) {
   for (let i = 0; i <= steps; i++) {
     const x = a.x + ((b.x - a.x) * i) / steps,
       z = a.z + ((b.z - a.z) * i) / steps;
-    assert(!w.staticBlocked(x, z, 0.83, 0, 3.12), `Road obstruction ${x},${z}`);
+    const y = w.height(x, z);
+    assert(!w.staticBlocked(x, z, 0.83, y, y + 3.12), `Road obstruction ${x},${z}`);
   }
 }
 const path = route({ x: -51, z: 3 }, { x: 132, z: -193 });
@@ -148,11 +155,13 @@ console.log('Station, harbour, furnished apartment and red car: walked', player.
 const driveTowards = (px, pz, r = 4, speed = 9) => {
   const car = player.car,
     goal = { x: px, z: pz };
+  let peakY = 0,
+    peakSpeed = 0;
   let frame = 0;
   while (dist(car, goal) > r && ++frame < 3700) {
     const d = turnBy(Math.atan2(px - car.x, car.z - pz) - car.yaw);
-    let cap = Math.min(speed, Math.abs(d) > 0.49 ? 3.65 : 17, dist(car, goal) * 0.7 + 2.8);
-    if (journey.chapter >= 4) {
+    let cap = Math.min(speed, Math.abs(d) > 0.49 ? 3.65 : car.z < -675 ? 27 : 17, dist(car, goal) * 0.7 + 2.8);
+    if (journey.chapter >= 4 || journey.free) {
       // Follow the vehicle ahead at a safe distance. The scripted driver uses
       // only steering, throttle and brake, just like playing with the keyboard.
       const dir = Math.sin(car.yaw),
@@ -172,6 +181,8 @@ const driveTowards = (px, pz, r = 4, speed = 9) => {
     controls.right = clamp(d * 2.7, -1, 1);
     controls.forward = car.speed < cap ? 1 : car.speed > cap + 0.4 ? -1 : 0;
     ticks();
+    peakY = Math.max(car.y, peakY);
+    peakSpeed = Math.max(car.speed, peakSpeed);
   }
   controls.right = controls.forward = 0;
 
@@ -179,6 +190,7 @@ const driveTowards = (px, pz, r = 4, speed = 9) => {
     throw Error(
       `Blocked ${px},${pz} at ${car.x.toFixed(2)},${car.z.toFixed(2)}, yaw ${car.yaw} step ${journey.part}`,
     );
+  return { peakY, peakSpeed };
 };
 function drivePath(goals) {
   for (const [x, z, r, s] of goals) driveTowards(x, z, r, s);
@@ -475,6 +487,9 @@ console.log('Platform, courtyard, parking, walk, run, sprint, jump and side-cont
 console.log('5 mission transitions, 3 vehicle rigs, deadline, save, pursuit, clearance and arrest OK.');
 
 for (const [i, c] of drive.cars.entries()) Object.assign(c, spawns[i], { speed: 0, steer: 0, distance: 0 });
+checkRegionalLife(w, life, dock);
+checkVisitors(w, life, dock);
+checkHighwayViews(w, drive);
 checkWaterfront(w, life, dock, player, journey);
 checkServiceDoors(w, life, dock);
 checkRideView(w, life, dock);
@@ -548,5 +563,97 @@ function checkInterchange() {
   console.log('Platform 1 → Bus 08 → Molo Tre → Costa Bella → Tram 03 → Centrale → R:TN; €4 paid.');
 }
 checkInterchange();
+// Continue immediately after the interchange: the courier is still in the
+// original R:TN at Centrale. No resets, clock skips or pose changes en route.
+function explore() {
+  let metres = 0;
+  function visit(x, z) {
+    brake();
+    assert.equal(red.speed, 0);
+    assert.equal(player.interact(), '');
+    ticks(50);
+    const { hero } = player;
+    assert(!player.car && hero.grounded);
+    const start = hero.stride;
+    // The driver's door faces south when heading west. Round the front of
+    // the car to reach the near pavement before entering the pedestrian axis.
+    if (hero.z > red.z) {
+      walk(red.x - 3, hero.z);
+      walk(red.x - 3, red.z - 3.1);
+    }
+    walk(x, red.z - 4.5);
+    walk(x, z);
+    assert(hero.y >= 0.115 && hero.grounded);
+    walk(x, red.z - 5.7);
+    walk(red.x, red.z - 1.67);
+    assert.equal(player.nearest(), red);
+    metres += hero.stride - start;
+    assert.equal(player.interact(), '');
+    ticks(50);
+    assert(player.seated);
+  }
+  journey.toggle();
+  const time = journey.clock,
+    start = red.distance;
+  assert(journey.free && player.seated && player.car === red && w.traffic.length === 71);
+  drivePath([
+    [34.25, 2, 5],
+    [34.25, -104, 4, 11],
+    [34.25, -196, 4, 12],
+    [34.25, -250.25, 6],
+    [0, -250.25, 3.2],
+  ]);
+  assert(dist(red, { x: 0, z: -248 }) < 6);
+  visit(0, -274);
+  drivePath([
+    [-29.75, -250.25, 6],
+    [-29.75, -367.75, 6, 12],
+    [57, -367.75, 3.4, 10],
+  ]);
+  assert(dist(red, { x: 57, z: -370 }) < 6);
+  visit(57, -391);
+  drivePath([
+    [84.25, -367.75, 6],
+    [84.25, -442.25, 6, 12],
+    [-56, -442.25, 4, 11],
+  ]);
+  assert(dist(red, { x: -56, z: -440 }) < 6);
+  visit(-56, -474);
+  drivePath([
+    [-315.75, -442.25, 6, 12],
+    [-315.75, -602, 3, 13],
+  ]);
+  let peak = 0,
+    speed = 0;
+  for (let s = 13; s < A1_LENGTH - 5; s += 13) {
+    if (s > 145 && s < 605) continue;
+    const p = a1(s, s < 26 || s > A1_LENGTH - 26 ? 4.5 : 2.65);
+    const { peakY, peakSpeed } = driveTowards(p.x, p.z, 6.6, 26);
+    assert(Math.abs(w.height(red.x, red.z) - red.y) < 0.001);
+    assert(!w.staticBlocked(red.x, red.z, 0.97, red.y));
+    peak = Math.max(peak, peakY);
+    speed = Math.max(speed, peakSpeed);
+  }
+  assert(peak >= 6.19 && speed > 23, `peak ${peak} speed ${speed}`);
+  drivePath([
+    [315.75, -420, 4, 14],
+    [315.75, -198.25, 6, 13],
+    [131.75, -198.25, 6, 12],
+    [131.75, -148.25, 6],
+    [112, -148.25, 2.6, 5],
+  ]);
+  brake();
+  assert.equal(red.speed, 0);
+  assert.equal(player.interact(), '');
+  ticks(50);
+  assert(!player.car && player.hero.grounded && player.hero.z > -190);
+  assert(journey.money === 116 && journey.health === 100);
+  assert(red.distance - start > 2500 && metres > 150);
+  console.log(
+    `Centrale → Piazza dell’Orologio → Torre Aurora → Parco degli Aranci → A1 → waterfront on foot: ${(red.distance - start).toFixed(1)} m driven and ${metres.toFixed(1)} m walked in ${(journey.clock - time).toFixed(1)} s, deck ${peak.toFixed(2)} m, top A1 speed ${(speed * 3.6).toFixed(1)} km/h, health ${journey.health}.`,
+  );
+}
+explore();
+
 checkDoors(drive);
-console.log('Living Waterfront verification complete.');
+console.log('City Expansion verification complete.');

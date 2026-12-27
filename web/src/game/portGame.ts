@@ -78,7 +78,7 @@ export function buildHarbor(w: World, renderer: T.WebGLRenderer, meta: Meta, mod
   harborCollision(w);
   const update = (time: number) => port.update(time, 0.78);
   update(0);
-  return { fleet, update, start, tramPosition: tram };
+  return { fleet, update, start, tramPosition: tram, model };
 }
 
 // Keep the original walkers' authored routes, but let them step clear of a

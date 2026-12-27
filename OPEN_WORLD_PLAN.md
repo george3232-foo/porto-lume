@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified locally on `game/living-waterfront`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified locally on `game/city-expansion`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | [Phase 3: City Expansion](#23-development-roadmap) · old town, suburbs, downtown, highway and a larger road network. |
+| Next milestone | Phase 4: Life in Porto Lume · interiors, shops, money, employment, phone and saving. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 2 acceptance criteria](#phase-2-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 3 acceptance criteria](#phase-3-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -62,7 +62,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [23. Development roadmap](#23-development-roadmap)
 - [24. Phase 1: The First Streets](#24-phase-1-the-first-streets)
 - [25. Phase 2: Living Waterfront](#25-phase-2-living-waterfront)
-- [26. Preserving our current work](#26-preserving-our-current-work)
+- [26. Phase 3: City Expansion](#26-phase-3-city-expansion)
+- [27. Preserving our current work](#27-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1380,7 +1381,40 @@ Strict TypeScript, Vite, original 48 s loop, archive integrity and both extracte
 
 ---
 
-## 26. Preserving our current work
+## 26. Phase 3: City Expansion
+
+**Local release · 27 December 2026 · `game/city-expansion`**
+
+[Technical brief](PHASE_3_BUILD_PROMPT.md) · [Play the current release](http://127.0.0.1:5208/game/)
+
+### Phase 3 acceptance criteria
+
+- [x] Connect all six northern streets to 54 new city blocks, bringing the total to 74. Walk from the road into Piazza dell’Orologio, across the square at Torre Aurora and into Parco degli Aranci.
+- [x] Drive the divided four-lane A1 in either direction. Match the wheels, traffic, signs, railings, camera and navigation to the curved road and elevated deck.
+- [x] Add regional drivers, pavement walkers, market and office visitors, and a tennis match. Keep the original signals, crossings and two transit lines operating.
+- [x] Choose all four destinations by name or marker on the city map. Keep the Waterfront and Transit views legible at phone sizes. Continue a saved trip in the R:TN on the bridge.
+- [x] Retain the original stories and transit tests. Travel from Platform 1 on both services, collect the car, stop and walk at each new district, cross the A1 and return to the waterfront on foot, in one continuous run.
+- [x] Verify both game perspectives, keyboard and touch controls, the original showcase and the independent offline package.
+
+### Phase 3 verification
+
+| Check | Observed result |
+| --- | --- |
+| [World and navigation](web/scripts/expansion-check.mjs) | 170 surface street sections and 777.1 m of A1, 11.555 km total. 33,052 street samples, 12,432 highway lane samples, six street joins and three landmark approaches. Peak grade 5.96%; 260 rays against the rendered deck, worst support error 0.40 mm. |
+| Buildings and cameras | 21.9 MiB of packed architecture in the three districts. 33.32 m clock tower and 84.34 m Torre Aurora. 27,984 highway camera samples in six runs; shortest follow 6.74 m, largest step 0.45 m. 3,000 title camera checks in two aspect ratios. |
+| [Street life](web/scripts/regional-life-check.mjs) | All 46 new drivers travelled at least 869 m in 120 s; 71 civilian drivers total. 108 new pavement walkers, 36 additional visitors, 129,636 samples including tennis returns and net clearance. |
+| [Continuous city trip](web/test-game.mjs) | Bus 08 → Molo Tre → Costa Bella → Tram 03 → Centrale → R:TN. After €4 in fares, 2,579.0 m of driving and 164.7 m of landmark walks in 266.3 s. The car reached 93.8 km/h and 6.20 m above sea level on the bridge. Finished with €116 and 100 health. |
+| Existing game | All five jobs, €1,735, 91.13 s time trial and 18.60 s escape. 475 legal crossings of stop lines, eight passenger exchanges, 57,600 passenger camera samples and 72 boarding and exit sequences. |
+
+**Browser.** Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.45 FPS, 124 draw calls and 387,975 submitted triangles at the station. Short samples at the clock tower, downtown, park and bridge measured 59.34, 58.76, 58.81 and 58.78 FPS respectively. Tested all three maps at 360 × 640, 390 × 844, 412 × 915 and their rotations, plus 840 × 546 and 1366 × 768. The four named buttons and map targets set the same coordinates in every layout. Checked the five title shots, reduced motion, simultaneous steering and look, transit, settings and both camera modes. Reloaded a real save at (−31, −687.35) on the bridge; the first-person view, San Marco waypoint, 6.2 m elevation and ability to drive survived. The original three texture sizes, showcase controls and 48-second loop passed. No browser errors. Mobile measurements use Chromium emulation; physical phone performance is unmeasured.
+
+**Packaging.** Strict TypeScript, Prettier, `git diff --check`, `npm test` and `npm run build` passed. Verified the extracted launcher on port 5210, both HTML pages, linked assets and localhost/LAN responses on 5208. `dist/releases/Porto-Lume-City-Expansion.zip` · 20,324,226 bytes · SHA-256 `880664db8d62d8bf12d673a6cb2d5f69913deb031acc783931024ab8b729ccd0`. The first two release archives, original GLB, editable Blender project and published site remain unchanged.
+
+**Scope.** The hills beyond the bridge are scenery. The regional drivers use the outer A1 lanes. The transit routes still serve the waterfront. The new shop fronts at this checkpoint are exterior displays.
+
+---
+
+## 27. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1388,7 +1422,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/living-waterfront` · Phase 1 retained on `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/city-expansion` · previous versions on `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1405,4 +1439,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. The first two local releases establish the playable waterfront.
+The complete game is a substantial, multi-release undertaking. The first three local releases connect the waterfront to three inland neighbourhoods.
