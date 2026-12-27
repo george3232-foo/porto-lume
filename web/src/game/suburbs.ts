@@ -1,3 +1,4 @@
+import { shell } from './shells';
 import type { Masonry } from './cityMesh';
 import { dial, storefront, enamel, label, roof, stone, windowArt } from './cityPaint';
 import type { World } from './layout';
@@ -136,14 +137,25 @@ export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
       m.panel((l + r) / 2, 2.67, 1.36, r - l, 0.18, c);
     }
   }
-  function facade(span: number, floors: number, side: number, seed: number, shop: number, school: boolean) {
+  function facade(
+    span: number,
+    floors: number,
+    side: number,
+    seed: number,
+    shop: number,
+    school: boolean,
+    open: boolean,
+  ) {
     const front = side === 0,
       entry = side % 2 === 0,
       shade = seed % 4,
       col = trim[shade];
     const count = school ? (entry ? 9 : 4) : entry ? (span >= 15 ? 5 : 3) : Math.floor(span / 3.1);
     const pitch = span / count;
-    m.panel(0, 0.12, 0.012, span, 0.53, 0xcdac90);
+    if (open) {
+      const run = span / 2 - 1.02;
+      for (const s of sides) m.panel(s * (1.02 + run / 2), 0.12, 0.012, run, 0.53, 0xcdac90);
+    } else m.panel(0, 0.12, 0.012, span, 0.53, 0xcdac90);
     for (const s of sides) {
       fine.panel(s * (span / 2 - 0.23), 0.13, 0.018, 0.37, floors * 3.45 - 0.26, cream);
       fine.box(s * (span / 2 - 0.32), 0.15, 0.07, 0.087, floors * 3.45 - 0.29, 0.12, 0x987865);
@@ -153,7 +165,7 @@ export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
       for (let j = 0; j < floors; j++) {
         if (j && school && front && !x) continue;
         if (!j && entry && !x) {
-          door(col);
+          if (!open) door(col);
           continue;
         }
         if (!j && front && shop >= 0) {
@@ -209,23 +221,23 @@ export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
     floors: number,
     shop = -1,
     school = false,
+    open = false,
   ) {
     const h = 3.45 * floors + 0.27;
-    solid(x, z, a + 0.16, d + 0.16, h);
-    m.box(
-      x,
-      0.12,
-      z,
-      a,
-      h - 0.2,
-      d,
-      school ? 0xf4bf60 : plaster[(seed + Math.floor(seed / 7)) % plaster.length],
-    );
+    const color = school ? 0xf4bf60 : plaster[(seed + Math.floor(seed / 7)) % plaster.length];
+    if (open) {
+      shell(m, solid, x, z, a, d, h - 0.08, color);
+      solid(x, z, a + 0.8, d + 0.8, h, h - 0.1);
+      if (floors > 1) solid(x, z + d / 2 + 0.56, 3.1, 1.14, 3.67, 3.47);
+    } else {
+      solid(x, z, a + 0.16, d + 0.16, h);
+      m.box(x, 0.12, z, a, h - 0.2, d, color);
+    }
     if (floors > 1) m.box(x, 3.32, z, a + 0.18, 0.14, d + 0.18, cream);
     tiles(x, z, a, d, h, seed % 3 === 0);
     for (let side = 0; side < 4; side++) {
       frame(x + ([0, 1, 0, -1][side] * a) / 2, z + ([1, 0, -1, 0][side] * d) / 2, side);
-      facade(side % 2 ? d : a, floors, side, seed, shop, school);
+      facade(side % 2 ? d : a, floors, side, seed, shop, school, open && side === 0);
     }
     frame();
   }
@@ -255,9 +267,27 @@ export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
       a = Math.min(span - (drive ? 10 : 6), 11.6 + (seed % 5)),
       d = 10 + (seed % 3);
     const front = shop < 0 ? 17.5 + (seed % 4) : 20;
-    m.deck(0, 0.13, 3 + length / 2, span - 0.58, length, seed % 2 ? 0xa3be65 : 0x96b762);
-    path(x, (3 + end) / 2, shop < 0 ? 2.1 : a + 1, end - 3);
-    house(x, front - d / 2, a, d, seed, seed % 3 === 1 && shop < 0 ? 1 : 2, shop);
+    const open = direction === 1 && b.j === 4 && (b.i === 5 || b.i === 6);
+    const grass = seed % 2 ? 0xa3be65 : 0x96b762;
+    if (open) {
+      // Stop the walk at the entrance; keep the garden and rear lane outside the room.
+      const half = span / 2 - 0.29;
+      for (const s of sides) {
+        const edge = x + (s * a) / 2;
+        m.deck((s * half + edge) / 2, 0.13, 3 + length / 2, half - s * edge, length, grass);
+      }
+      for (const [start, stop] of [
+        [3, front - d],
+        [front + 0.02, end],
+      ]) {
+        m.deck(x, 0.13, (start + stop) / 2, a, stop - start, grass);
+        path(x, (start + stop) / 2, shop < 0 ? 2.1 : a + 1, stop - start);
+      }
+    } else {
+      m.deck(0, 0.13, 3 + length / 2, span - 0.58, length, grass);
+      path(x, (3 + end) / 2, shop < 0 ? 2.1 : a + 1, end - 3);
+    }
+    house(x, front - d / 2, a, d, seed, seed % 3 === 1 && shop < 0 ? 1 : 2, shop, false, open);
     if (drive) {
       const apron = front - 1.5 + (seed % 3);
       path(gx, (apron + end) / 2, 4.53, end - apron);

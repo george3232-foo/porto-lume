@@ -1,3 +1,9 @@
+import { checkDaily } from './scripts/daily-check.mjs';
+import { checkInteriors } from './scripts/interior-check.mjs';
+import { newDay } from './src/game/daily';
+import { offers } from './src/game/work';
+import { buildRooms } from './src/game/rooms';
+import { checkWork } from './scripts/work-check.mjs';
 import { checkExpansion, checkRoutes, checkHighwayViews, checkVisitors } from './scripts/expansion-check.mjs';
 import { checkRegionalLife } from './scripts/regional-life-check.mjs';
 import { a1, A1_LENGTH } from './src/game/region';
@@ -40,6 +46,7 @@ buildStreets(w);
 w.bounds();
 const updateDistricts = buildCity(w);
 buildLandmarks(w);
+const interiors = buildRooms(w);
 checkLandmarks(w);
 checkExpansion(w, updateDistricts);
 checkRoutes();
@@ -655,5 +662,167 @@ function explore() {
 }
 explore();
 
+checkWork(w, drive.cars);
 checkDoors(drive);
-console.log('City Expansion verification complete.');
+
+checkDaily(w, drive, hero);
+checkInteriors(w, interiors);
+function resetForWork() {
+  for (const [i, c] of drive.cars.entries()) Object.assign(c, spawns[i], { distance: 0, steer: 0, speed: 0 });
+  journey.restore({
+    chapter: 0,
+    part: 0,
+    clock: 0,
+    free: true,
+    money: 120,
+    health: 100,
+    seconds: 0,
+    wanted: 0,
+    best: 0,
+    manual: null,
+    night: false,
+  });
+  journey.daily = newDay();
+  controls.forward = controls.right = 0;
+  controls.down = (k) => k === 'ShiftLeft';
+  life.reset();
+  w.traffic = life.traffic;
+  synchronizeTram(w, dock.tramPosition, 0);
+}
+// Two independent paid walks, each using the game's movement, 60 Hz street
+// traffic and sliding doors throughout. No repositioning after starting work.
+function workWalk(job, start, path, expected) {
+  resetForWork();
+  player.reset({ ...start, y: w.height(start.x, start.z), yaw: 0 });
+  const stride = player.hero.stride;
+  assert(journey.enlist(job));
+  const stops = offers[job].stops;
+  for (const [k, stop] of stops.entries()) {
+    if (k) for (const [x, z] of path) walk(x, z);
+    walk(stop.point.x, stop.point.z);
+    assert.equal(journey.workPrompt(player.target), stop.action);
+    assert(journey.handoff(player.target));
+    assert(!journey.handoff(player.target));
+    assert.equal(journey.money, k ? 120 + offers[job].pay : 120);
+  }
+  const walked = player.hero.stride - stride;
+  assert(walked > expected && journey.daily.completed === 1 && journey.health === 100);
+  console.log(
+    `${offers[job].name}: ${walked.toFixed(1)} m on foot in ${journey.clock.toFixed(1)} s, €${journey.money}, health ${journey.health}.`,
+  );
+}
+workWalk(
+  0,
+  { x: 58.75, z: -14 },
+  [
+    [58.75, -6.42],
+    [37, -6.42],
+    [37, -40],
+    [37, -195],
+    [37, -203],
+    [-13, -203],
+  ],
+  300,
+);
+workWalk(
+  4,
+  { x: 57, z: -448.2 },
+  [
+    [57, -447.6],
+    [74.4, -447.6],
+    [74.4, -377.6],
+    [57, -377.6],
+  ],
+  132,
+);
+// Approach each commercial loading point from the westbound lane. Full live
+// traffic; no vehicle or player pose edits between collection and payout.
+function driveShift(job, legs) {
+  const offer = offers[job];
+  const car = drive.cars.find((c) => c.id === offer.vehicle.id);
+  resetForWork();
+  const z = car.z + (car.id === 8 ? -1.13 : car.id === 0 ? -1.64 : 1.63);
+  player.reset({ x: car.x, z, y: w.height(car.x, z), yaw: 0 });
+  assert(journey.enlist(job));
+  assert.equal(journey.goal(player.target).point, car);
+  assert.equal(player.interact(), '');
+  ticks(50);
+  assert(player.seated);
+  for (const [k, path] of legs.entries()) {
+    const { point, action } = offer.stops[k];
+    drivePath(path);
+    driveTowards(point.x, point.z, 1.45, 6);
+    brake();
+    assert(player.hero.grounded);
+    assert.equal(
+      journey.workPrompt(player.target),
+      action,
+      JSON.stringify({
+        job,
+        k,
+        action,
+        x: car.x,
+        z: car.z,
+        speed: car.speed,
+        health: journey.health,
+        wanted: journey.wanted,
+      }),
+    );
+    assert(journey.handoff(player.target));
+  }
+  assert.equal(journey.money, 120 + offer.pay);
+  assert.equal(journey.daily.shift, null);
+  assert.equal(journey.health, 100);
+  console.log(
+    `${offer.name}: ${car.distance.toFixed(1)} m in ${car.name} in ${journey.clock.toFixed(1)} s, €${journey.money}, health ${journey.health}.`,
+  );
+}
+const bankLoop = [
+  [-29.75, -198.25, 6],
+  [-29.75, -437.75, 6, 12],
+  [79.75, -437.75, 6],
+  [79.75, -372.25, 6],
+];
+driveShift(3, [
+  [
+    [34.25, 3, 5],
+    [34.25, -198.25, 6, 12],
+  ],
+  bankLoop,
+  [
+    [29.75, -372.25, 6],
+    [29.75, -198.25, 6, 12],
+  ],
+]);
+driveShift(1, [
+  [
+    [-29.75, 2, 5],
+    [-29.75, -245.75, 5, 11],
+    [29.75, -245.75, 5],
+    [29.75, -198.25, 5],
+  ],
+  bankLoop,
+]);
+driveShift(2, [
+  [
+    [-77.75, 1, 6],
+    [-77.75, -48.25, 6],
+  ],
+  [
+    [-131.75, -48.25, 6],
+    [-131.75, -245.75, 6, 9.5],
+    [29.75, -245.75, 6, 9.5],
+    [29.75, -198.25, 6],
+  ],
+  [
+    [-29.75, -198.25, 6],
+    [-29.75, -515.75, 6, 9.5],
+    [79.75, -515.75, 6],
+    [79.75, -442.25, 6],
+  ],
+  [
+    [-82.25, -442.25, 6],
+    [-82.25, -48.25, 6, 9.5],
+  ],
+]);
+console.log('Life in Porto Lume verification complete.');

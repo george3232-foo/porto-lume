@@ -5,8 +5,6 @@ import type { Player } from './player';
 import type { Pose, Target } from './layout';
 import type { createLife } from './life';
 
-const fare = 2;
-
 // The courier's ordinary pose stays at the last safe kerb. Saves made while
 // travelling can be resumed there without restoring the entire traffic pool.
 export class Passage {
@@ -26,6 +24,9 @@ export class Passage {
     private chime: () => void,
     private save: () => void,
   ) {}
+  get fare() {
+    return this.story.daily.pass ? 0 : 2;
+  }
   get active() {
     return this.waiting >= 0 || this.aboard !== null;
   }
@@ -66,7 +67,11 @@ export class Passage {
     if (i < 0) return '';
     const stop = platforms[i],
       s = this.life.service(stop.line, this.story.clock);
-    return (s.at === i && s.doors >= 0.65 ? 'Board ' : 'Wait for ') + routeName(stop.line) + ' · €' + fare;
+    return (
+      (s.at === i && s.doors >= 0.65 ? 'Board ' : 'Wait for ') +
+      routeName(stop.line) +
+      (this.fare ? ' · €2' : ' · Pass')
+    );
   }
   info() {
     const s = this.service;
@@ -103,7 +108,7 @@ export class Passage {
     }
     const i = this.pickup();
     if (i < 0) return false;
-    if (this.story.money < fare) {
+    if (this.story.money < this.fare) {
       this.tell('Porto Lume Transit', 'A single ticket costs €2.');
       return true;
     }
@@ -146,7 +151,7 @@ export class Passage {
       if (s.at !== this.waiting || s.doors < 0.65) return;
       const landing = this.landing(this.waiting);
       if (!landing) return;
-      if (!this.story.pay(fare)) {
+      if (!this.story.pay(this.fare, 'Transit ticket')) {
         this.reset();
         return;
       }

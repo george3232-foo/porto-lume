@@ -617,7 +617,7 @@ h2 {
   bottom: calc(var(--bottom) + 71px);
 }
 #beep {
-  right: calc(var(--right) + 146px);
+  right: calc(var(--right) + 154px);
   bottom: var(--bottom);
 }
 #gas,
@@ -653,6 +653,24 @@ h2 {
 }
 .touch #carname {
   font-size: 9px;
+}
+/* Fit horn, pedals and stick side by side on narrow touchscreens. */
+@media (max-width: 415px) and (min-height: 541px) {
+  #pad {
+    width: min(108px, 28vw);
+    height: min(108px, 28vw);
+  }
+  .mobile button {
+    width: min(64px, 17.4vw);
+  }
+  #brake,
+  #run,
+  #light {
+    right: calc(var(--right) + min(70px, 19vw));
+  }
+  #beep {
+    right: calc(var(--right) + min(140px, 38vw));
+  }
 }
 @media (max-width: 1050px) {
   #hints {

@@ -1,4 +1,9 @@
 import './game.css';
+import { offers } from './work';
+import { Phone } from './phone';
+import { buildRooms } from './rooms';
+import { newDay } from './daily';
+import { atCounter, locations } from './venues';
 import { Passage } from './passage';
 import { passengerSaloon } from './saloon';
 import { stepCity, synchronizeTram } from './simulation';
@@ -82,6 +87,7 @@ async function launch() {
   load(0.8, 'Building the three northern districts');
   const districts = buildCity(w);
   buildLandmarks(w);
+  const interiors = buildRooms(w);
   load(0.84, 'Opening the shops');
   await nextFrame();
   const life = createLife(w, port.fleet);
@@ -101,7 +107,7 @@ async function launch() {
   );
   const hud = new HUD(w, story);
   hud.show(false);
-  let state: 'title' | 'play' | 'pause' | 'map' = 'title',
+  let state: 'title' | 'play' | 'pause' | 'map' | 'phone' = 'title',
     fromPause = false;
   let tick = 0,
     accumulator = 0,
@@ -144,12 +150,17 @@ async function launch() {
         distance,
       })),
       story: story.snapshot(),
+      daily: structuredClone(story.daily),
     };
   }
+  function checkpoint() {
+    if (!intro && !player.busy && state !== 'title' && player.hero.grounded) return snapshot();
+  }
   function save() {
-    if (intro || player.busy || state === 'title' || !player.hero.grounded) return false;
+    const data = checkpoint();
+    if (!data) return false;
     lastSave = story.clock;
-    return saves.write(snapshot());
+    return saves.write(data);
   }
   function reload(slot: Save) {
     $('toast').hidden = true;
@@ -161,6 +172,8 @@ async function launch() {
     view.first = slot.first;
     player.reset(slot.hero, drives.cars.find((c) => c.id === slot.seat) ?? null);
     story.restore(slot.story);
+    story.daily = slot.daily ? structuredClone(slot.daily) : newDay();
+    w.approach?.(player.target, 1);
     lastSave = story.clock;
     synchronizeTram(w, port.tramPosition, story.clock);
     life.reset(player.target);
@@ -183,6 +196,7 @@ async function launch() {
     $('toast').hidden = true;
     passage.reset();
     for (const car of drives.cars) park(car);
+    story.daily = newDay();
     story.restore({
       chapter: 0,
       part: 0,
@@ -203,7 +217,7 @@ async function launch() {
     port.update(0);
     lastSave = 0;
   }
-  function show(next: 'title' | 'play' | 'pause' | 'map') {
+  function show(next: 'title' | 'play' | 'pause' | 'map' | 'phone') {
     const play = next === 'play';
     state = next;
     last = 0;
@@ -211,6 +225,7 @@ async function launch() {
     resetConfirm = false;
     input.active = play;
     hud.show(play);
+    $('handset').hidden = next !== 'phone';
     $('splash').hidden = next !== 'title';
     $('modal').hidden = next !== 'pause' && next !== 'map';
     $('menu').hidden = next !== 'pause';
@@ -235,6 +250,7 @@ async function launch() {
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function renderScene() {
+    interiors.draw(view.cam.position, state === 'title' ? titleTime : story.clock);
     districts(view.cam.position.x, view.cam.position.z);
     port.model.visible = view.cam.position.z > -394;
     renderer.render(w.scene, view.cam);
@@ -316,9 +332,44 @@ async function launch() {
     const p = player.target;
     return !p.car && p.x > 50 && p.x < 64 && p.z < -24 && p.z > -36 && p.y > 3;
   }
+  const phone = new Phone({
+    story,
+    saves,
+    save,
+    checkpoint,
+    target: () => passage.target,
+    play: () => show('play'),
+    map() {
+      fromPause = false;
+      show('map');
+    },
+    riding: () => passage.active,
+    load(data) {
+      reload(data);
+      show('play');
+      const saved = save();
+      message('Game loaded', saved ? story.name : 'Device storage unavailable.');
+    },
+    capture() {
+      refresh(0);
+      return canvas;
+    },
+  });
+  function openPhone(venue?: Parameters<Phone['open']>[0]) {
+    if (player.busy || !player.hero.grounded) {
+      message('Phone', 'Finish the current movement first.');
+      return;
+    }
+    show('phone');
+    phone.open(venue);
+  }
   function action() {
     if (passage.active) return passage.prompt();
     if (player.busy) return '';
+    const work = story.workPrompt(player.target);
+    if (work && player.hero.grounded) return work;
+    const service = !player.car && player.hero.grounded && atCounter(player.hero);
+    if (service) return locations[service].service;
     if (player.car) {
       if (Math.abs(player.car.speed) > 2) return '';
       return garage() ? 'Store & exit' : 'Exit ' + player.car.name;
@@ -335,13 +386,20 @@ async function launch() {
       passage.interact();
       return;
     }
+    if (player.busy) return;
+    if (player.hero.grounded && story.handoff(player.target)) return;
     if (!player.car && !player.nearest()) {
+      const place = atCounter(player.hero);
+      if (place && player.hero.grounded) {
+        openPhone(place);
+        return;
+      }
       if (diner()) {
         if (story.health >= 100) {
           message('Caffè Luna', 'You’re already at full health.');
           return;
         }
-        if (!story.pay(5)) {
+        if (!story.pay(5, 'Caffè Luna')) {
           message('Caffè Luna', 'You need €5 for lunch.');
           return;
         }
@@ -368,7 +426,7 @@ async function launch() {
             !cars.some((q) => q !== c && dist(q, { x: -54, z }) < (q.length + c.length) / 2 + 0.6),
         );
         if (free) {
-          if (!story.pay(15)) {
+          if (!story.pay(15, 'Garage Vela')) {
             message('Garage Vela', 'You need €15 to call a vehicle.');
             return;
           }
@@ -394,7 +452,16 @@ async function launch() {
       arrive();
       if (!input.down('KeyW', 'KeyA', 'KeyS', 'KeyD')) return;
     }
-    if (k === 'Escape' || k === 'KeyP') {
+    if (state === 'phone') {
+      if (k === 'Escape' || k === 'Backspace') phone.back();
+      if (k === 'KeyP') show('play');
+      return;
+    }
+    if (k === 'KeyP' && (state === 'play' || state === 'pause')) {
+      openPhone();
+      return;
+    }
+    if (k === 'Escape') {
       show(state === 'play' || (state === 'map' && fromPause) ? 'pause' : 'play');
       return;
     }
@@ -532,6 +599,9 @@ async function launch() {
     lamps(!title && story.night, t);
     port.update(t);
     if (title) w.tram.x = port.fleet[7].position.x;
+    hero.wear(story.daily.jacket);
+    const shift = story.daily.shift;
+    hero.carry(shift && shift.leg > 0 ? offers[shift.job].parcel : undefined);
     const p = passage.target,
       pose = player.hero,
       ride = passage.info();
@@ -568,6 +638,7 @@ async function launch() {
         hud.draw(p, input.yaw, view.cam, goal, action(), ride?.title ?? '', !!passage.aboard);
       }
     }
+    interiors.loading(goal.kerbDepth && goal.point ? goal.point : undefined, p, t);
     hud.marker(goal);
     light.update(view.cam, view.focus, !title && story.night, dt);
     renderScene();
@@ -652,6 +723,8 @@ async function launch() {
       __streets: {
         summary,
         w,
+        interiors,
+        saves,
         port,
         passage,
         drives,

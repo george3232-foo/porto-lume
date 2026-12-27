@@ -1,3 +1,6 @@
+import { newDay, post } from './daily';
+import { offers, nextShift, workAction, workGoal } from './work';
+import { locations, serviceAt } from './venues';
 import { canBoardAt, platformIndex, platforms, routeName } from './services';
 import { PARK, PLACES, type Car, type Encounter, type Spot, type Target } from './layout';
 import { dist, clamp } from './spatial';
@@ -25,10 +28,11 @@ const circuit: Spot[] = [
   [-80, 1.7],
 ].map(([x, z]) => ({ x, z }));
 export type Card = { title: string; body: string };
-export type Goal = { point: Spot | null; task: string; radius: number };
+export type Goal = { point: Spot | null; task: string; radius: number; kerbDepth?: number };
 export const cash = (n: number) => '€' + Math.round(n).toLocaleString('en-GB');
 export const duration = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export class Journey {
+  daily = newDay();
   chapter = 0;
   part = 0;
   money = 120;
@@ -54,6 +58,7 @@ export class Journey {
     return !this.free && this.chapter < missionNames.length;
   }
   get name() {
+    if (this.daily.shift) return offers[this.daily.shift.job].name;
     return this.active
       ? missionNames[this.chapter]
       : this.chapter === 5
@@ -67,7 +72,7 @@ export class Journey {
     return this.chapter === 3 && this.part > 0 && this.active;
   }
   get allowToggle() {
-    return !this.wanted && !this.sprint && !this.delivering;
+    return !this.wanted && !this.sprint && !this.delivering && !this.daily.shift;
   }
   get lost() {
     return Math.max(0, Math.ceil(6 - this.hidden));
@@ -75,6 +80,8 @@ export class Journey {
   goal(p: Target): Goal {
     const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
     if (this.manual && !this.wanted) {
+      const place = serviceAt(this.manual);
+      if (place) return go(this.manual, locations[place].name + ' · Walk in through the south door.', 1.6);
       const stop = platforms[platformIndex(this.manual)];
       if (stop) return go(this.manual, `${routeName(stop.line)} · ${stop.name} · Board on foot`, 1.85);
       return go(this.manual, 'Follow your waypoint · M to clear', 5);
@@ -86,7 +93,8 @@ export class Journey {
           ? `Keep out of sight · ${this.lost}s`
           : 'Lose the patrol. Break their line of sight.',
       );
-    if (!this.active) return go(null, 'Explore the city · set a waypoint on the map');
+    if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
+    if (!this.active) return go(null, 'Open your phone for jobs and places to visit.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -134,7 +142,7 @@ export class Journey {
   }
   private complete() {
     const i = this.chapter;
-    this.money += rewards[i];
+    post(this, rewards[i], missionNames[i]);
     this.chapter++;
     this.part = 0;
     this.seconds = 0;
@@ -179,9 +187,49 @@ export class Journey {
     this.manual = null;
     this.say({ title: 'Patrol alerted', body: 'Turn off the boulevard. Stay out of sight for six seconds.' });
   }
-  pay(n: number) {
-    if (this.money < n) return false;
-    this.money -= n;
+  pay(n: number, label = 'Purchase') {
+    return n >= 0 && post(this, -n, label);
+  }
+  enlist(job: number) {
+    if (!this.allowToggle || this.active || !Number.isInteger(job) || !offers[job]) return false;
+    this.daily.shift = { job, leg: 0 };
+    this.manual = null;
+    this.say({ title: offers[job].employer, body: offers[job].brief });
+    this.save();
+    return true;
+  }
+  leaveShift() {
+    if (!this.daily.shift) return;
+    this.daily.shift = null;
+    this.say({ title: 'Shift cancelled', body: 'Pick another contract from Jobs when you’re ready.' });
+    this.save();
+  }
+  workPrompt(p: Target) {
+    const s = this.daily.shift;
+    return s && !this.wanted ? workAction(s, p) : '';
+  }
+  handoff(p: Target) {
+    const d = this.daily,
+      shift = d.shift;
+    if (!shift || !this.workPrompt(p)) return false;
+    const job = offers[shift.job],
+      next = nextShift(shift);
+    if (next) {
+      d.shift = next;
+      this.say({ title: job.employer, body: workGoal(next, p, this.cars).task });
+    } else {
+      if (
+        !Number.isSafeInteger(d.earnings + job.pay) ||
+        !Number.isSafeInteger(d.completed + 1) ||
+        !post(this, job.pay, job.name)
+      )
+        return false;
+      d.completed++;
+      d.earnings += job.pay;
+      d.shift = null;
+      this.say({ title: job.name + ' · +' + cash(job.pay), body: 'Paid in full. Your receipt is in Wallet.' });
+    }
+    this.save();
     return true;
   }
   step(dt: number, p: Target, enc: Encounter, impact: number) {
@@ -211,9 +259,19 @@ export class Journey {
       return '';
     }
     const platform = platformIndex(this.manual);
-    if (this.manual && (platform < 0 ? dist(p, this.manual) < 4.5 : !p.car && canBoardAt(platform, p))) {
+    const service = this.manual && serviceAt(this.manual);
+    if (
+      this.manual &&
+      (service
+        ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
+        : platform < 0
+          ? dist(p, this.manual) < 4.5
+          : !p.car && canBoardAt(platform, p))
+    ) {
       this.manual = null;
-      if (platform < 0) this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
+      if (service) this.say({ title: locations[service].name, body: 'Use the action button to look around.' });
+      else if (platform < 0)
+        this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
     }
     if (!this.active) return '';
     if (this.seconds > 0) {

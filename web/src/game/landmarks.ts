@@ -1,3 +1,4 @@
+import { shell } from './shells';
 import * as T from 'three';
 import type { World } from './layout';
 
@@ -187,16 +188,30 @@ export function buildLandmarks(w: World) {
       b(p, y - 0.44, z + 1.29, a / n, 0.26, 0.09, col);
     }
   }
-  function shop(x: number, z: number, a: number, title: string, c: number) {
-    b(x, 0.17, z, a - 0.6, 2.62, 0.13, ink);
-    const n = Math.ceil(a / 2),
-      s = (a - 0.8) / n;
-    for (let i = 0; i < n; i++) {
-      const p = x + (i - (n - 1) / 2) * s;
+  function shop(x: number, z: number, a: number, title: string, c: number, open = false) {
+    function pane(p: number, s: number) {
       b(p, 0.32, z + 0.07, s - 0.1, 2.34, 0.05, glass);
       b(p, 2.05, z + 0.1, s - 0.1, 0.08, 0.05, ivory);
       b(p, 0.34, z + 0.1, s - 0.1, 0.34, 0.05, c);
       b(p, 0.8, z + 0.101, s - 0.13, 0.06, 0.05, brass);
+    }
+    if (open) {
+      // Bakery: two glazed bays and bread shelves on each side of the limestone frame.
+      for (const side of [-1, 1]) {
+        b(x + side * 2.86, 0.17, z, 3.68, 2.62, 0.13, ink);
+        for (const dx of [1.9, 3.74]) {
+          const p = x + side * dx;
+          pane(p, 1.84);
+          solid(p, 0.94, z + 0.24, 1.71, 0.09, 0.35, wood);
+          for (let k = -1; k <= 1; k++) part(2, p + k * 0.56, 1.03, z + 0.25, 0.54, 0.29, 0.29, brass);
+        }
+      }
+      w.box(x, z + 1.29, a - 0.22, 0.09, 2.43, 2.69);
+    } else {
+      b(x, 0.17, z, a - 0.6, 2.62, 0.13, ink);
+      const n = Math.ceil(a / 2),
+        s = (a - 0.8) / n;
+      for (let i = 0; i < n; i++) pane(x + (i - (n - 1) / 2) * s, s);
     }
     awning(x, 2.87, z, a - 0.22, c);
     sign(title, x, 3.17, z + 0.12, a - 0.5, 0.72, c);
@@ -269,14 +284,10 @@ export function buildLandmarks(w: World) {
   const Y = FLAT_DOOR.y;
   block(45, -30.9, 8.8, 13.4, 3, 0xefad83, jade, 'FIORI');
   block(69, -30.4, 8.6, 13.9, 2, 0xffd998, blue, 'LIBRI');
-  solid(57, base, -30, 14, 3.2, 12, sand);
+  shell({ box: b }, (x, z, a, d, top, lo) => w.box(x, z, a, d, lo, top), 57, -30, 14, 12, 3.32, sand, 1.75);
   solid(57, 3.32, -30, 14, 0.2, 12, ivory);
   w.floor(57, -30, 14, 12, Y);
-  shop(58.75, -24, 10, 'PANIFICIO  •  LUNA', tile);
-  for (let i = 0; i < 4; i++) {
-    b(55 + i * 2.22, 0.94, -23.76, 1.92, 0.09, 0.35, wood);
-    for (let k = 0; k < 3; k++) part(2, 54.38 + i * 2.22 + k * 0.61, 1.03, -23.75, 0.54, 0.29, 0.29, brass);
-  }
+  shop(58.75, -24, 10, 'PANIFICIO  •  LUNA', tile, true);
   // East and north elevations of the bakery.
   for (let i = 0; i < 4; i++) windowAt(51.95 + i * 3.36, 0.75, -36, jade, pi);
   sign('FORNO', 57, 2.9, -36.11, 5, 0.59, tile, ivory, pi);

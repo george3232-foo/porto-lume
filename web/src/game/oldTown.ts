@@ -1,3 +1,4 @@
+import { shell } from './shells';
 import type { World } from './layout';
 import type { Block } from './region';
 import type { Masonry } from './cityMesh';
@@ -213,9 +214,18 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
   }
   function house([x, z, width, depth, levels, tint, front, shop, arcade]: House) {
     const h = 4.38 + levels * 3.13;
+    const open = lot === 4 && front === 0;
+    // Keep the original shutter pattern upstairs when the shop changes tenants.
+    const retail = open && x < 0 ? 9 : shop;
+    frame();
+    if (open) {
+      shell(m, solid, x, z, width, depth, h, stucco[tint]);
+      solid(x, z, width + 0.61, depth + 0.61, h + 0.19, h);
+    } else {
+      solid(x, z, width + 0.16, depth + 0.16, h + 0.2);
+      m.box(x, 0.12, z, width, h - 0.12, depth, stucco[tint]);
+    }
     frame(x, z);
-    solid(x, z, width + 0.16, depth + 0.16, h + 0.2);
-    m.box(0, 0.12, 0, width, h - 0.12, depth, stucco[tint]);
     m.box(0, 4, 0, width + 0.22, 0.19, depth + 0.22, cream);
     m.box(0, h - 0.31, 0, width + 0.28, 0.31, depth + 0.28, sand);
     m.box(0, h, 0, width + 0.61, 0.19, depth + 0.61, cream);
@@ -242,7 +252,10 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
         main = s === front,
         door = Math.floor(n / 2),
         shade = (tint + lot) % 4;
-      m.panel(0, 0.12, 0.012, span, 0.65, white, stone);
+      if (open && main) {
+        const run = span / 2 - 1.02;
+        for (const k of [-1, 1]) m.panel(k * (1.02 + run / 2), 0.12, 0.012, run, 0.65, white, stone);
+      } else m.panel(0, 0.12, 0.012, span, 0.65, white, stone);
       for (const k of [-1, 1]) {
         const u = k * (span / 2 - 0.19);
         m.panel(u, 0.12, 0.025, 0.38, h - 0.45, sand);
@@ -252,22 +265,24 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
         const u = (i + 0.5 - n / 2) * pitch,
           seed = i + 3 * s + shop + lot;
         if (i === door && (s + front) % 2 === 0) {
-          m.panel(u, 0.12, 0.035, 2.03, 3, cream);
-          m.panel(u, 0.12, 0.052, 1.7, 2.84, ink);
-          for (const k of [-1, 1]) {
-            fine.panel(u + k * 0.41, 0.17, 0.069, 0.78, 2.31, shade % 2 ? umber : green);
-            for (const y of [0.34, 1.37]) {
-              fine.panel(u + k * 0.41, y, 0.08, 0.61, 0.92, ink);
-              fine.panel(u + k * 0.41, y + 0.05, 0.095, 0.52, 0.82, shade % 2 ? umber : green);
+          if (!(open && main)) {
+            m.panel(u, 0.12, 0.035, 2.03, 3, cream);
+            m.panel(u, 0.12, 0.052, 1.7, 2.84, ink);
+            for (const k of [-1, 1]) {
+              fine.panel(u + k * 0.41, 0.17, 0.069, 0.78, 2.31, shade % 2 ? umber : green);
+              for (const y of [0.34, 1.37]) {
+                fine.panel(u + k * 0.41, y, 0.08, 0.61, 0.92, ink);
+                fine.panel(u + k * 0.41, y + 0.05, 0.095, 0.52, 0.82, shade % 2 ? umber : green);
+              }
+              fine.box(u + k * 0.11, 1.06, 0.12, 0.06, 0.25, 0.09, gold);
             }
-            fine.box(u + k * 0.11, 1.06, 0.12, 0.06, 0.25, 0.09, gold);
+            fine.panel(u, 2.55, 0.068, 1.53, 0.32, 0x7199a5);
           }
-          fine.panel(u, 2.55, 0.068, 1.53, 0.32, 0x7199a5);
           fine.box(u, 3, 0.08, 2.18, 0.14, 0.29, cream);
         } else if (main) {
-          m.panel(u, 0.35, 0.04, pitch - 0.67, 2.53, white, storefront(shop, i));
+          m.panel(u, 0.35, 0.04, pitch - 0.67, 2.53, white, storefront(retail, i));
           fine.box(u, 0.27, 0.09, pitch - 0.59, 0.13, 0.27, cream);
-          if (!arcade) awning(u, pitch - 0.5, enamel[shop % 8]);
+          if (!arcade) awning(u, pitch - 0.5, enamel[retail % 8]);
         } else {
           m.panel(u, 0.96, 0.04, 1.58, 1.98, white, windowArt(4 + shade));
           fine.box(u, 0.84, 0.07, 1.79, 0.13, 0.26, cream);
@@ -299,7 +314,7 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
         }
       }
       if (main) {
-        m.panel(0, 3.2, 0.063, 4.48, 0.75, white, label(shop));
+        m.panel(0, 3.2, 0.063, 4.48, 0.75, white, label(retail));
         if (arcade) gallery(cx, cz, s, span);
       }
     }

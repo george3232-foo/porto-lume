@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · City Expansion
+## Under the Sun · Life in Porto Lume
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 3 brief](PHASE_3_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 4 brief](PHASE_4_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -19,13 +19,37 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | WASD or arrows | Move, steer, accelerate, brake and reverse |
 | Mouse or drag / V / R / hold C | Look / change perspective / centre camera / look back |
 | Hold B / hold Shift / Space | Walk / sprint / jump or handbrake |
-| F or E | Enter, exit, ride transit, eat at Caffè Luna, rest at home or use the garage |
+| F or E | Interact, collect, deliver, shop, board, eat or rest |
 | L / H | Lights / horn |
-| M / Esc or P | City, Waterfront and Transit maps / pause, save, load and settings |
+| P / M / Esc | Phone / city and transit maps / back or pause |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
 
-**Saving:** one slot per browser and origin, mirrored in localStorage and IndexedDB. Use **Save game** while stationary or rely on checkpoints, vehicle transitions and periodic saves. Return to the same address and port to continue. A different host, a private window or deleted browser data can make the slot unavailable. **Return to road** resets the current objective. **New story** requires confirmation and replaces the slot.
+### Your first shift
+
+1. Choose **Free roam**, then press **P** or tap the phone at the top right. In **Jobs**, accept **Workshop breakfast**. If you're playing the story, Jobs offers to switch to free roam when the current objective allows it. You can resume your story in the pause menu after work.
+2. Walk to Panificio Luna on Via Forno. Look for **OPEN** under the striped awning, to the right of the stairs to room 12. The doors open automatically. At the counter, press **F** or **E**, or tap the gold action, to collect the rolls.
+3. Follow the gold route north. Walk into Sartoria and give Elena the rolls for **€110**. The parcel disappears from your satchel. Use the action again to buy a jacket. Your phone's **Wardrobe** lets you switch colours you own.
+
+| Repeatable shift | What to do | Pay |
+| --- | --- | ---: |
+| Workshop breakfast | On foot, take rolls from Panificio Luna to Sartoria. | €110 |
+| First edition | On foot, collect newspapers at Libreria for Banca Aurora. | €65 |
+| Lunch express | Ride the Riva 95 from the pizzeria to the bank. | €155 |
+| The fitting | Take the R:TN from Sartoria to the bank and bring back the uniform order. | €245 |
+| The packing round | Take the Relay from Levante to the pizzeria, the bookshop and back to Levante. | €400 |
+
+For driving jobs, the map first guides you to the vehicle. Stop inside the gold oval by the kerb at each destination and press the action button. Payment comes on the last handoff. **Jobs → Cancel shift** ends an unfinished job without pay. A shift reserves GPS and pauses passenger boarding until you finish or cancel.
+
+### Living in Porto Lume
+
+- **Places** gives directions to all six interiors. Walk in from the south and approach the counter. **Maps** opens the city map. **Messages** has story, work and payment updates.
+- **Wallet** lists the last 18 cash transactions, your balance and lifetime wages. Deposit or withdraw whole euros in **Bank** or at Banca Aurora. Purchases use cash.
+- A lemon bun (€4) restores up to 20 health; a pizza slice (€8) restores up to 45. Carry up to five portions in **Bag**. At Libreria, buy the **€45 Porto Pass** for unlimited waterfront bus and tram journeys.
+- **Homes** guides you to room 12 or Villa Ginestra. Visit the villa in San Marco and buy it for **€1,500** to rest, recover health and save there. Your original room stays available.
+- **Camera** captures the view without the HUD. **Photos** stores up to 24 shots per browser origin, with JPEG download and deletion. The longest edge is capped at 1920 px. Download any pictures you want to keep separately from your game backup.
+
+**Saving:** The pause menu and automatic checkpoints share a current save. **Phone → Saves** adds three independent manual slots, JSON export and confirmed import. Back up the current game before changing browser, device, address or port. The game mirrors saves in localStorage and IndexedDB when available. Previous releases' saves load with the original jacket and empty inventory. A new story replaces current progress after confirmation and leaves manual slots intact. Clearing browser data can erase all local saves and photos. **Return to road** resets your current story objective.
 
 ### Exploring the city
 
@@ -49,13 +73,13 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 | **08 · Harbour bus** | Ponente → Centrale → Molo Tre → Monte Alto → Borgo Ovest → Ponente |
 | **03 · Old Town tram** | Lido ↔ Centrale ↔ Costa Bella |
 
-- At a stop, use **F**, **E** or the gold action button to board. If the vehicle is away, this starts a 10× wait. Use the button again or leave the stop to cancel. You pay **€2** when the doors open and you board.
+- At a stop, use **F**, **E** or the gold action button to board. If the vehicle is away, this starts a 10× wait. Use the button again or leave the stop to cancel. You pay **€2** when you board unless you own the Porto Pass.
 - During the ride, use **V** for the cabin or exterior view. Use the action button to request the next stop, cancel a request or get off while the doors are open. If the pavement is blocked, the request carries over to the next clear stop.
 - An onboard save resumes on foot at the last clear platform with the fare already paid. Timed deliveries, races and active pursuits disable boarding. Both services are passenger-only.
 
 ### Verification
 
-[City Expansion checks](OPEN_WORLD_PLAN.md#phase-3-verification) include the five jobs, the earlier [waterfront tests](OPEN_WORLD_PLAN.md#phase-2-verification), a continuous bus, tram, driving and walking tour, camera and lane clearance, and a saved game on the bridge. Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.45 FPS, 124 draw calls and 387,975 submitted triangles at the station. Short samples at the clock tower, downtown, park and bridge measured 59.34, 58.76, 58.81 and 58.78 FPS respectively. Frame rate varies by view and device. Touch and layout checks used Chromium emulation.
+[Life in Porto Lume checks](OPEN_WORLD_PLAN.md#phase-4-verification) include all five new shifts, the original five jobs, [City Expansion](OPEN_WORLD_PLAN.md#phase-3-verification) and [Living Waterfront](OPEN_WORLD_PLAN.md#phase-2-verification). They cover shop geometry, moving doors, transfers, purchases, transit, old saves, manual slots, photos and backups. In Chromium 147 on the GTX 1650 at 840 × 546, High, the short station sample measured 58.16 FPS, 132 draw calls and 403,947 submitted triangles. Third-person samples at the six interiors measured 58.66–58.80 FPS and 80–172 draw calls. Frame rate varies with the device and view. The touch and phone checks used Chromium emulation.
 
 ## Explore the original showcase
 
@@ -80,7 +104,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For City Expansion, run these commands in the local `game/city-expansion` checkout. The public `main` branch contains the showcase.
+For Life in Porto Lume, run these commands in the local `game/life-in-porto-lume` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -100,7 +124,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 3 checklist](OPEN_WORLD_PLAN.md#phase-3-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 4 checklist](OPEN_WORLD_PLAN.md#phase-4-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

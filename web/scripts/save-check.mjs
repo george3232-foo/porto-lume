@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Saves, validGame } from '../src/game/save.ts';
+import { Saves, validGame, MAX_BACKUP_BYTES } from '../src/game/save.ts';
 import { PARK } from '../src/game/layout.ts';
 import { Journey } from '../src/game/journey.ts';
 
@@ -107,9 +107,10 @@ export async function checkSaves() {
     k,
     Object.getOwnPropertyDescriptor(globalThis, k),
   ]);
-  let local = null,
-    remote,
-    quota = false,
+  const local = new Map(),
+    remote = new Map(),
+    key = 'portolume.firstStreets.v1';
+  let quota = false,
     disabled = false;
   function request(result) {
     const r = { result };
@@ -117,9 +118,9 @@ export async function checkSaves() {
     return r;
   }
   const store = {
-    get: () => request(remote),
-    put: (v) => {
-      remote = structuredClone(v);
+    get: (k) => request(structuredClone(remote.get(k))),
+    put: (v, k) => {
+      remote.set(k, structuredClone(v));
     },
   };
   const db = { transaction: () => ({ objectStore: () => store }) };
@@ -132,10 +133,10 @@ export async function checkSaves() {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: {
-        getItem: () => local,
-        setItem: (_, v) => {
+        getItem: (k) => local.get(k) ?? null,
+        setItem: (k, v) => {
           if (quota) throw Error('quota');
-          local = v;
+          local.set(k, v);
         },
       },
     });
@@ -154,18 +155,86 @@ export async function checkSaves() {
     assert(s.write(copy));
     copy.story.money = 0;
     assert.deepEqual(s.slot, game);
-    assert.deepEqual(remote, game);
-    assert.deepEqual(JSON.parse(local), game);
+    assert.deepEqual(remote.get('current'), game);
+    assert.deepEqual(JSON.parse(local.get(key)), game);
+    const json = s.backup(game);
+    assert.deepEqual(s.parseBackup(json), game);
+    assert.equal(s.backup(withStory({ money: -1 })), '');
+    for (const text of [
+      null,
+      '',
+      '{',
+      'null',
+      '[]',
+      json + json,
+      ' '.repeat(MAX_BACKUP_BYTES) + json,
+      json.replace('"version"', '"__proto__":{},"version"'),
+      JSON.stringify({ ...game, extra: 1 }),
+      JSON.stringify({ ...game, version: 2 }),
+      JSON.stringify({ ...game, daily: null }),
+      JSON.stringify({ ...game, daily: { shift: null, script: '<script>' } }),
+      JSON.stringify(withStory({ money: '100' })),
+      JSON.stringify({ ...game, hero: { ...game.hero, html: '<img>' } }),
+      JSON.stringify({ ...game, cars: cars.map((c) => ({ ...c, constructor: 0 })) }),
+    ])
+      assert.equal(s.parseBackup(text), undefined);
+    assert(!validGame({ ...game, daily: undefined }));
+    assert(!validGame({ ...game, cars: Object.assign([...cars], { extra: true }) }));
+    assert.deepEqual(s.manual, [undefined, undefined, undefined]);
+    const slots = [110, 120, 130].map((saved) => ({ ...game, saved }));
+    for (const [i, g] of slots.entries()) {
+      const input = structuredClone(g);
+      assert(s.writeManual(i, input));
+      input.story.money++;
+    }
+    for (const i of [-1, 3, 1.5, '0', NaN]) assert(!s.writeManual(i, game));
+    assert(!s.writeManual(0, withStory({ health: 0 })));
+    assert.deepEqual(s.manual, slots);
+    assert.deepEqual(s.slot, game);
+    assert.deepEqual((await open()).manual, slots);
+    assert.equal(local.size, 4);
+    assert.equal(remote.size, 4);
+    const newer = { ...game, saved: 140 };
+    quota = true;
+    assert(s.writeManual(0, newer));
+    quota = false;
+    disabled = true;
+    const offline = await open();
+    assert.deepEqual(offline.manual, slots);
+    assert(offline.writeManual(1, newer));
+    disabled = false;
+    local.set(key + '.manual2', '{');
+    remote.set('manual1', { ...game, saved: 200, unexpected: true });
+    const mixed = await open();
+    assert.deepEqual(mixed.manual, [newer, newer, slots[2]]);
+    local.set(key + '.manual1', JSON.stringify({ ...game, saved: 150 }));
+    remote.set('manual2', { ...game, saved: 160 });
+    await mixed.open();
+    assert.deepEqual(
+      mixed.manual.map((v) => v.saved),
+      [140, 150, 160],
+    );
+    quota = true;
+    assert(!offline.writeManual(0, newer));
+    assert.deepEqual(offline.manual[0], slots[0]);
+    const transaction = db.transaction;
+    const aborted = { objectStore: () => ({ put() {} }) };
+    db.transaction = () => aborted;
+    assert(mixed.writeManual(2, { ...game, saved: 170 }));
+    aborted.onabort();
+    assert.equal(mixed.manual[2].saved, 160);
+    db.transaction = transaction;
+    quota = false;
     assert(!s.write(withStory({ save: 0 })));
     assert.deepEqual(s.slot, game);
     quota = true;
     assert(s.write({ ...game, saved: 101 }));
     assert.equal((await open()).slot.saved, 101);
-    local = '{';
+    local.set(key, '{');
     assert.equal((await open()).slot.saved, 101);
-    local = JSON.stringify({ ...game, saved: 102 });
+    local.set(key, JSON.stringify({ ...game, saved: 102 }));
     assert.equal((await open()).slot.saved, 102);
-    remote = { ...game, saved: 103, story: { ...story, cars: [] } };
+    remote.set('current', { ...game, saved: 103, story: { ...story, cars: [] } });
     assert.equal((await open()).slot.saved, 102);
     disabled = true;
     quota = false;

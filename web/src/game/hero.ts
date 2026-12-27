@@ -1,3 +1,4 @@
+import { coats } from './daily';
 import * as T from 'three';
 import type { HeroPose, World } from './layout';
 
@@ -229,6 +230,37 @@ export function createHero(w: World) {
   pack.tri(deep, [0.021, 0.035, 0.182], [0.062, 0.035, 0.182], [0.021, 0.092, 0.182]);
   pack.box(deep, 0.007, 0.023, 0.181, 0.128, 0.01, 0.004);
   const bag = pack.finish();
+  // Strapped to the existing satchel so a handoff changes the silhouette.
+  function parcel(press: boolean) {
+    const goods = part(bag, mat, press ? 'Morning edition' : 'Luna breakfast box', 0, -0.024, 0.251);
+    if (press) {
+      for (let k = 0; k < 4; k++)
+        goods.box(k % 2 ? 0xe4d7bc : cream, 0, 0, k * 0.034 - 0.052, 0.302, 0.216, 0.033);
+      goods.box(ink, 0, 0.068, 0.069, 0.265, 0.036, 0.005);
+      goods.box(0x547096, -0.046, -0.01, 0.069, 0.093, 0.07, 0.005);
+      for (let n = 0; n < 6; n++) goods.box(0x615757, 0.052, 0.02 - n * 0.014, 0.069, 0.059, 0.006, 0.005);
+    } else {
+      goods.box(0xe89946, 0, 0, 0, 0.336, 0.217, 0.138);
+      goods.box(cream, 0, 0.085, 0, 0.343, 0.045, 0.144);
+      goods.box(rust, 0, -0.012, 0.071, 0.308, 0.116, 0.008);
+      goods.oval(sun, 0, -0.012, 0.08, 0.055, 0.046, 0.008, 10);
+      for (const d of [-1, 0, 1]) goods.box(cream, d * 0.022, -0.008, 0.088, 0.007, 0.034, 0.003);
+    }
+    for (const s of [-1, 1]) {
+      goods.box(hide, s * 0.107, 0, 0.077, 0.022, 0.242, 0.013);
+      for (const edge of [-1, 1]) goods.box(hide, s * 0.107, edge * 0.114, -0.034, 0.022, 0.014, 0.229);
+      goods.box(sun, s * 0.107, -0.055, 0.088, 0.031, 0.031, 0.013);
+    }
+    const mesh = goods.finish();
+    mesh.visible = false;
+    return mesh;
+  }
+  const rolls = parcel(false),
+    papers = parcel(true);
+  function carry(goods?: 'breakfast' | 'papers') {
+    rolls.visible = goods === 'breakfast';
+    papers.visible = goods === 'papers';
+  }
   const collar = part(body, mat, 'Knotted neckerchief');
   collar.loft(skin, [
     [0.457, 0.067, 0.068],
@@ -630,5 +662,38 @@ export function createHero(w: World) {
         0.23 + 0.04 * breath + step * (0.18 + 0.91 * run) + 0.12 * pump + 0.62 * air + 0.45 * seat;
     }
   }
-  return { draw };
+  // Cache each dyed vertex once. A wardrobe change only updates those
+  // attributes; no new meshes, materials or geometry are needed.
+  const palette = coats.map((coat) => coat.dyes.map((hex) => new T.Color(hex)));
+  const dyes: { attr: T.BufferAttribute; indices: number[]; tones: number[] }[] = [];
+  root.traverse((obj) => {
+    if (!(obj instanceof T.Mesh)) return;
+    const attr = obj.geometry.getAttribute('color') as T.BufferAttribute;
+    const indices: number[] = [],
+      tones: number[] = [];
+    for (let i = 0; i < attr.count; i++) {
+      const tone = palette[0].findIndex(
+        (c) =>
+          Math.abs(c.r - attr.getX(i)) + Math.abs(c.g - attr.getY(i)) + Math.abs(c.b - attr.getZ(i)) < 1e-6,
+      );
+      if (tone >= 0) {
+        indices.push(i);
+        tones.push(tone);
+      }
+    }
+    if (indices.length) dyes.push({ attr, indices, tones });
+  });
+  let worn = 0;
+  function wear(jacket: number) {
+    if (jacket === worn) return;
+    worn = jacket;
+    for (const { attr, indices, tones } of dyes) {
+      indices.forEach((n, i) => {
+        const c = palette[jacket][tones[i]];
+        attr.setXYZ(n, c.r, c.g, c.b);
+      });
+      attr.needsUpdate = true;
+    }
+  }
+  return { draw, wear, carry };
 }

@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · City Expansion</title>
+    <title>Under the Sun • Porto Lume · Life in Porto Lume</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 03 &nbsp; / &nbsp; CITY EXPANSION</div>
+        <div class="kicker"><b></b> 04 &nbsp; / &nbsp; LIFE IN PORTO LUME</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>From the old town to Torre Aurora.<br />Take the A1 home through San Marco.</p>
+        <p>Pick up a shift. Find your favourite shop.<br />Make a home in San Marco.</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -41,6 +41,12 @@
         <div class="glass" id="wallet">
           <b id="money"></b><span id="stars"></span><i><em id="hp"></em></i>
         </div>
+        <button id="phoneBtn" data-key="KeyP" class="glass icon" aria-label="Open phone" title="Phone (P)">
+          <svg viewBox="0 0 24 24">
+            <rect x="5.5" y="2" width="13" height="20" rx="3.5" />
+            <path d="M10 5h4M11 18.6h2" />
+          </svg>
+        </button>
         <button id="view" data-key="KeyV" class="glass icon" aria-label="Switch view" title="View (V)">
           <svg viewBox="0 0 24 24">
             <path d="M3 7h4l2-3h6l2 3h4v12H3z" />
@@ -70,9 +76,27 @@
         <button id="beep" class="glass" data-key="KeyH">Horn</button>
       </div>
     </div>
+    <div id="handset" hidden>
+      <section id="device" role="dialog" aria-modal="true" aria-labelledby="appName">
+        <header>
+          <button id="pBack" aria-label="Back to apps">
+            <svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" /></svg>
+          </button>
+          <b id="appName"></b>
+          <button id="pClose" aria-label="Close phone">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+        <div id="pAlert" role="status"></div>
+        <div id="apps" tabindex="-1"></div>
+        <footer>
+          <button id="pHome" aria-label="All apps"><i></i></button>
+        </footer>
+      </section>
+    </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 03</div>
+        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 04</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div id="list">
@@ -86,11 +110,12 @@
           <span><b>WASD</b> Move or drive</span><span><b>Shift</b> Sprint · <b>B</b> Walk</span
           ><span><b>Space</b> Jump / handbrake</span><span><b>V</b> View</span
           ><span><b>F</b> Enter / exit / ride</span><span><b>M</b> Map</span><span><b>L</b> Lights</span
-          ><span><b>H</b> Horn</span><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span>
+          ><span><b>H</b> Horn</span><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span
+          ><span><b>P</b> Phone &amp; saves</span>
         </div>
         <div id="touchGuide">
-          Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for streets or
-          transit.
+          Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for routes or the
+          phone for work, shops and saves.
         </div>
       </section>
       <section id="atlas" class="sheet" hidden>

@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified locally on `game/city-expansion`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified locally on `game/life-in-porto-lume`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | Phase 4: Life in Porto Lume · interiors, shops, money, employment, phone and saving. |
+| Next milestone | Phase 5: Law and Disorder · police, wanted levels, combat, damage and emergency services. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 3 acceptance criteria](#phase-3-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 4 acceptance criteria](#phase-4-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -63,7 +63,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [24. Phase 1: The First Streets](#24-phase-1-the-first-streets)
 - [25. Phase 2: Living Waterfront](#25-phase-2-living-waterfront)
 - [26. Phase 3: City Expansion](#26-phase-3-city-expansion)
-- [27. Preserving our current work](#27-preserving-our-current-work)
+- [27. Phase 4: Life in Porto Lume](#27-phase-4-life-in-porto-lume)
+- [28. Preserving our current work](#28-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1414,7 +1415,46 @@ Strict TypeScript, Vite, original 48 s loop, archive integrity and both extracte
 
 ---
 
-## 27. Preserving our current work
+## 27. Phase 4: Life in Porto Lume
+
+**Local release · 27 December 2026 · `game/life-in-porto-lume`**
+
+[Technical brief](PHASE_4_BUILD_PROMPT.md) · [How to play](README.md#your-first-shift) · [Game](http://127.0.0.1:5208/game/) · [Combined offline ZIP](http://127.0.0.1:5208/Porto-Lume-ThreeJS.zip)
+
+### Phase 4 acceptance criteria
+
+- [x] Walk into six furnished spaces in the existing city. Keep both camera modes, moving entrance doors, solid furnishings, staff and access to the flat over the bakery.
+- [x] Accept, cancel, resume and finish paid work on foot, in the R:TN, on the Riva and in the Relay. Require a handoff at every stop, protect the current story and pay once on completion.
+- [x] Use cash, a bank balance, transaction history, takeaway food, jackets, a lifetime transit pass and a purchasable second safehouse. Prevent overdrafts and duplicate unlocks.
+- [x] Open the phone by keyboard or touch. Use Jobs, Places, Maps, Wallet, Bank, Bag, Messages, Wardrobe, Homes, Camera, Photos and Saves. Keep the phone responsive and the simulation paused behind it.
+- [x] Keep previous saves readable. Resume inside an interior with a shift underway, restore owned items and balances, keep three manual slots, export and import a JSON backup and reject bad data without replacing the game.
+- [x] Retain all earlier job, driving, transit and showcase checks. Verify the local launcher, LAN preview, both entries, archive and unchanged original assets.
+
+### Phase 4 verification
+
+[Full simulation](web/test-game.mjs) · [Shop geometry](web/scripts/interior-check.mjs) · [Work](web/scripts/work-check.mjs) · [Finances](web/scripts/daily-check.mjs) · [Save slots](web/scripts/save-check.mjs)
+
+Each new shift test starts independently with €120. The same 60 Hz simulation runs throughout each journey, with the original fleet, moving tram and all civilian drivers. The walking runs visit both counters. Each driving run enters the correct vehicle from the street, comes to rest at every required loading point and uses the real handoff condition. The simulations finish with 100 health. A separate accounting test completes all five in succession for €975 gross pay.
+
+| Shift | Distance | Time | Final cash |
+| --- | ---: | ---: | ---: |
+| Workshop breakfast | 314.1 m | 50.4 s | €230 |
+| First edition | 169.2 m | 27.8 s | €185 |
+| The fitting | 936.8 m | 106.8 s | €365 |
+| Lunch express | 842.2 m | 102.8 s | €275 |
+| The packing round | 1,625.4 m | 203.4 s | €520 |
+
+**Placement.** Six openings 1.72 m wide, paired door leaves in 546 poses, 4 mm minimum travel clearance and 1.866 m clear between retracted leaves. 72 sprint traversals at three lateral offsets and 14,544 first- and third-person camera samples. The 656 ray checks from furnishing and staff bases to the rendered tiles measured a maximum support gap of 1 mm at the joints. The largest furnishing mesh used 33,340 vertices. Room 12 retained all 20 steps, 2.04 m stair headroom and 55 support checks.
+
+**Browser.** In Chromium 147 on the GTX 1650 at 840 × 546, High, the short station sample measured 58.16 FPS, 132 draw calls and 403,947 submitted triangles. Third-person samples at the six interiors measured 58.66–58.80 FPS and 80–172 draw calls. Checked the phone and menus, all three map views, touch inputs, automatic doors, keyboard and touch prompts, service counters, the parcel on the courier’s bag and kerbside pickups. Verified all three manual slots, a reload mid-delivery at Panificio Luna, a second reload with purchased items and a villa, a legacy save, a real JSON download and restore, rejection of malformed data, and a persistent photo with JPEG download and confirmed deletion. Tested the three portrait sizes 360 × 640, 390 × 844 and 412 × 915 and their landscape rotations, plus 840 × 546 and 1366 × 768. Mobile testing used Chromium emulation. Physical phone performance remains unmeasured.
+
+**Regression and delivery.** All five story jobs reached €1,735, the original city tour finished at 100 health, both transit lines passed the passenger checks and the original showcase passed its 48-second loop and camera tests. Strict TypeScript, Prettier, Vite, `git diff --check`, archive integrity and the extracted launcher on port 5210 passed. Checked the preview and ZIP over loopback and LAN. `dist/releases/Porto-Lume-Life-in-Porto-Lume.zip` · 20,356,063 bytes · SHA-256 `f25bcee18e68e767371dff3b45f7fbc73a6bf7c9e09036d9f31fb4d407fd7468`. The three earlier ZIPs, GLB, Blender source and public site remain unchanged.
+
+**Scope.** These six venues and five contracts start the city's employment and property systems. Other storefronts remain exterior scenery. There is one additional purchasable house. The gallery stays in this browser; save files carry game progress separately. The next milestone is **Phase 5: Law and Disorder**.
+
+---
+
+## 28. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1422,7 +1462,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/city-expansion` · previous versions on `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/life-in-porto-lume` · previous versions on `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1439,4 +1479,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. The first three local releases connect the waterfront to three inland neighbourhoods.
+The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods and bring work, shopping and home ownership to those streets.

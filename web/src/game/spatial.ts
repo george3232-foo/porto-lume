@@ -1,6 +1,17 @@
 import * as T from 'three';
 import { deckY, onAvenue } from './region';
-import { HALF, X, Z, type Car, type Mover, type Move, type Spot, type Traffic, type World } from './layout';
+import {
+  HALF,
+  X,
+  Z,
+  type Car,
+  type Mover,
+  type Move,
+  type Spot,
+  type Traffic,
+  type Target,
+  type World,
+} from './layout';
 
 export const clamp = (n: number, l = 0, h = 1) => Math.min(h, Math.max(l, n));
 export const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -10,7 +21,7 @@ export const ease = (a: number, b: number, rate: number, dt: number) =>
 export const easeAngle = (a: number, b: number, rate: number, dt: number) =>
   a + turnBy(b - a) * (1 - Math.exp(-rate * dt));
 export type Bounds = { left: number; right: number; near: number; far: number };
-export type Barrier = Bounds & { lo: number; hi: number };
+export type Barrier = Bounds & { lo: number; hi: number; vehiclesOnly?: 1 };
 type Support = Bounds & { rise: number | ((x: number, z: number) => number) };
 const CELL = 6;
 const key = (i: number, j: number) => i * 1000 + j;
@@ -64,6 +75,23 @@ export class StreetsWorld implements World {
     police: false,
   };
   solids: Barrier[] = [];
+  approach?: (p: Target, dt: number) => void;
+  // Index each sliding door once by its whole travel. Only the occupied
+  // interval changes at 60 Hz, so a retracted leaf leaves no stale wall.
+  slider(x: number, z: number, width: number, travel: number) {
+    const b = { ...area(x + travel / 2, z, width + Math.abs(travel), 0.064), lo: 0.16, hi: 2.71 };
+    store(this.cells, b);
+    this.solids.push(b);
+    return (amount: number) => {
+      b.left = x + amount * travel - width / 2;
+      b.right = b.left + width;
+    };
+  }
+  vehicleStop(x: number, z: number, width: number) {
+    const b = { ...area(x, z, width, 0.12), lo: 0, hi: 2.74, vehiclesOnly: 1 as const };
+    store(this.cells, b);
+    this.solids.push(b);
+  }
   private cells = new Map<number, Barrier[]>();
   private planes = new Map<number, Support[]>();
   box(x: number, z: number, width: number, depth: number, lo = 0, hi = 4) {
@@ -120,6 +148,7 @@ export class StreetsWorld implements World {
         if (!objects) continue;
         for (const b of objects) {
           if (
+            (b.vehiclesOnly && actor !== 'vehicle' && actor !== 'traffic') ||
             y >= b.hi - 0.001 ||
             top <= b.lo ||
             x + r <= b.left ||

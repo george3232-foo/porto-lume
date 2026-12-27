@@ -31,6 +31,7 @@ export function stepCity(
   }
   const t = story.clock;
   synchronizeTram(w, tram, t);
+  w.approach?.(player.target, dt);
   const impact = player.step(dt, t),
     target = player.target;
   const encounter = life.step(dt, t, target, story.wanted);

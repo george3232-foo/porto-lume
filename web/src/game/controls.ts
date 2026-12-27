@@ -38,6 +38,14 @@ export class Input {
         ' ',
       );
     addEventListener('keydown', (e) => {
+      if (
+        !this.active &&
+        (e.code === 'Tab' ||
+          e.code.startsWith('Arrow') ||
+          e.code === 'Space' ||
+          (e.target instanceof HTMLInputElement && e.code !== 'Escape'))
+      )
+        return;
       if (e.ctrlKey || e.metaKey || e.altKey || !keys.includes(e.code)) return;
       if (e.code === 'Enter' && document.activeElement?.tagName === 'BUTTON' && !this.active) return;
       e.preventDefault();

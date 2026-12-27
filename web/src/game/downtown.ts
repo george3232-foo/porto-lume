@@ -1,3 +1,4 @@
+import { shell } from './shells';
 import type { World } from './layout';
 import type { Block } from './region';
 import type { Masonry } from './cityMesh';
@@ -139,8 +140,11 @@ export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
   function gallery(x: number, z: number, width: number, depth: number, style: number, seed: number) {
     frame();
     const plaster = [marble, 0xeab688, 0xf3d399, 0xf7ddba][style];
-    m.box(x, 0.12, z, width, 4.08, depth, ink);
-    solid(x, z, width + 0.15, depth + 0.15, 4.2);
+    if (aurora) shell(m, solid, x, z, width, depth, 4.2, ink);
+    else {
+      m.box(x, 0.12, z, width, 4.08, depth, ink);
+      solid(x, z, width + 0.15, depth + 0.15, 4.2);
+    }
     m.box(x, 4.2, z, width + 4.6, 0.32, depth + 4.6, plaster);
     m.box(x, 4.52, z, width + 4.66, 0.13, depth + 4.66, brass);
     m.box(x, 4.65, z, width + 3.8, 1.48, depth + 3.8, plaster);
@@ -162,7 +166,11 @@ export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
       for (let k = 0; k < count; k++) {
         const a = pitch * (k - (count - 1) / 2),
           entry = a === 0;
-        if (entry) {
+        if (entry && main) {
+          m.panel(0, 2.92, 0.035, 3.05, 0.77, brass);
+          fine.panel(0, 2.99, 0.068, 2.73, 0.63, 0xffcb72);
+          for (const s of [-1, 1]) m.panel(s * 1.45, 0.12, 0.035, 0.15, 2.8, brass);
+        } else if (entry) {
           m.panel(a, 0.12, 0.035, 3.05, 3.57, brass);
           m.panel(a, 0.12, 0.05, 2.92, 3.49, ink);
           for (const s of [-1, 1]) {
@@ -418,9 +426,15 @@ export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
   frame();
   const pavers = Math.round((b.w - 18.6) / 7),
     tile = (b.w - 18.6) / pavers;
-  for (let i = 0; i < pavers; i++)
-    for (let j = -3; j <= 3; j++)
-      m.deck((i + 0.5 - pavers / 2) * tile, 0.129, j * 7.2, tile, 7.2, 0xfbf2e3, stone);
+  for (let i = 0; i < pavers; i++) {
+    const x = (i + 0.5 - pavers / 2) * tile;
+    for (let j = -3; j <= 3; j++) {
+      // The middle paving courses end at the bank's south threshold.
+      if (aurora && Math.abs(x) < tile && j >= -2 && j <= 0) {
+        if (j === 0) m.deck(x, 0.129, 1.81, tile, 3.58, 0xfbf2e3, stone);
+      } else m.deck(x, 0.129, j * 7.2, tile, 7.2, 0xfbf2e3, stone);
+    }
+  }
   for (const s of [-1, 1]) {
     m.deck(s * (b.w / 2 - 10), 0.134, 0, 0.34, 50, green);
     m.deck(0, 0.135, s * 25, b.w - 19.66, 0.29, green);

@@ -3,6 +3,7 @@ import { platformPoint, platforms, platformIndex, routeName } from './services';
 import { $ } from './controls';
 import { clamp, dist, turnBy, StreetsWorld } from './spatial';
 import { blocks, highway } from './region';
+import { approaches, inside, locations, serviceAt } from './venues';
 import { destinations, placeName, roads, route, snap, stops } from './navigation';
 import { cash, Journey, type Card, type Goal } from './journey';
 import { type Spot, type Target } from './layout';
@@ -91,6 +92,16 @@ function baseMap(w: StreetsWorld) {
   return b;
 }
 function itinerary(p: Spot, q: Spot) {
+  const from = 'y' in p && typeof p.y === 'number' && p.y > 2 ? undefined : inside(p),
+    to = serviceAt(q);
+  if (from && from === to) return [p, q];
+  if (from || to) {
+    const a = from ? { x: locations[from].x, z: approaches[from] } : p;
+    const b = to ? { x: locations[to].x, z: approaches[to] } : q;
+    if (to && Math.abs(p.x - b.x) < 3 && p.z <= b.z + 4 && p.z >= locations[to].z) return [p, q];
+    const roadPath = route(a, b);
+    return [...(from ? [p, locations[from]] : []), ...roadPath, ...(to ? [locations[to], q] : [])];
+  }
   return q.x === 52 && q.z === -25.05 && p.z > -36 && Math.abs(p.x - 52) < 6 ? [p, q] : route(p, q);
 }
 // Ignore the short lateral approach to the centreline and the small
@@ -180,7 +191,12 @@ export class HUD {
     };
     this.chart.addEventListener('pointerdown', (e) => {
       if (!story.allowToggle) {
-        label($('maptip'), 'Complete the current run before changing routes.');
+        label(
+          $('maptip'),
+          story.daily.shift
+            ? 'Finish or cancel your shift in Jobs.'
+            : 'Complete the current run before changing routes.',
+        );
         return;
       }
       const b = this.chart.getBoundingClientRect(),
@@ -227,7 +243,12 @@ export class HUD {
   }
   private select(p: Spot) {
     if (!this.story.allowToggle) {
-      label($('maptip'), 'Complete the current run before changing routes.');
+      label(
+        $('maptip'),
+        this.story.daily.shift
+          ? 'Finish or cancel your shift in Jobs.'
+          : 'Complete the current run before changing routes.',
+      );
       return;
     }
     this.story.manual = { ...p };
@@ -236,8 +257,8 @@ export class HUD {
   onChange = () => {};
   hints(car: boolean) {
     const controls = car
-      ? ['WASD|Drive', 'Space|Brake', 'L|Lights', 'M|Map']
-      : ['WASD|Move', 'Shift|Run', 'Space|Jump', 'M|Map'];
+      ? ['WASD|Drive', 'Space|Brake', 'L|Lights', 'M|Map', 'P|Phone']
+      : ['WASD|Move', 'Shift|Run', 'Space|Jump', 'M|Map', 'P|Phone'];
     $('hints').innerHTML = controls
       .map((s) => {
         const [k, v] = s.split('|');
@@ -448,6 +469,7 @@ export class HUD {
   }
   chartDraw(p: Target) {
     this.chartWidth = this.city ? 780 : 320;
+    $('linekey').querySelector('strong')!.textContent = this.story.daily.pass ? 'Porto Pass' : '€2 per ride';
     this.chartZ = this.city ? -340 : this.transit ? -48 : -87;
     $('atlas').classList.toggle('coast', this.transit);
     $('atlas').classList.toggle('city', this.city);
@@ -482,9 +504,10 @@ export class HUD {
     this.gate.visible = show && this.story.sprint;
     this.ring.visible = show && !this.story.sprint;
     if (q && show) {
-      const y = this.w.height(q.x, q.z, 5) + 0.048;
+      const y = this.w.height(q.x, q.z, serviceAt(q) ? 0 : 5) + 0.048;
       this.ring.position.set(q.x, y, q.z);
-      this.ring.scale.setScalar(clamp(goal.radius * 0.52, 0.85, 3.3));
+      if (goal.kerbDepth) this.ring.scale.set(goal.radius, goal.kerbDepth, 1);
+      else this.ring.scale.setScalar(clamp(goal.radius * 0.52, 0.85, 3.3));
       this.gate.position.set(q.x, y, q.z);
       const prev =
         this.path
@@ -522,7 +545,8 @@ export class HUD {
     label($('money'), cash(s.money));
     label($('stars'), '★'.repeat(s.wanted));
     $('hp').style.width = s.health + '%';
-    label($('area'), placeName(p.x, p.z));
+    const venue = p.y < 2 && inside(p);
+    label($('area'), venue ? locations[venue].name : placeName(p.x, p.z));
     $('tach').hidden = !car;
     if (car) {
       label($('carname'), car.name + (car.lights ? ' · ☼' : ''));
@@ -534,7 +558,7 @@ export class HUD {
     const marker = $('pin');
     marker.hidden = !q;
     if (q) {
-      this.pin.set(q.x, this.w.height(q.x, q.z, 5) + 2.38, q.z).project(cam);
+      this.pin.set(q.x, this.w.height(q.x, q.z, serviceAt(q) ? 0 : 5) + 2.38, q.z).project(cam);
       const behind = this.pin.z > 1 || this.pin.z < -1,
         delta = turnBy(Math.atan2(q.x - p.x, p.z - q.z) - angle);
       const onSide = behind || Math.abs(this.pin.x) > 0.92;

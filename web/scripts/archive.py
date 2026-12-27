@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  City Expansion
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Life in Porto Lume
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,7 +27,26 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
-Save data is stored per browser and origin. The launcher prefers the same port for repeat visits.
+
+Life in Porto Lume  /  Phase 04
+Open the phone with P or the phone icon. Choose Jobs > Workshop breakfast in
+Free roam. Follow the route to the downstairs counter at Panificio Luna. Take
+the rolls to the tailor across town. Stand near a counter and press F/E or
+the gold action button to collect, deliver or shop. For vehicle jobs, stop
+inside the gold kerb marker in the assigned vehicle before using the action.
+Open Jobs to cancel your shift. Finish it to collect the full payment.
+
+Places gives directions to all six interiors. Buy food to use from your bag,
+choose a jacket at Sartoria, find a lifetime Porto Pass at the bookshop or
+buy Villa Ginestra in San Marco for EUR 1,500. Bank transfers and Wallet are
+on the phone. Camera takes an in-game picture; Photos holds up to 24 shots.
+
+Phone > Saves gives you three manual slots and JSON export/import in addition
+to the usual automatic progress and pause-menu save. Save data belongs to
+this browser at this address. Export a file before changing devices, browser,
+host or port. Download photos separately as JPEGs. The launcher uses port
+5210 when available. Older saves load with an empty bag and the original coat.
+
 Alternatively host this folder on any ordinary static web server.
 All models, painted textures, lettering and fonts are included. No external services are required.
 
