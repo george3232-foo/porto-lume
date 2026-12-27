@@ -268,6 +268,9 @@ export class Law {
       ? 'Ambulance sent. Stay near the pickup.'
       : 'Recovery requested. Leave the vehicle for delivery to Garage Vela.';
   }
+  caseAlarm(level: number, p: Target) {
+    this.alert(level, p, 'The deed case was reported missing. Break sight before the next handoff.');
+  }
   private alert(level: number, p: Target, reason: string) {
     const s = this.s,
       r = this.r;
@@ -316,6 +319,7 @@ export class Law {
     const at = arrest ? desk : clinic;
     if (this.player.car) this.player.car.speed = 0;
     this.player.reset({ ...at, y: this.w.height(at.x, at.z), yaw: arrest ? 0 : Math.PI });
+    s.campaign?.recover();
     if (s.active) s.retry('Try again');
     const wasWanted = s.wanted > 0;
     this.end();

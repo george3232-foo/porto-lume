@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Land, Sea and Air
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Harbour Campaign
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,6 +27,13 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
+
+Under the Sun  /  Phase 09
+Choose Free roam > Phone > Story (Z), or finish the five opening jobs.
+Start the case at Panificio Luna. Follow the gold route and use F/E at a stop.
+Play eight chapters. Choose your contacts, rebuild the two documents in time
+order and lose the search before delivery. Check Story for trust and rewards.
+Suspend there to do other work. Replay keeps endings and the rest of the save.
 
 Land, Sea and Air  /  Phase 08
 Choose Free roam. Press I or open Phone > Fleet. Select a vehicle, set GPS,

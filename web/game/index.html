@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · Phase 08 · Land, Sea and Air</title>
+    <title>Under the Sun • Porto Lume · Phase 09 · The Harbour Campaign</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 08 &nbsp; / &nbsp; LAND, SEA AND AIR</div>
+        <div class="kicker"><b></b> 09 &nbsp; / &nbsp; HARBOUR CAMPAIGN</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>Pilot the Waypost or captain the Mira.<br />Free roam · Phone &gt; Fleet</p>
+        <p>Who owns the waterfront?<br />Free roam · Phone &gt; Story</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -142,6 +142,13 @@
             <svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" /></svg>
           </button>
           <b id="appName"></b>
+          <nav id="quickApps" aria-label="Porto Lume">
+            <button id="pStory">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 15h20m-16 4h12M5 15a7 7 0 0 1 14 0M12 2v3M4 5l2 2m12 0 2-2" /></svg
+              >Story
+            </button>
+          </nav>
           <button id="pClose" aria-label="Close phone">
             <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -155,7 +162,7 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PHASE 08 &nbsp; / &nbsp; LAND, SEA AND AIR</div>
+        <div class="kicker">PHASE 09 &nbsp; / &nbsp; HARBOUR CAMPAIGN</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div class="outingHint" id="fleetHint">Phone &gt; Fleet · I for vehicle duties</div>

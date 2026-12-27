@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · Land, Sea and Air
+## Under the Sun · The harbour campaign
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 8 brief](PHASE_8_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 9 brief](PHASE_9_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -27,6 +27,16 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | N / T / Y | After Dark / next station / radio off |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### Under the Sun · the harbour campaign
+
+Choose **Free roam → Phone → Story**, or press **Z**. You can also finish the five opening jobs first. Starting the case pauses any untimed opening job. Finish live shifts, passenger rides, police searches and vehicle duties before starting. Your first stop is **Sofia’s counter inside Panificio Luna**. The bakery entrance faces south. The case starts downstairs.
+
+- Follow the gold route. Walk to a contact or stop a road vehicle in the marked ring and press **F/E** or tap the gold button. Open Story any time to see your current lead, fee, decisions and faction trust. Use **Suspend campaign** to do other work. Opening the phone pauses the clock.
+- **The Night Circuit:** stop at the start, then drive five gates in 90 seconds. Abandoning the race resets its timer and gates. Loading a checkpoint restores the time you had left.
+- **Trouble at the Docks** and **The Big Score:** put the stamps in chronological order, then lose the search. Detention during the escape returns the operation to its pickup. Meet your contacts and take the deed through the two escape gates in a vehicle.
+- **The City Divided:** each crew requires three trust points. The slip and witness decisions determine who shows up. Your crew changes the staging location, getaway, police response and final offer. You can always take the independent route.
+- Completing all eight chapters pays **€3,430**, before expenses or fines. Delivering the signed deed unlocks one of four endings and an extra **€50** on a particular recurring shift. Replaying the campaign keeps previous endings and cash. A new signed deed replaces the current bonus. **New story** resets the whole game instead.
 
 ### Land, Sea and Air · vehicle duties
 
@@ -143,6 +153,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
+[Under the Sun checks](OPEN_WORLD_PLAN.md#phase-9-verification) cover all four crews and outcomes, 210 save round trips, the continuous Costa drive, 31 browser exercises and offline startup. Local archive: `dist/releases/Porto-Lume-Under-the-Sun.zip` (20,522,608 bytes, SHA-256 `80ee9f64f51499be97889f19f4a112fdace3822904b7b8db18acf87e45e38105`).
+
 [Land, Sea and Air checks](OPEN_WORLD_PLAN.md#phase-8-verification) cover all six duties on a continuous trip, 29 Chromium exercises and 30 stereo audio scenarios. The independent archive is `dist/releases/Porto-Lume-Land-Sea-and-Air.zip` (20,513,841 bytes, SHA-256 `b8c03313d821040b87574e187f680cc0c732eb78bfad9eed9fe56094de6e1438`).
 
 [Beyond the City checks](OPEN_WORLD_PLAN.md#phase-7-verification) include a continuous **4.52 km drive** in the red R:TN, 151 m on foot, all four stamps and the walk through the terminal. All 23 production browser exercises and 17 offline audio scenarios passed. At 840 × 546 on High, short GTX 1650 samples at all four stops ran at **60 FPS**. The busiest of these four sampled views was the cooperative at 117 calls and 348,435 submitted triangles. Wider views looking back into the city cost more. Touch checks used Chromium emulation; performance on a physical phone remains unmeasured. The local release is `dist/releases/Porto-Lume-Beyond-the-City.zip` (20,478,124 bytes).
@@ -176,7 +188,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For Land, Sea and Air, run these commands in the local `game/land-sea-and-air` checkout. The public `main` branch contains the showcase.
+For the harbour campaign, run these commands in the local `game/under-the-sun` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -197,7 +209,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 8 checklist](OPEN_WORLD_PLAN.md#phase-8-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 9 checklist](OPEN_WORLD_PLAN.md#phase-9-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

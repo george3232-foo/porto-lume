@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified at `9d46e85` on `game/beyond-the-city`. [Phase 8](#31-phase-8-land-sea-and-air) was verified on `game/land-sea-and-air`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified at `9d46e85` on `game/beyond-the-city`. [Phase 8](#31-phase-8-land-sea-and-air) was verified at `170b583` on `game/land-sea-and-air`. [Phase 9](#32-phase-9-under-the-sun) was verified on `game/under-the-sun`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | **Phase 9: Under the Sun** · story campaign, factions, heists, progression and multiple endings. Start a new local branch from the verified Phase 8 release. |
+| Next milestone | **Phase 10: Complete Edition** · optimization, controller support, mobile refinement, achievements and additional activities. Start from the verified Phase 9 release. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 8 acceptance criteria](#phase-8-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 9 acceptance criteria](#phase-9-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -68,7 +68,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [29. Phase 6: After Dark](#29-phase-6-after-dark)
 - [30. Phase 7: Beyond the City](#30-phase-7-beyond-the-city)
 - [31. Phase 8: Land, Sea and Air](#31-phase-8-land-sea-and-air)
-- [32. Preserving our current work](#32-preserving-our-current-work)
+- [32. Phase 9: Under the Sun](#32-phase-9-under-the-sun)
+- [33. Preserving our current work](#33-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1611,7 +1612,40 @@ These were short desktop runs. Touch testing used Chromium emulation; mobile per
 
 ---
 
-## 32. Preserving our current work
+## 32. Phase 9: Under the Sun
+
+[Technical brief](PHASE_9_BUILD_PROMPT.md) · [Playable guide](README.md#under-the-sun--the-harbour-campaign) · `game/under-the-sun` from `170b583`.
+
+### Phase 9 acceptance criteria
+
+- [x] Preserve the opening jobs and enable all eight chapters from a new or returning Free roam save.
+- [x] Connect the forged manifest to the physical bakery, pier, Vela and Levante, run a timed night circuit and use the real city search system for two staged heists.
+- [x] Track seven faction standings. Offer relationships, preparation, alternate getaway gates, a final vote and four reachable endings. Award one fee per chapter and keep the ending’s contract bonus during replay.
+- [x] Provide keyboard and touch interactions, routing, a suspendable phone casebook, retries, save migration and portable checkpoints. Exclude simultaneous jobs and reject unreachable choices.
+- [x] Test the playable branches, original game, showcase and offline build. Verify the eight previous releases and preserve the source art.
+
+### Phase 9 verification
+
+The new arc runs alongside the opening five jobs. At the bakery, Sofia hands over a suspicious manifest. Alba, Teo, Nina, Elena, Chiara, Ivo, Leone, Serra and Rico trace the paper trail. Trust is derived from choices in order. It cannot be edited separately in a save. The two deciding contacts each give one group the three points needed for a seat at Rico’s table. Costa, Valle and Aurora also gain or lose standing. There are four crews, with distinct preparation sites and one to three stars of police response.
+
+| Ending | Final handoff | Continuing benefit |
+| --- | --- | --- |
+| A working waterfront | Valle Cooperative | The packing round +€50 |
+| Keys to the marina | Banca Aurora | The fitting +€50 |
+| The night harbour | Sartoria | Lunch express +€50 |
+| The public record | Commissariato | First edition +€50 |
+
+The integrated fixture checked 97 encounter locations, 28 gate passes, eight escapes, four crews and endings, a surrender, activity locks, wallet limits, cancellation, malformed decisions and 210 portable save round trips. Each full playthrough added €3,430 before expenses. The police outcome paid €115 on the next First edition shift. The timed Costa test drove the red R:TN continuously through all five gates for 344.9 m in 39.1 seconds and finished at 100 health. Branch tests placed the player at each encounter. The campaign is not a single recorded drive across all four branches.
+
+Chromium played the union route with selected staging locations, checkpoints, two puzzles, escapes, an ending and replay. The wallet went from €120 to €3,550. Eight viewport sizes covered opening, contact, suspension and resumption, including a live rotation. The named contacts use the casebook, existing shop staff, carried papers, Alba’s pier appearance and the in-world gold route. The story changes job payments and the epilogue; it does not replace district geometry.
+
+The 29 earlier Chromium exercises and two campaign exercises passed. The seven fixed rendering poses for the next comparison are in `dist/qa/under-the-sun/poses.json` with PNG captures. The full simulation, 30 audio checks, strict type check, production build, formatting and whitespace checks passed. Physical mobile performance is unmeasured and Vite warns about the game and port chunks. The extracted launcher served both pages in Chromium with no outside resource requests. The LAN and loopback downloads matched the build. All nine ZIPs pass integrity checks, including the original GLB hash. The editable Blender file is unchanged.
+
+**Package:** `dist/releases/Porto-Lume-Under-the-Sun.zip` · 20,522,608 bytes · SHA-256 `80ee9f64f51499be97889f19f4a112fdace3822904b7b8db18acf87e45e38105`. Evidence: `dist/qa/under-the-sun/`.
+
+---
+
+## 33. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1619,7 +1653,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/land-sea-and-air` · previous versions on `game/beyond-the-city`, `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/under-the-sun` · previous versions on `game/land-sea-and-air`, `game/beyond-the-city`, `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.

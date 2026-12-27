@@ -1,0 +1,197 @@
+#device.home #appName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#quickApps {
+  display: none;
+}
+#device.home #quickApps {
+  grid-area: 1/2;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+#device #quickApps button {
+  width: auto;
+  min-height: 36px;
+  height: auto;
+  border-radius: 13px;
+  padding: 4px 15px;
+  background: #ffca6b;
+  color: #182f3e;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#quickApps svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.casePoster {
+  border-radius: 17px;
+  overflow: hidden;
+  background: #0b293b;
+  box-shadow: 0 4px 10px #0002;
+}
+.casePoster svg {
+  display: block;
+  width: 100%;
+  height: clamp(66px, 12dvh, 115px);
+}
+.casePoster > div {
+  margin: -6px 0 0;
+  padding: 0 16px 15px;
+  position: relative;
+  background: #0b293b;
+}
+.casePoster h2 {
+  margin: 4px 0 12px;
+  font-size: clamp(21px, 4dvh, 28px);
+  letter-spacing: -0.032em;
+  line-height: 1.04;
+  color: #fff2d7;
+}
+.casePoster small,
+.caseSheet small,
+.caseList small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: #ffca6b;
+}
+.chapterTrack {
+  display: flex;
+  gap: 4px;
+}
+.chapterTrack i {
+  flex: 1;
+  border-radius: 3px;
+  height: 4px;
+  background: #325061;
+}
+.chapterTrack .read {
+  background: #74e2ca;
+}
+.chapterTrack .next {
+  background: #ffca6b;
+}
+.caseSheet,
+.proof,
+.caseList {
+  border-radius: 16px;
+  padding: 15px 16px;
+  display: grid;
+  gap: 6px;
+  line-height: 1.32;
+  background: #0b293b;
+}
+.caseSheet {
+  color: #132f40;
+  background: #fff1d2;
+  box-shadow: inset 0 -4px #edcc97;
+}
+.caseSheet b {
+  font-size: 18px;
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+}
+.caseSheet p {
+  font-size: 15px;
+  margin: 1px 0;
+}
+.caseSheet small {
+  color: #91402c;
+  letter-spacing: 0.07em;
+}
+.caseSheet strong {
+  color: #0d605e;
+  font-size: 13px;
+}
+#apps .caseChoice {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  justify-items: start;
+  background: #185653;
+  border: 1px solid #6edac0;
+  border-radius: 14px;
+  color: #fff4d9;
+}
+#apps .caseChoice span {
+  font-size: 13px;
+  color: #b1f4e4;
+}
+#apps .caseChoice:disabled {
+  opacity: 0.68;
+  background: #213a4e;
+  border-color: #537182;
+}
+#apps .caseQuiet {
+  color: #a8dcd8;
+  background: transparent;
+  font-size: 14px;
+}
+.caseList > div {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  font-size: 14px;
+  border-top: 1px solid #ffffff1c;
+  padding-top: 6px;
+}
+.caseList b {
+  color: #74e2ca;
+}
+.caseList .minus {
+  color: #ffad86;
+}
+.proof {
+  background: #176060;
+}
+.proof span {
+  font-size: 14px;
+}
+.proof > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#apps .stamp {
+  border-radius: 7px;
+  border: 2px dashed #d88f57;
+  display: grid;
+  gap: 2px;
+  background: #fff3cf;
+  color: #133342;
+}
+#apps .stamp small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+@media (max-height: 500px) {
+  .casePoster svg {
+    height: 47px;
+  }
+  .casePoster > div {
+    margin-top: -3px;
+    padding-bottom: 9px;
+  }
+  .caseSheet {
+    padding: 10px 13px;
+    gap: 4px;
+  }
+  .caseSheet p {
+    font-size: 14px;
+  }
+}

@@ -1,3 +1,6 @@
+import { Campaign } from './campaign';
+import { carrying } from './plot';
+import './story.css';
 import { placeName } from './navigation';
 import { ruralVisibility } from './ruralVisibility';
 import { Operators } from './operators';
@@ -139,6 +142,7 @@ async function launch() {
     cast = peopleArt(w.scene);
   const after = new AfterDark(w, story, save, fx.note.bind(fx));
   const outing = new Outing(story, save);
+  const campaign = new Campaign(story, save);
   const vessels = fleetScene(w, port);
   const operators = new Operators(
     story,
@@ -219,6 +223,7 @@ async function launch() {
       after: after.snapshot(),
       outing: outing.snapshot(),
       fleet: structuredClone(operators.book),
+      campaign: { ...campaign.r },
     };
   }
   function checkpoint() {
@@ -232,6 +237,7 @@ async function launch() {
   }
   function reload(slot: Save) {
     operators.reset(slot.fleet);
+    campaign.reset(slot.campaign);
     $('toast').hidden = true;
     passage.reset();
     for (const c of drives.cars) {
@@ -268,6 +274,7 @@ async function launch() {
   }
   function reset(free: boolean) {
     operators.reset();
+    campaign.reset();
     $('toast').hidden = true;
     passage.reset();
     for (const car of drives.cars) park(car);
@@ -314,12 +321,13 @@ async function launch() {
     $('atlas').hidden = next !== 'map';
     if (next === 'map') hud.chartDraw(target());
     if (next === 'pause') {
-      $('progress').textContent = `${story.name}   ·   ${cash(story.money)}   ·   ${story.chapter}/5 jobs`;
+      $('progress').textContent =
+        `${story.name}   ·   ${cash(story.money)}   ·   ${campaign.active ? `${campaign.chapter + 1}/8 chapters` : `${story.chapter}/5 jobs`}`;
       $('mode').textContent = story.free ? 'Resume story' : 'Free roam';
       $('restart').textContent = 'New story';
       $('fleetHint').textContent = operators.active
         ? 'Fleet · Saves resume on foot at this gate.'
-        : 'Phone > Fleet · I for vehicle duties';
+        : 'Z · Story    /    I · Fleet    /    P · Phone';
       $('recover').textContent = operators.active ? 'Abandon duty' : 'Return to road';
       $<HTMLButtonElement>('recover').disabled = !operators.active && !law.canRecover;
       $<HTMLButtonElement>('mode').disabled = !story.allowToggle || story.chapter === 5;
@@ -427,6 +435,7 @@ async function launch() {
       park(c);
       player.reset(c, c);
     } else player.reset({ x: 11.43, z: 5.17, y: 0, yaw: Math.PI / 2 });
+    campaign.recover();
     story.retry(reason);
     life.reset();
     save();
@@ -470,7 +479,7 @@ async function launch() {
   });
   function openPhone(
     venue?: Parameters<Phone['open']>[0],
-    nightPage: boolean | 'outing' | 'operators' = false,
+    nightPage: boolean | 'outing' | 'operators' | 'story' = false,
   ) {
     if (player.busy || !player.hero.grounded) {
       message('Phone', 'Finish the current movement first.');
@@ -478,6 +487,7 @@ async function launch() {
     }
     show('phone');
     if (operators.active || nightPage === 'operators') phone.openFleet();
+    else if (nightPage === 'story') phone.openStory();
     else if (nightPage === 'outing') phone.openOutings();
     else if (nightPage) phone.openAfterDark();
     else phone.open(venue);
@@ -487,6 +497,7 @@ async function launch() {
     if (passage.active) return passage.prompt();
     if (player.busy) return '';
     if (player.hero.grounded) {
+      if (campaign.canAct(player.target)) return 'Story · ' + campaign.current.speaker.split(' · ')[0];
       const prompt = law.prompt(player.target);
       if (prompt) return prompt;
       const stamp = outing.prompt(player.target);
@@ -534,6 +545,10 @@ async function launch() {
       return;
     }
     if (player.busy) return;
+    if (player.hero.grounded && campaign.canAct(player.target)) {
+      openPhone(undefined, 'story');
+      return;
+    }
     if (
       player.hero.grounded &&
       (law.interact(player.target) || outing.interact(player.target) || after.interact(player.target))
@@ -649,12 +664,16 @@ async function launch() {
     }
     if (state === 'phone') {
       if (k === 'Escape' || k === 'Backspace') phone.back();
-      if (k === 'KeyP' || k === 'KeyN' || k === 'KeyO' || k === 'KeyI') show('play');
+      if (k === 'KeyP' || k === 'KeyN' || k === 'KeyO' || k === 'KeyI' || k === 'KeyZ') show('play');
       return;
     }
     if (after.mix && state === 'play' && !['Escape', 'KeyV', 'KeyN', 'KeyP', 'KeyR'].includes(k)) {
       if (k === 'Space' || k === 'Mouse0') after.tap();
       else if (k === 'KeyF' || k === 'KeyE') after.cancel();
+      return;
+    }
+    if (k === 'KeyZ' && (state === 'play' || state === 'pause') && !after.mix) {
+      openPhone(undefined, 'story');
       return;
     }
     if (k === 'KeyI' && (state === 'play' || state === 'pause') && !after.mix) {
@@ -864,7 +883,13 @@ async function launch() {
     if (title) w.tram.x = port.fleet[7].position.x;
     hero.wear(story.daily.jacket);
     const shift = story.daily.shift;
-    hero.carry(shift && shift.leg > 0 ? offers[shift.job].parcel : undefined);
+    hero.carry(
+      campaign.active && carrying(campaign.r.step)
+        ? 'papers'
+        : shift && shift.leg > 0
+          ? offers[shift.job].parcel
+          : undefined,
+    );
     const p = target(),
       pose = player.hero,
       ride = passage.info();
@@ -884,7 +909,14 @@ async function launch() {
       canvas.style.opacity = time < 1 || !fade ? '' : String(1 - fade);
     }
     life.draw(t, cabin === '08', title ? view.focus : undefined);
-    contact(p, t, !title && story.active && story.chapter === 4 && story.part === 1 && !story.wanted);
+    contact(
+      p,
+      t,
+      !title &&
+        ((story.active && story.chapter === 4 && story.part === 1) ||
+          (campaign.active && campaign.current.point === PLACES.pier)) &&
+        !story.wanted,
+    );
     if (title) {
       hero.draw({ ...pose, entry: 1 }, dt);
     } else {

@@ -1,3 +1,4 @@
+import type { Campaign } from './campaign';
 import { approachText, berthAt, boarding, type Operators } from './operators';
 import { berths } from './fleetTypes';
 import type { Outing } from './outing';
@@ -43,6 +44,11 @@ export class Journey {
   after?: AfterDark;
   outing?: Outing;
   operators?: Operators;
+  campaign?: Campaign;
+  closestCar(p: Target) {
+    const available = this.cars.filter((c) => !this.law?.unavailable(c));
+    return available.sort((a, b) => dist(a, p) - dist(b, p))[0] ?? null;
+  }
   daily = newDay();
   chapter = 0;
   part = 0;
@@ -69,6 +75,7 @@ export class Journey {
     return !this.free && this.chapter < missionNames.length;
   }
   get name() {
+    if (this.campaign?.active) return this.campaign.title;
     if (this.operators?.active) return berths[this.operators.active.id].job;
     if (this.law?.name) return this.law.name;
     if (this.outing?.r.active) return 'Postcards from Porto Lume';
@@ -80,6 +87,7 @@ export class Journey {
         : 'Free roam';
   }
   get timer() {
+    if (this.campaign?.r.remaining) return duration(Math.ceil(this.campaign.r.remaining));
     return this.seconds > 0 ? duration(Math.ceil(this.seconds)) : '';
   }
   get sprint() {
@@ -87,6 +95,7 @@ export class Journey {
   }
   get allowToggle() {
     return (
+      !this.campaign?.active &&
       !this.operators?.active &&
       !this.outing?.r.active &&
       !this.law?.r.active &&
@@ -107,6 +116,7 @@ export class Journey {
     }
     const assignment = this.law?.goal(p);
     if (assignment) return assignment;
+    if (this.campaign?.active && !this.wanted) return this.campaign.goal(p);
     if (this.outing?.r.active && !this.wanted) return this.outing.goal();
     if (this.manual && !this.wanted) {
       const berth = berthAt(this.manual);
@@ -190,7 +200,7 @@ export class Journey {
       'A parcel is waiting in the Relay.',
       'The night race is on. Bring any vehicle.',
       'Meet the dock crew’s contact.',
-      'The waterfront is yours. Free roam unlocked.',
+      'Alba has a case for you. Open Story on your phone or press Z.',
     ][i];
     this.say({ title: `${missionNames[i]} · +${cash(rewards[i])}`, body: note });
     this.save();
@@ -249,22 +259,23 @@ export class Journey {
       shift = d.shift;
     if (!shift || !this.workPrompt(p)) return false;
     const job = offers[shift.job],
+      pay = job.pay + (this.campaign?.bonus(shift.job) ?? 0),
       next = nextShift(shift);
     if (next) {
       d.shift = next;
       this.say({ title: job.employer, body: workGoal(next, p, this.cars).task });
     } else {
       if (
-        !Number.isSafeInteger(d.earnings + job.pay) ||
+        !Number.isSafeInteger(d.earnings + pay) ||
         !Number.isSafeInteger(d.completed + 1) ||
-        !post(this, job.pay, job.name)
+        !post(this, pay, job.name)
       )
         return false;
       d.completed++;
-      d.earnings += job.pay;
+      d.earnings += pay;
       d.shift = null;
       this.say({
-        title: job.name + ' · +' + cash(job.pay),
+        title: job.name + ' · +' + cash(pay),
         body: 'Paid in full. Your receipt is in Wallet.',
       });
     }
@@ -273,6 +284,7 @@ export class Journey {
   }
   step(dt: number, p: Target, enc: Encounter, impact: number) {
     this.clock += dt;
+    this.campaign?.step(dt, p);
     this.collisionDelay -= dt;
     if (this.collisionDelay <= 0 && (impact > 5.4 || enc.impact > 5.4)) {
       this.health = clamp(this.health - Math.round(Math.max(impact, enc.impact) * 1.15), 0, 100);

@@ -1,3 +1,4 @@
+import { checkCampaign } from './scripts/campaign-check.mjs';
 import { checkFleet } from './scripts/fleet-check.mjs';
 import { checkTour, checkCountry, checkRuralCalls, checkCountryRigs } from './scripts/country-check.mjs';
 import { buildCountry } from './src/game/countryScene';
@@ -885,3 +886,4 @@ checkAfter(w, {
 checkTour({ w, red, drive, journey, law, resetForWork, player, ticks, walk, driveTowards, brake });
 
 checkFleet({ w, dock, drive, journey, law, player, resetForWork, walk, ticks, driveTowards, brake, red });
+checkCampaign({ w, journey, law, player, drive, red, resetForWork, ticks, walk, driveTowards });

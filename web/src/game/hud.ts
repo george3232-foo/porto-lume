@@ -321,7 +321,9 @@ export class HUD {
             ? 'Finish or cancel the incident first.'
             : this.story.outing?.r.active
               ? 'Choose your next stop in Outings.'
-              : 'Complete the current run before changing routes.',
+              : this.story.campaign?.active
+                ? 'Suspend the route in Story to set a waypoint.'
+                : 'Complete the current run before changing routes.',
     );
     return true;
   }
@@ -730,8 +732,11 @@ export class HUD {
   marker(goal: Goal) {
     const q = goal.point,
       show = !!q && this.visible && !this.story.operators?.active;
-    this.gate.visible = show && this.story.sprint;
-    this.ring.visible = show && !this.story.sprint;
+    const gate =
+      this.story.sprint ||
+      (this.story.campaign?.active && this.story.campaign.current.mode === 'gate' && goal.radius === 8);
+    this.gate.visible = show && !!gate;
+    this.ring.visible = show && !gate;
     if (q && show) {
       const y = this.w.height(q.x, q.z, serviceAt(q) ? 0 : 5) + 0.048;
       this.ring.position.set(q.x, y, q.z);

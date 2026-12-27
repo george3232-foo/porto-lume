@@ -1,3 +1,4 @@
+import { casePage } from './casePage';
 import './phone.css';
 import { fleetPage } from './fleetPanel';
 import { duties, type Duty } from './fleetTypes';
@@ -76,7 +77,8 @@ interface Bridge {
   riding(): boolean;
   capture(): HTMLCanvasElement;
 }
-type Screen = 'operators' | 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
+type Screen =
+  'case' | 'operators' | 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -121,6 +123,7 @@ export class Phone {
       return v ? locations[v].name : placeName(p.x, p.z);
     });
     $('pClose').onclick = () => bridge.play();
+    $('pStory').onclick = () => this.openStory();
     $('pHome').onclick = () => this.render('home');
     $('pBack').onclick = () => this.back();
     $('handset').onclick = (e) => {
@@ -154,6 +157,10 @@ export class Phone {
     this.render(shop ? 'counter' : 'home');
   }
   private selectedDuty: Duty | null = null;
+  openStory() {
+    this.shop = undefined;
+    this.render('case');
+  }
   openFleet() {
     this.shop = undefined;
     this.selectedDuty = this.bridge.story.operators?.active?.id ?? null;
@@ -556,6 +563,8 @@ export class Phone {
     if (screen in nightTitles)
       return nightPhone(screen as NightPage, this.bridge.after, Math.round(dist(this.bridge.target(), club)));
     switch (screen) {
+      case 'case':
+        return casePage(s, this.bridge.target(), this.bridge.riding());
       case 'operators':
         return fleetPage(s.operators!, this.selectedDuty, this.bridge.target());
       case 'outings':
@@ -659,15 +668,17 @@ export class Phone {
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : next === 'operators'
-            ? 'Fleet'
-            : next === 'outings'
-              ? 'Outings'
-              : next in nightTitles
-                ? nightTitles[next as NightPage]
-                : next in dispatchTitles
-                  ? dispatchTitles[next as DispatchPage]
-                  : apps[next as App][0];
+          : next === 'case'
+            ? 'Under the Sun'
+            : next === 'operators'
+              ? 'Fleet'
+              : next === 'outings'
+                ? 'Outings'
+                : next in nightTitles
+                  ? nightTitles[next as NightPage]
+                  : next in dispatchTitles
+                    ? dispatchTitles[next as DispatchPage]
+                    : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -744,6 +755,51 @@ export class Phone {
       { story: s, saves, law, after, outing } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'street':
+        this.bridge.play();
+        break;
+      case 'beginCase':
+        if (this.screen === 'case' && !this.bridge.riding() && s.campaign?.start()) this.bridge.play();
+        break;
+      case 'suspendCase':
+        if (this.screen === 'case' && s.campaign?.suspend())
+          this.render('case', 'Checkpoint kept · Resume here.');
+        break;
+      case 'replayCase':
+        if (this.screen === 'case' && s.campaign?.complete)
+          this.confirm(
+            'Begin a new route?',
+            'Start at the bakery. Keep your earnings, ending archive and city bonus until the next vote.',
+            'Replay',
+            () => {
+              if (!this.bridge.riding() && s.campaign?.start(true)) this.bridge.play();
+              else this.render('case', 'Finish your current activity first.');
+            },
+          );
+        break;
+      case 'stampCase':
+      case 'pickCase':
+      case 'continueCase': {
+        if (this.screen !== 'case' || !s.campaign || this.bridge.riding()) break;
+        const result = s.campaign.act(
+          this.bridge.target(),
+          op === 'pickCase' ? i : -1,
+          op === 'stampCase' ? i : undefined,
+        );
+        if (result === 'ok' && !s.campaign.complete) this.bridge.play();
+        else
+          this.render(
+            'case',
+            result === 'wrong'
+              ? 'Sequence reset · Start with the earliest time.'
+              : result === 'full'
+                ? 'Wallet full. Suspend and deposit cash.'
+                : result === 'blocked'
+                  ? 'Return to the marker first.'
+                  : '',
+          );
+        break;
+      }
       case 'operators':
         this.openFleet();
         break;
