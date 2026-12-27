@@ -1,3 +1,5 @@
+import { approachText, berthAt, boarding, type Operators } from './operators';
+import { berths } from './fleetTypes';
 import type { Outing } from './outing';
 import { countryStops, countryY } from './country';
 import { club } from './skyState';
@@ -40,6 +42,7 @@ export class Journey {
   law?: Law;
   after?: AfterDark;
   outing?: Outing;
+  operators?: Operators;
   daily = newDay();
   chapter = 0;
   part = 0;
@@ -66,6 +69,7 @@ export class Journey {
     return !this.free && this.chapter < missionNames.length;
   }
   get name() {
+    if (this.operators?.active) return berths[this.operators.active.id].job;
     if (this.law?.name) return this.law.name;
     if (this.outing?.r.active) return 'Postcards from Porto Lume';
     if (this.daily.shift) return offers[this.daily.shift.job].name;
@@ -83,6 +87,7 @@ export class Journey {
   }
   get allowToggle() {
     return (
+      !this.operators?.active &&
       !this.outing?.r.active &&
       !this.law?.r.active &&
       !this.wanted &&
@@ -96,10 +101,16 @@ export class Journey {
   }
   goal(p: Target): Goal {
     const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
+    if (this.operators?.active) {
+      const { point, task } = this.operators.active.status();
+      return go(point, task, 0);
+    }
     const assignment = this.law?.goal(p);
     if (assignment) return assignment;
     if (this.outing?.r.active && !this.wanted) return this.outing.goal();
     if (this.manual && !this.wanted) {
+      const berth = berthAt(this.manual);
+      if (berth) return go(this.manual, approachText(berth, p), 1.68);
       const landmark = countryStops.find((v) => dist(v.p, this.manual!) < 0.1);
       if (landmark) return go(this.manual, landmark.name + ' · Approach on foot', 1.95);
       if (dist(this.manual, club) < 0.1)
@@ -118,7 +129,8 @@ export class Journey {
           : 'Lose the patrol. Break their line of sight.',
       );
     if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
-    if (!this.active) return go(null, this.after?.tip(p) || 'Open your phone for Outings, Dispatch and jobs.');
+    if (!this.active)
+      return go(null, this.after?.tip(p) || 'Open Fleet on your phone to start a vehicle duty.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -289,19 +301,27 @@ export class Journey {
     const platform = platformIndex(this.manual);
     const service = this.manual && serviceAt(this.manual);
     const miraggio = this.manual && dist(this.manual, club) < 0.1;
+    const berth = berthAt(this.manual);
     const visit = this.manual && countryStops.find((d) => dist(this.manual!, d.p) < 0.1);
     if (
       this.manual &&
-      (visit
-        ? !p.car && dist(p, visit.p) < 1.95 && Math.abs(p.y - countryY(p.x, p.z)) < 0.55
-        : service || miraggio
-          ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
-          : platform < 0
-            ? dist(p, this.manual) < 4.5
-            : !p.car && canBoardAt(platform, p))
+      (berth
+        ? boarding(p) === berth
+        : visit
+          ? !p.car && dist(p, visit.p) < 1.95 && Math.abs(p.y - countryY(p.x, p.z)) < 0.55
+          : service || miraggio
+            ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
+            : platform < 0
+              ? dist(p, this.manual) < 4.5
+              : !p.car && canBoardAt(platform, p))
     ) {
       this.manual = null;
-      if (visit)
+      if (berth)
+        this.say({
+          title: berths[berth].name,
+          body: 'Use the action button to begin. Open Fleet for controls.',
+        });
+      else if (visit)
         this.say({ title: visit.name, body: visit.district + ' · Collect a stamp on a Postcards outing.' });
       else if (service)
         this.say({ title: locations[service].name, body: 'Use the action button to look around.' });

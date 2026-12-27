@@ -1,4 +1,6 @@
 import './phone.css';
+import { fleetPage } from './fleetPanel';
+import { duties, type Duty } from './fleetTypes';
 import { countryStops } from './country';
 import type { Outing } from './outing';
 import type { AfterDark } from './afterDark';
@@ -74,7 +76,7 @@ interface Bridge {
   riding(): boolean;
   capture(): HTMLCanvasElement;
 }
-type Screen = 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
+type Screen = 'operators' | 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -151,6 +153,12 @@ export class Phone {
     this.shop = shop;
     this.render(shop ? 'counter' : 'home');
   }
+  private selectedDuty: Duty | null = null;
+  openFleet() {
+    this.shop = undefined;
+    this.selectedDuty = this.bridge.story.operators?.active?.id ?? null;
+    this.render('operators');
+  }
   openOutings(): void {
     this.shop = undefined;
     this.render('outings');
@@ -160,6 +168,14 @@ export class Phone {
     this.render('after');
   }
   back() {
+    if (this.bridge.story.operators?.active) {
+      this.bridge.play();
+      return;
+    }
+    if (this.screen === 'operators' && this.selectedDuty) {
+      this.openFleet();
+      return;
+    }
     if (this.pending) {
       this.render(this.pending.back);
       return;
@@ -174,7 +190,7 @@ export class Phone {
       d = s.daily,
       p = this.bridge.target();
     const title = d.shift ? offers[d.shift.job].name : placeName(p.x, p.z);
-    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><nav class="phone-links"><button data-do="after" class="night-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3Z M18 3v6m-3-3h6"/></svg>After Dark</button><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button><button data-do="outings" class="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20L12 4l10 16zM8 11l4 2 4-2"/></svg>Outings</button></nav></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span><button data-do="operators" class="fleetLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 12 3 22 18 12 15Z M5 21h14"/></svg>Fleet</button></div><nav class="phone-links"><button data-do="after" class="night-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3Z M18 3v6m-3-3h6"/></svg>After Dark</button><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button><button data-do="outings" class="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20L12 4l10 16zM8 11l4 2 4-2"/></svg>Outings</button></nav></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
   }
   private canStartOuting() {
     const { story: s, outing } = this.bridge;
@@ -540,6 +556,8 @@ export class Phone {
     if (screen in nightTitles)
       return nightPhone(screen as NightPage, this.bridge.after, Math.round(dist(this.bridge.target(), club)));
     switch (screen) {
+      case 'operators':
+        return fleetPage(s.operators!, this.selectedDuty, this.bridge.target());
       case 'outings':
         return this.outings();
       case 'dispatch':
@@ -634,20 +652,22 @@ export class Phone {
     $('device').classList.toggle('at-shop', counter);
     $('device').classList.toggle('home', home);
     $('pBack').hidden = home || counter;
-    $('pHome').hidden = counter;
+    $('pHome').hidden = counter || !!this.bridge.story.operators?.active;
     $('appName').textContent = home
       ? 'PORTO LUME'
       : counter
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : next === 'outings'
-            ? 'Outings'
-            : next in nightTitles
-              ? nightTitles[next as NightPage]
-              : next in dispatchTitles
-                ? dispatchTitles[next as DispatchPage]
-                : apps[next as App][0];
+          : next === 'operators'
+            ? 'Fleet'
+            : next === 'outings'
+              ? 'Outings'
+              : next in nightTitles
+                ? nightTitles[next as NightPage]
+                : next in dispatchTitles
+                  ? dispatchTitles[next as DispatchPage]
+                  : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -724,6 +744,35 @@ export class Phone {
       { story: s, saves, law, after, outing } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'operators':
+        this.openFleet();
+        break;
+      case 'craft':
+        if (this.screen === 'operators' && duties.includes(arg as Duty)) {
+          this.selectedDuty = arg as Duty;
+          this.render('operators');
+        }
+        break;
+      case 'dutyGPS':
+        if (
+          this.screen === 'operators' &&
+          this.selectedDuty &&
+          arg === this.selectedDuty &&
+          !this.bridge.riding() &&
+          s.operators?.gps(this.selectedDuty)
+        )
+          this.bridge.play();
+        else $('pAlert').textContent = 'Finish your current activity first.';
+        break;
+      case 'dutyRadio':
+        if (s.operators?.active) {
+          after.tune((after.r.station + 1) % 7);
+          this.render('operators', after.r.station ? after.label : 'Radio off');
+        }
+        break;
+      case 'resumeDuty':
+        this.bridge.play();
+        break;
       case 'outings':
         this.openOutings();
         break;

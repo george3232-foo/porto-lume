@@ -1,3 +1,4 @@
+import { checkFleet } from './scripts/fleet-check.mjs';
 import { checkTour, checkCountry, checkRuralCalls, checkCountryRigs } from './scripts/country-check.mjs';
 import { buildCountry } from './src/game/countryScene';
 import { checkBosco } from './scripts/bosco-check.mjs';
@@ -882,3 +883,5 @@ checkAfter(w, {
   cars: drive.cars.map(({ x, y, z, yaw, id, lights, distance }) => ({ x, y, z, yaw, id, lights, distance })),
 });
 checkTour({ w, red, drive, journey, law, resetForWork, player, ticks, walk, driveTowards, brake });
+
+checkFleet({ w, dock, drive, journey, law, player, resetForWork, walk, ticks, driveTowards, brake, red });

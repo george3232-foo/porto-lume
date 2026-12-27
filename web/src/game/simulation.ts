@@ -20,8 +20,20 @@ export function stepCity(
   dt: number,
   passage?: Passage,
 ) {
-  story.after?.step(dt, passage?.target ?? player.target);
+  const ops = story.operators;
+  story.after?.step(dt, ops?.active?.pose ?? passage?.target ?? player.target);
   story.outing?.step(dt);
+  if (ops?.active && story.after) {
+    // Keep the on-foot checkpoint at the gate. A low approach must not
+    // report a road collision or make traffic brake for a passing aircraft.
+    story.clock += dt;
+    synchronizeTram(w, tram, story.clock);
+    ops.step(dt, story.after.c);
+    const target = ops.active.pose;
+    const encounter = life.step(dt, story.clock, { ...target, y: Math.max(5, target.y) }, 0);
+    story.law?.step(dt, target, encounter, 0, true);
+    return { target, encounter, respawn: '', hit: false };
+  }
   if (passage?.aboard) {
     // Keep the courier at the last safe kerb for saves. Simulate traffic
     // around the moving camera without making the rider a road obstacle.

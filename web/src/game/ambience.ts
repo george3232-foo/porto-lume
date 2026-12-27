@@ -1,3 +1,4 @@
+import type { Rig } from './fleetTypes';
 import { flightAt } from './airportFlight';
 import { tugAt } from '../harbor';
 import type { Target } from './layout';
@@ -8,17 +9,21 @@ const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 export function createAmbience(ctx: AudioContext, master: AudioNode, noise: AudioBuffer) {
   let active: ReturnType<typeof listen> | undefined,
-    last = -Infinity;
+    last = -Infinity,
+    reserved: 'air' | 'rail' | undefined;
   function stop() {
     active?.fade();
     active = undefined;
   }
-  function update(c: Climate, p: Target, t: number, shelter: boolean, muted: boolean) {
-    if (muted || t < last) stop();
+  function update(c: Climate, p: Target, t: number, shelter: boolean, muted: boolean, duty?: Rig['id']) {
+    const next = duty === 'plane' || duty === 'heli' ? 'air' : duty === 'rail' ? 'rail' : undefined;
+    // Release already-scheduled aircraft or timetable cues on takeover.
+    if (muted || t < last || next !== reserved) stop();
+    reserved = next;
     last = t;
     if (muted) return;
     active ??= listen(ctx, master, noise, t);
-    active.mix(c, p, t, shelter);
+    active.mix(c, p, t, shelter, reserved);
   }
   return { update, stop };
 }
@@ -134,7 +139,7 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     quietUntil = start,
     quarter = -1,
     previous = start - 0.1;
-  function mix(c: Climate, p: Target, t: number, shelter: boolean) {
+  function mix(c: Climate, p: Target, t: number, shelter: boolean, reserved?: 'air' | 'rail') {
     // Keep the strike audible on localLight's beat when reduced motion hides it.
     const strike = c.flash > 0.02 || (c.rain > 0.02 && Math.abs(((t + 8.4) % 13.6) - 10.6) < 0.1);
     if (c.weather === 'storm') {
@@ -153,7 +158,7 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
       return (0.72 * (dx * Math.cos(p.yaw) + dz * Math.sin(p.yaw))) / Math.hypot(8, dx, dz);
     };
     const coast = unit((p.z + 57) / 72),
-      station = near(-3, -15, 54),
+      station = reserved === 'rail' ? 0 : near(-3, -15, 54),
       plaza = near(0, -270, 82);
     const falls = near(-585, -400, 81),
       woods = near(-556, -400, 213);
@@ -194,7 +199,8 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     quarter = q;
     // Match the 48 s service in portGame: brake, doors, departure warning.
     const phase = t % 48,
-      crossed = (s: number) => phase >= s && phase - s < t - previous && phase - s < 0.35;
+      elapsed = t - previous,
+      crossed = (s: number) => phase >= s && phase - s < elapsed && phase - s < 0.35;
     previous = t;
     const pan = side(-3, -15);
     if (crossed(46.3)) sound('noise', pan, 0, 2.2, 0.104 * station, 440, 1500, 0.85);
@@ -214,7 +220,7 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     if (t >= motors) {
       motors = t + 0.48;
       if (falls > 0.01) sound('noise', side(-585, -400), 0, 1.54, 0.16 * falls, 706, 321, 0.33);
-      if (p.x > 415) {
+      if (reserved !== 'air' && p.x > 415) {
         const plane = flightAt(t);
         const level = unit(1 - Math.hypot(plane.x - p.x, plane.z - p.z, plane.alt - p.y) / 372);
         const pan = side(plane.x, plane.z);

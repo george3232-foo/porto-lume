@@ -1,3 +1,4 @@
+import type { Rig } from './fleetTypes';
 import { roadGrade } from './driver';
 import * as T from 'three';
 import { clamp, ease, easeAngle, StreetsWorld, turnBy } from './spatial';
@@ -134,6 +135,66 @@ export class View {
             break;
         }
       }
+      this.cam.lookAt(this.focus);
+    }
+    this.cam.updateMatrixWorld();
+  }
+  private lastOperatorYaw = 0;
+  operate(rig: Rig, dt: number) {
+    const f = rig.frame(),
+      p = rig.pose,
+      heading = f.yaw ?? p.yaw,
+      first = this.first,
+      input = this.input;
+    const train = rig.id === 'rail',
+      flight = rig.id === 'plane' || rig.id === 'heli';
+    // Keep a driver's glance relative to the vehicle, including through a
+    // turn. The input axes always rotate the camera, never the controls.
+    if (this.distance < 0) {
+      input.yaw = heading;
+      input.pitch = 0;
+      this.distance = 0;
+      input.aimed = 0;
+    } else input.yaw += turnBy(heading - this.lastOperatorYaw);
+    this.lastOperatorYaw = heading;
+    if (performance.now() - input.aimed > 1200) {
+      input.yaw = easeAngle(input.yaw, heading, 5, dt);
+      input.pitch = ease(input.pitch, 0, 5, dt);
+    }
+    input.yaw = heading + clamp(turnBy(input.yaw - heading), first ? -1.17 : -Math.PI, first ? 1.17 : Math.PI);
+    const tall = this.cam.aspect < 1;
+    const angle = input.yaw + (!first && input.down('KeyC') ? Math.PI : 0);
+    this.focus.set(p.x, p.y + f.lift, p.z);
+    if (first) {
+      this.lens(tall ? 81 : 73);
+      this.cam.position.copy(f.eye);
+      this.cam.rotation.set(clamp((f.pitch ?? -0.09) + input.pitch, -1.4, 1.2), -angle, f.roll ?? 0, 'YXZ');
+    } else {
+      this.lens(tall ? 68 : 61);
+      const range = f.reach * (tall ? 1.28 : 1),
+        pitch = clamp((f.tilt ?? (train ? 0.42 : 0.29)) - input.pitch, train ? 0.2 : 0.035, 1.38);
+      const reach = Math.min(range, this.distance > 0 ? ease(this.distance, range, 6, dt) : range);
+      // A high angle over the viaduct keeps the lens above the coach roofs.
+      // At the aircraft stands tilt up over the terminal instead of backing
+      // the lens through its windows. Keep the water view above the hull.
+      const orbit = angle + (train ? 0.52 : 0);
+      // The terminal's vaulted roof extends north past the window wall.
+      // Keep a parked aircraft between the lens and runway on tall displays.
+      const nearHall = flight && p.y < 19 && p.z > -388 && Math.abs(p.x - 942) < 48;
+      const clearTilt = nearHall
+        ? Math.acos(clamp((-357 - p.z) / (reach * Math.max(0.01, Math.cos(orbit))))) * clamp((19 - p.y) / 8)
+        : 0;
+      let limit = reach;
+      for (let tilt = Math.max(pitch, clearTilt); ; tilt += 0.13) {
+        const horizontal = reach * Math.cos(tilt);
+        this.desired.set(-Math.sin(orbit) * horizontal, reach * Math.sin(tilt), Math.cos(orbit) * horizontal);
+        this.candidate.copy(this.focus).add(this.desired);
+        limit =
+          flight || train || this.candidate.z < 18 ? this.w.boomLength(this.focus, this.candidate) : reach;
+        if (limit >= reach - 0.02 || tilt > 1.24) break;
+      }
+      this.distance = limit;
+      this.cam.position.copy(this.focus).addScaledVector(this.desired, limit / reach);
       this.cam.lookAt(this.focus);
     }
     this.cam.updateMatrixWorld();

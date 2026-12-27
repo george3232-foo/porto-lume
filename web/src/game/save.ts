@@ -1,3 +1,4 @@
+import { validFleet, type FleetRecord } from './operators';
 import { countryY, inCountry } from './country';
 import { validOuting, type OutingRecord } from './outing';
 import { validAfter, type AfterRecord } from './skyState';
@@ -12,6 +13,7 @@ export interface Save {
   order?: Record5;
   after?: AfterRecord;
   outing?: OutingRecord;
+  fleet?: FleetRecord;
   saved: number;
   hero: Pose;
   seat: number;
@@ -24,7 +26,8 @@ const required = ['version', 'saved', 'hero', 'seat', 'first', 'cars', 'story'];
 const extended = [...required, 'daily'];
 const lawFields = [...extended, 'order'];
 const nightFields = [...lawFields, 'after'];
-const latest = [...nightFields, 'outing'];
+const countryFields = [...nightFields, 'outing'];
+const latest = [...countryFields, 'fleet'];
 const poseFields = ['x', 'y', 'z', 'yaw'];
 const carFields = [...poseFields, 'id', 'lights', 'distance'];
 const lastPart = [1, 0, 2, 10, 1, 0];
@@ -103,6 +106,7 @@ export function validGame(v: unknown): v is Save {
       !fields(v, extended) &&
       !fields(v, lawFields) &&
       !fields(v, nightFields) &&
+      !fields(v, countryFields) &&
       !fields(v, latest)) ||
     v.version !== 1 ||
     !between(v.saved, 1, 8.64e15) ||
@@ -117,6 +121,7 @@ export function validGame(v: unknown): v is Save {
   )
     return false;
   if ('after' in v && !validAfter(v.after)) return false;
+  if ('fleet' in v && !validFleet(v.fleet)) return false;
   if ('outing' in v) {
     if (!validOuting(v.outing)) return false;
     if (

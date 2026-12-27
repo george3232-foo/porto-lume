@@ -1,3 +1,5 @@
+import { createFleetSound } from './fleetSound';
+import type { Rig } from './fleetTypes';
 import { createRadio } from './radio';
 import { createAmbience } from './ambience';
 import type { AfterDark } from './afterDark';
@@ -18,6 +20,7 @@ export class Soundscape {
   private sirenGain?: GainNode;
   private radio?: ReturnType<typeof createRadio>;
   private ambience?: ReturnType<typeof createAmbience>;
+  private fleet?: ReturnType<typeof createFleetSound>;
   private breeze?: GainNode;
   private lastStep = 0;
   private nextCall = 1;
@@ -41,6 +44,7 @@ export class Soundscape {
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     this.radio = createRadio(c, this.master);
     this.ambience = createAmbience(c, this.master, n);
+    this.fleet = createFleetSound(c, this.master, n);
     this.breeze = c.createGain();
     this.breeze.gain.value = 0.033;
     const src = c.createBufferSource(),
@@ -67,6 +71,7 @@ export class Soundscape {
   reset() {
     this.radio?.stop();
     this.ambience?.stop();
+    this.fleet?.stop();
     this.lastStep = 0;
     this.nextCall = 1;
     this.lastVehicle = -1;
@@ -76,6 +81,7 @@ export class Soundscape {
     if (pause || !this.enabled) {
       this.radio?.stop();
       this.ambience?.stop();
+      this.fleet?.stop();
     }
     if (this.ctx && this.master)
       this.master.gain.setTargetAtTime(this.enabled && !pause ? 0.44 : 0, this.ctx.currentTime, 0.06);
@@ -130,11 +136,13 @@ export class Soundscape {
     patrol: number,
     line: Stop['line'] | null,
     after: AfterDark,
+    rig?: Rig | null,
   ) {
     if (!this.ctx || !this.enabled) return;
     const shelter = !!line || after.shelter(p);
     this.radio?.update(after.r.station, after.r.volume, t, after.volumeAt(p), false);
-    this.ambience?.update(after.c, p, t, shelter, false);
+    this.ambience?.update(after.c, p, t, shelter, false, rig?.id);
+    this.fleet?.update(rig, t);
     const now = this.ctx.currentTime;
     const speed = Math.abs(p.speed),
       car = p.car;
@@ -152,14 +160,14 @@ export class Soundscape {
     this.lastVehicle = car?.id ?? -1;
     this.lastSpeed = speed;
     this.sampleTime = t;
-    if (stride < this.lastStep) this.lastStep = stride;
+    if (rig || stride < this.lastStep) this.lastStep = stride;
     this.breeze!.gain.setTargetAtTime(
       (shelter ? 0.18 : 1) *
         (0.017 + 0.008 * Math.sin(0.89 * t) + 0.061 * clamp((p.z + 4) / 20) + speed * 0.0016),
       now,
       0.15,
     );
-    if (!car && !line && ground && stride - this.lastStep > (speed > 4 ? 1.17 : 0.78)) {
+    if (!rig && !car && !line && ground && stride - this.lastStep > (speed > 4 ? 1.17 : 0.78)) {
       this.lastStep = stride;
       this.step(p.z > 8);
     }

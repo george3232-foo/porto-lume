@@ -1,4 +1,9 @@
 import './countryMap.css';
+import { berthAt, gateRoute, fleetTime } from './operators';
+import { dutyInstruction } from './fleetPanel';
+import { sails, tugBerth } from './seaTraffic';
+import { faro } from './nightIsland';
+import { berths } from './fleetTypes';
 import { roadGrade } from './driver';
 import { countryStops, inCountry } from './country';
 import { countryBase, countryLabels, type Badge } from './countryMap';
@@ -83,6 +88,7 @@ function baseMap(w: StreetsWorld) {
   }
   patch('#2a4858', -150, -196, 300, 213);
   patch('#145263', -10, 10.7, 21, 8);
+  for (const x of [-110, 110]) patch('#887b67', x - 20, 17, 40, 28);
   patch('#305857', -336, -610, 672, 170);
   patch('#224662', -336, -440, 672, 140);
   patch('#53474a', -336, -300, 672, 104);
@@ -130,6 +136,8 @@ function baseMap(w: StreetsWorld) {
   return b;
 }
 function itinerary(p: Spot, q: Spot) {
+  const id = berthAt(q);
+  if (id) return gateRoute(p, id);
   const from = 'y' in p && typeof p.y === 'number' && p.y > 2 ? undefined : inside(p),
     to = serviceAt(q);
   if (from && from === to) return [p, q];
@@ -354,14 +362,25 @@ export class HUD {
     const ctx = c.getContext('2d')!,
       m = c.width / 2,
       n = c.height / 2;
-    const s = c.width / (wide ? this.chartWidth : p.car ? 141 : 86),
+    const duty = this.story.operators?.active?.id;
+    const span =
+      duty === 'plane' || duty === 'heli'
+        ? 450
+        : duty === 'rail' || duty === 'tug'
+          ? 162
+          : duty
+            ? 45
+            : p.car
+              ? 141
+              : 86;
+    const s = c.width / (wide ? this.chartWidth : span),
       a = wide ? 0 : angle,
       origin = wide ? { x: 0, z: this.chartZ } : p;
     const point = (q: Spot) => {
       const r = at(q, origin, a);
       return { x: r.x * s + m, z: r.z * s + n };
     };
-    ctx.fillStyle = ink;
+    ctx.fillStyle = duty ? '#154d62' : ink;
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.save();
     ctx.translate(m, n);
@@ -411,10 +430,15 @@ export class HUD {
       ctx.lineWidth = 4;
       ctx.stroke();
     };
+    if (duty === 'tug' || duty === 'heli') {
+      for (const q of sails) mark(q, wide ? 3 : 6, paper);
+      mark(faro, wide ? 8 : 11, danger, 'L');
+      mark(tugBerth, wide ? 9 : 11, mint, 'M');
+    }
     const lastSeen = streets && this.story.wanted && !law.visible && r.known;
     if (lastSeen && law.radius > 0) ring(lastSeen, law.radius * s, blue, true);
     if (goal.point) {
-      const line = (wide ? itinerary(p, goal.point) : this.path).map(point);
+      const line = (duty ? [p, goal.point] : wide ? itinerary(p, goal.point) : this.path).map(point);
       const weight = overview ? Math.max(7, pixels * 2.8) : 7;
       stroke(ctx, line, '#402b2b', weight * 1.7);
       stroke(ctx, line, gold, weight);
@@ -608,16 +632,18 @@ export class HUD {
     ctx.fillText('N', wide ? c.width - (north + 5) : m - 164 * Math.sin(a), wide ? 31 : n - 164 * Math.cos(a));
   }
   chartDraw(p: Target) {
+    const duty = this.story.operators?.active;
+    const airborne = duty?.id === 'plane' || duty?.id === 'heli';
     if (this.opening) {
       this.opening = false;
       const goal = this.story.goal(p).point;
-      if (inCountry(p.x, p.z) || (goal && inCountry(goal.x, goal.z))) {
+      if (airborne || inCountry(p.x, p.z) || (goal && inCountry(goal.x, goal.z))) {
         this.region = true;
         this.local = this.transit = false;
       }
     }
     const regional = this.regional;
-    this.chartWidth = regional ? 2560 : this.city ? 780 : 320;
+    this.chartWidth = regional ? (airborne ? 2760 : 2560) : this.city ? 780 : 320;
     $('atlas').classList.toggle('regional', regional);
     $('countryStops').hidden = !regional;
     $('region').hidden = this.transit;
@@ -628,7 +654,16 @@ export class HUD {
     label($('mapname'), this.transit ? 'Transit' : regional ? 'Regional map' : 'Street map');
     $('linekey').hidden = !this.transit;
     $('linekey').querySelector('strong')!.textContent = this.story.daily.pass ? 'Porto Pass' : '€2 per ride';
-    this.chartZ = regional || this.city ? -340 : this.transit ? -48 : -87;
+    this.chartZ =
+      airborne && regional
+        ? -91
+        : duty && this.city
+          ? -186
+          : regional || this.city
+            ? -340
+            : this.transit
+              ? -48
+              : -87;
     $('atlas').classList.toggle('coast', this.transit);
     $('atlas').classList.toggle('city', this.city);
     $('destinations').hidden = !this.city;
@@ -647,6 +682,15 @@ export class HUD {
     const selected = this.story.outing?.r;
     const touring = selected?.active && !this.story.wanted;
     const manual = touring ? countryStops[selected.selected].p : this.story.manual;
+    if (duty) {
+      label($('maptip'), duty.status().task);
+      return;
+    }
+    const mooring = berthAt(manual);
+    if (mooring) {
+      label($('maptip'), berths[mooring].name + ' · ' + berths[mooring].place);
+      return;
+    }
     const district = destinations.findIndex((d) => manual && dist(manual, d.p) < 0.1);
     for (const [i, b] of Array.from($('destinations').children).entries())
       b.setAttribute('aria-pressed', String(i === district));
@@ -685,7 +729,7 @@ export class HUD {
   }
   marker(goal: Goal) {
     const q = goal.point,
-      show = !!q && this.visible;
+      show = !!q && this.visible && !this.story.operators?.active;
     this.gate.visible = show && this.story.sprint;
     this.ring.visible = show && !this.story.sprint;
     if (q && show) {
@@ -730,7 +774,8 @@ export class HUD {
       $('chapter'),
       serviceTitle || (incident ? assignments[incident].name : s.wanted ? 'Police pursuit' : s.name),
     );
-    label($('timer'), s.timer);
+    const ops = s.operators;
+    label($('timer'), ops?.active ? fleetTime(Math.floor(ops.elapsed * 10)) : s.timer);
     const landmark =
       s.manual && goal.point === s.manual ? landmarks.find((d) => dist(d.p, s.manual!) < 0.1) : undefined;
     const facility = goal.point === s.manual ? facilityAt(s.manual) : null;
@@ -740,7 +785,9 @@ export class HUD {
         ? facility.name + ' · Approach on foot'
         : landmark
           ? `${landmark.district} · ${landmark.name}`
-          : goal.task,
+          : ops?.active
+            ? dutyInstruction(ops.active)
+            : goal.task,
     );
     label($('money'), cash(s.money));
     label($('stars'), '★'.repeat(s.wanted));
@@ -754,7 +801,7 @@ export class HUD {
     }
     $('use').hidden = !prompt;
     if (prompt) label($('use'), (document.body.classList.contains('touch') ? '' : 'F  ·  ') + prompt);
-    const q = goal.point;
+    const q = ops?.active ? null : goal.point;
     const marker = $('pin');
     marker.hidden = !q;
     if (q) {

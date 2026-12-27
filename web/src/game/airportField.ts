@@ -265,6 +265,10 @@ export function airfield(
       'YXZ',
     );
     // Constant-speed baggage road with generous semi-circular turns.
+    if (w.scene.userData.airborne) {
+      tug.visible = false;
+      return;
+    }
     const leg = 214 + Math.PI * 14,
       dist = (t * 5) % (2 * leg),
       way = dist < leg ? 1 : -1,

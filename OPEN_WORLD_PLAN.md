@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified on `game/beyond-the-city`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified at `9d46e85` on `game/beyond-the-city`. [Phase 8](#31-phase-8-land-sea-and-air) was verified on `game/land-sea-and-air`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | **Phase 8: Land, Sea and Air** · boats, planes, helicopters, trains and heavy machinery. Start a new local branch from the verified Phase 7 release. |
+| Next milestone | **Phase 9: Under the Sun** · story campaign, factions, heists, progression and multiple endings. Start a new local branch from the verified Phase 8 release. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 7 acceptance criteria](#phase-7-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 8 acceptance criteria](#phase-8-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -67,7 +67,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [28. Phase 5: Law and Disorder](#28-phase-5-law-and-disorder)
 - [29. Phase 6: After Dark](#29-phase-6-after-dark)
 - [30. Phase 7: Beyond the City](#30-phase-7-beyond-the-city)
-- [31. Preserving our current work](#31-preserving-our-current-work)
+- [31. Phase 8: Land, Sea and Air](#31-phase-8-land-sea-and-air)
+- [32. Preserving our current work](#32-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1572,7 +1573,45 @@ These were short desktop runs. Touch testing used Chromium emulation; mobile per
 
 ---
 
-## 31. Preserving our current work
+## 31. Phase 8: Land, Sea and Air
+
+[Build brief](PHASE_8_BUILD_PROMPT.md) · branch `game/land-sea-and-air`, based on `9d46e85`. In **Free roam**, open **Phone → Fleet** or press **I**. Choose a vehicle, set GPS and approach its marked gate on foot. Use **F/E** to board or hand over, **V** to switch views, **P** for the live field guide and **Esc** to pause. [Detailed controls](README.md#land-sea-and-air--vehicle-duties).
+
+### Phase 8 acceptance criteria
+
+- [x] Board all six vehicles from reachable operating points in one world. Navigate from the waterfront to the terminal with the existing driver, street simulation, traffic and collision geometry.
+- [x] Pilot a Mira tug through the moorings, make fast to a tender, tow it back and secure it. Protect the quay, sailboats, lighthouse, other work sites and open-water limits.
+- [x] Take control of the scheduled Black Cherry, run to Belvedere and back, stop both coaches, exchange passengers and release the locomotive to its timetable. Keep the steam, rods, wheels, doors and passengers synchronized.
+- [x] Lift a pallet into a loading bed and lower the empty forks to park. Extend, lift, slew, curl and tip the excavator into a separate receiver with a safe return to work position.
+- [x] Taxi the Waypost, rotate, steer in flight, drop mail over Bosco, land and return to the apron. Fly Gabbiano over the city, hold a rescue hover, winch up the survivor and return to the pad. Keep the passenger perimeter closed and manage conflicting airport traffic.
+- [x] Provide first and third person, local guidance, touch and keyboard controls, weather response, night lighting and synthesized sounds. Pause the controls on modal screens and present a clear route back to the departure gate on recovery.
+- [x] Save completion counts, best times and one wallet receipt per paid handoff. Support old saves, replay, emergency and job locks, premature handoffs, cancellation and portable backup. Reload an unfinished run at the gate on foot.
+- [x] Test the new duties, previous gameplay, physical placement, performance, browser layouts, asset integrity and extracted launcher. Keep the seven previous releases and public showcase intact.
+
+### Phase 8 verification
+
+**How the duties work.** The operating sites are part of the same map. Driving to the airport uses the normal road graph; the last stretch of the GPS line goes around the check-in counter. The operator boards at the public gate. Each vehicle uses a separate 60 Hz controller and contributes a moving world target to the camera, weather, sound, city simulation and radar. While operating, the on-foot position remains the checkpoint. Boarding requires free roam with no active job, service call or police search. Other work stays locked until handoff. Finish locally or explicitly abandon a duty to restart it. The logbook follows `outing` in the v1 save envelope. To reproduce the earliest save remove `fleet`, `outing`, `after`, `order` and `daily`, in that order.
+
+| Duty | Measurement or test | Payout |
+| --- | --- | ---: |
+| Mira | 130.1 m controlled tow circuit. Separate clear and storm trials returned within 1.05 and 1.27 m of the berth. Minimum tug-centre distance to an anchored sail envelope 3.84 m, protected radius 3.05 m. | €220 |
+| Black Cherry | 212.04 m round trip. Dry and wet braking errors 0.745 and 0.632 m before the guard aligned the coaches. Both door cycles, four leaves, two driving positions and line limits checked. | €260 |
+| Quay 25 | 46.4 m manoeuvring. Fork spacing 650 mm, stroke 860 mm and bed 720 mm. Checked under-height stop, pallet attachment, fork travel, steering, placement and empty return. | €180 |
+| Quarry HX 07 | Fixed tracks. Bucket swept 70°, maximum radius 4.604 m. Minimum clearances 0.111 m above the deck and 0.191 m above the bin rim. Lift and curl interlocks, load transfer and reset exercised. | €200 |
+| Waypost | 4,366 m in a separate hand-steered clear trial and 8,192 m with storm, missed rotation, boundary correction and cancelled approach. Minimum measured clearance 1.17 m to parked aircraft and 13.35 m over the perimeter fence. | €360 |
+| Gabbiano | 2,977 m guided rescue and 2,954 m storm recovery with an interrupted hoist. Main rotor radius 4.492 m; 14.3 m of cable and 61 deck-contact frames per successful pickup. Wheels and skids rest at apron y 0.045 m. | €320 |
+
+**Boundaries.** The tug stays in the bay with simplified hull and towline contacts. Belvedere is an exchange halt on the viaduct. There is no street exit there. The forklift has steering assistance on the painted bend and the excavator uses articulated links on a fixed base. Gravel and the mail parachute are animated. Airfield traffic is held during manual operation. Taxi and landing are assisted. The player can bank, change throttle and adjust altitude in the flight corridor. The rescue helicopter has optional guidance and protects its two vertical approaches. Unfinished duties restart at the gate on load. The logbook and payments persist.
+
+**Connected run.** Starting at the Free roam spawn, the player covered 694.2 m on foot and 1,219.6 m in the red R:TN. The same simulation completed all six duties in 711.6 s, retained 100 health and took the wallet from €120 to €1,660 with six receipts. There were 14,062 camera samples (6.65 m minimum boom), 27 portable save round trips and a scan of 4,582,674 vertices in the flight corridors. The tallest measured terrain was 84.58 m above sea level.
+
+**Release checks.** 29 Chromium exercises, including a full touch run of both freight jobs, 30 stereo audio scenarios, strict TypeScript, production build, simulation, formatting and archive checks passed. On High at 840 × 546 the GTX 1650 held 60 FPS in these short samples. Four weather and vehicle loops stabilized at 390 geometries, 27 textures and 44 programs. The helicopter crossing cost 250 calls and 597,215 triangles, above the 550,000 target. Physical phone performance remains unmeasured. Vite reports two chunks over 500 kB. Evidence: `dist/qa/land-sea-and-air/`.
+
+**Package:** `dist/releases/Porto-Lume-Land-Sea-and-Air.zip` · 20,513,841 bytes · SHA-256 `b8c03313d821040b87574e187f680cc0c732eb78bfad9eed9fe56094de6e1438`. The extracted launcher served both pages without external resource requests. LAN and loopback downloads matched. Seven earlier releases, the GLB and the Blender file retain their hashes.
+
+---
+
+## 32. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1580,7 +1619,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/beyond-the-city` · previous versions on `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/land-sea-and-air` · previous versions on `game/beyond-the-city`, `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1597,4 +1636,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods, a mountain pass, forest, farms and the international airport. They bring paid work, shopping, home ownership, pursuits and nightlife to the same world.
+The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods, a mountain pass, forest, farms and the international airport. They bring paid work, shopping, home ownership, pursuits, nightlife and vehicle duties to the same world. Pilots can now leave the airport, cross downtown and return by air.

@@ -1,10 +1,15 @@
 import { placeName } from './navigation';
 import { ruralVisibility } from './ruralVisibility';
+import { Operators } from './operators';
+import { fleetScene } from './fleetScene';
+import { operatorDisplay } from './fleetPanel';
+import { berths } from './fleetTypes';
 import { Outing } from './outing';
 import { buildCountry } from './countryScene';
 import './game.css';
 import './combat.css';
 import './afterDark.css';
+import './fleet.css';
 import { createSky } from './sky';
 import { weatherArt } from './weatherArt';
 import { nightLights } from './nightLights';
@@ -134,6 +139,19 @@ async function launch() {
     cast = peopleArt(w.scene);
   const after = new AfterDark(w, story, save, fx.note.bind(fx));
   const outing = new Outing(story, save);
+  const vessels = fleetScene(w, port);
+  const operators = new Operators(
+    story,
+    vessels.rigs,
+    () => ({
+      forward: input.forward,
+      right: input.right,
+      up: Number(input.down('KeyQ')) - Number(input.down('KeyX')),
+      brake: input.down('ShiftLeft', 'ShiftRight'),
+    }),
+    save,
+  );
+  const operatorHUD = operatorDisplay();
   const illuminate = nightLights(w, port.fleet),
     weather = weatherArt(w);
   // The hand-painted atlas has a built-in daylight fill. Scale that fill only
@@ -177,6 +195,7 @@ async function launch() {
     () => save(),
   );
   const saloon = passengerSaloon(w.scene);
+  const target = () => operators.active?.pose ?? passage.target;
   function snapshot(): Save {
     const { x, z, y, yaw } = player.hero;
     return {
@@ -199,6 +218,7 @@ async function launch() {
       order: law.snapshot(),
       after: after.snapshot(),
       outing: outing.snapshot(),
+      fleet: structuredClone(operators.book),
     };
   }
   function checkpoint() {
@@ -211,6 +231,7 @@ async function launch() {
     return saves.write(data);
   }
   function reload(slot: Save) {
+    operators.reset(slot.fleet);
     $('toast').hidden = true;
     passage.reset();
     for (const c of drives.cars) {
@@ -246,6 +267,7 @@ async function launch() {
     });
   }
   function reset(free: boolean) {
+    operators.reset();
     $('toast').hidden = true;
     passage.reset();
     for (const car of drives.cars) park(car);
@@ -290,12 +312,16 @@ async function launch() {
     $('modal').hidden = next !== 'pause' && next !== 'map';
     $('menu').hidden = next !== 'pause';
     $('atlas').hidden = next !== 'map';
-    if (next === 'map') hud.chartDraw(passage.target);
+    if (next === 'map') hud.chartDraw(target());
     if (next === 'pause') {
       $('progress').textContent = `${story.name}   ·   ${cash(story.money)}   ·   ${story.chapter}/5 jobs`;
       $('mode').textContent = story.free ? 'Resume story' : 'Free roam';
       $('restart').textContent = 'New story';
-      $<HTMLButtonElement>('recover').disabled = !law.canRecover;
+      $('fleetHint').textContent = operators.active
+        ? 'Fleet · Saves resume on foot at this gate.'
+        : 'Phone > Fleet · I for vehicle duties';
+      $('recover').textContent = operators.active ? 'Abandon duty' : 'Return to road';
+      $<HTMLButtonElement>('recover').disabled = !operators.active && !law.canRecover;
       $<HTMLButtonElement>('mode').disabled = !story.allowToggle || story.chapter === 5;
       $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
       $('audio').textContent = 'Sound · ' + (fx.enabled ? 'On' : 'Off');
@@ -319,7 +345,14 @@ async function launch() {
     lamps(Math.max(c.night, c.mist * 0.4, c.rain * 0.25), t);
     light.update(view.cam, view.focus, c, t, dt, after.reduced);
     illuminate(c, eye, t, after.reduced);
-    weather(c, passage.target, view.cam, t, dt, after.reduced, quality);
+    vessels.draw(operators.active?.id, {
+      first: view.first,
+      cam: view.cam,
+      clock: t,
+      climate: c,
+      reduced: after.reduced,
+    });
+    weather(c, target(), view.cam, t, dt, after.reduced, quality);
     miraggio(c, eye, t, after.reduced);
     country(c, eye, t, after.reduced);
     const { x, z } = view.cam.position;
@@ -417,7 +450,7 @@ async function launch() {
     saves,
     save,
     checkpoint,
-    target: () => passage.target,
+    target,
     play: () => show('play'),
     map() {
       fromPause = false;
@@ -435,17 +468,22 @@ async function launch() {
       return canvas;
     },
   });
-  function openPhone(venue?: Parameters<Phone['open']>[0], nightPage: boolean | 'outing' = false) {
+  function openPhone(
+    venue?: Parameters<Phone['open']>[0],
+    nightPage: boolean | 'outing' | 'operators' = false,
+  ) {
     if (player.busy || !player.hero.grounded) {
       message('Phone', 'Finish the current movement first.');
       return;
     }
     show('phone');
-    if (nightPage === 'outing') phone.openOutings();
+    if (operators.active || nightPage === 'operators') phone.openFleet();
+    else if (nightPage === 'outing') phone.openOutings();
     else if (nightPage) phone.openAfterDark();
     else phone.open(venue);
   }
   function action() {
+    if (operators.active) return operators.prompt(player.target);
     if (passage.active) return passage.prompt();
     if (player.busy) return '';
     if (player.hero.grounded) {
@@ -455,6 +493,8 @@ async function launch() {
       if (stamp) return stamp;
       const club = after.prompt(player.target);
       if (club) return club;
+      const duty = operators.prompt(player.target);
+      if (duty) return duty;
     }
     const work = story.workPrompt(player.target);
     if (work && player.hero.grounded) return work;
@@ -478,7 +518,17 @@ async function launch() {
     if (diner()) return 'Lunch · €5';
     return passage.prompt();
   }
+  function endDuty(cancel = false) {
+    if (!operators.finish(cancel)) return;
+    player.reset(player.hero);
+    input.reset();
+    operatorHUD(operators, input.yaw);
+  }
   function interact() {
+    if (operators.active) {
+      endDuty();
+      return;
+    }
     if (passage.active) {
       passage.interact();
       return;
@@ -489,6 +539,12 @@ async function launch() {
       (law.interact(player.target) || outing.interact(player.target) || after.interact(player.target))
     ) {
       if (after.mix) $('toast').hidden = true;
+      return;
+    }
+    if (player.hero.grounded && operators.start(player.target)) {
+      $('toast').hidden = true;
+      input.reset();
+      view.reset(operators.active!.pose.yaw, true);
       return;
     }
     const nearest = !player.car && player.nearest();
@@ -593,12 +649,16 @@ async function launch() {
     }
     if (state === 'phone') {
       if (k === 'Escape' || k === 'Backspace') phone.back();
-      if (k === 'KeyP' || k === 'KeyN' || k === 'KeyO') show('play');
+      if (k === 'KeyP' || k === 'KeyN' || k === 'KeyO' || k === 'KeyI') show('play');
       return;
     }
     if (after.mix && state === 'play' && !['Escape', 'KeyV', 'KeyN', 'KeyP', 'KeyR'].includes(k)) {
       if (k === 'Space' || k === 'Mouse0') after.tap();
       else if (k === 'KeyF' || k === 'KeyE') after.cancel();
+      return;
+    }
+    if (k === 'KeyI' && (state === 'play' || state === 'pause') && !after.mix) {
+      openPhone(undefined, 'operators');
       return;
     }
     if (k === 'KeyO' && (state === 'play' || state === 'pause') && !after.mix) {
@@ -633,6 +693,13 @@ async function launch() {
       return;
     }
     if (state !== 'play') return;
+    if (operators.active) {
+      if (k === 'Space') operators.active.act();
+      if (k === 'KeyF' || k === 'KeyE') endDuty();
+      if (k === 'KeyV') view.first = !view.first;
+      if ((k === 'KeyV' || k === 'KeyR') && operators.active) view.reset(operators.active.pose.yaw, true);
+      return;
+    }
     if (!player.car && !passage.active) {
       if (k === 'Tab') {
         if (law.allowed) show('wheel');
@@ -664,6 +731,16 @@ async function launch() {
   $('begin').onclick = () => start(false);
   $('roam').onclick = () => start(true);
   $('recover').onclick = () => {
+    if (operators.active) {
+      if ($('recover').textContent !== 'Confirm exit') {
+        $('recover').textContent = 'Confirm exit';
+        $('progress').textContent = 'End this duty without pay and return to its gate?';
+        return;
+      }
+      endDuty(true);
+      show('play');
+      return;
+    }
     if (!law.canRecover) return;
     recover('Returned to Via Marina');
     show('play');
@@ -675,9 +752,11 @@ async function launch() {
   $('save').onclick = () => {
     const ok = save();
     $('progress').textContent = ok
-      ? passage.aboard
-        ? 'Saved. Continue from the last clear stop.'
-        : 'Saved on this device.'
+      ? operators.active
+        ? 'Saved. Continue on foot at the gate.'
+        : passage.aboard
+          ? 'Saved. Continue from the last clear stop.'
+          : 'Saved on this device.'
       : 'Finish the current movement, then try again.';
     $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
   };
@@ -722,10 +801,10 @@ async function launch() {
       });
   };
   addEventListener('resize', () => {
-    if (state === 'map') hud.chartDraw(passage.target);
+    if (state === 'map') hud.chartDraw(target());
   });
   hud.onChange = () => {
-    hud.chartDraw(passage.target);
+    hud.chartDraw(target());
     save();
   };
   // Packed image bitmaps are released after upload. Recover the scene and its
@@ -762,7 +841,7 @@ async function launch() {
       hit,
     } = stepCity(w, port.tramPosition, player, life, story, dt, passage);
     patrol = Math.min(encounter.copDistance, law.siren);
-    const inside = inClub(p);
+    const inside = !operators.active && inClub(p);
     if (inside && !visited && !after.mix && !story.wanted && !story.active && !story.daily.shift) {
       message(
         'Club Miraggio',
@@ -786,7 +865,7 @@ async function launch() {
     hero.wear(story.daily.jacket);
     const shift = story.daily.shift;
     hero.carry(shift && shift.leg > 0 ? offers[shift.job].parcel : undefined);
-    const p = passage.target,
+    const p = target(),
       pose = player.hero,
       ride = passage.info();
     const goal = ride ? { task: ride.message, point: null, radius: 0 } : story.goal(p);
@@ -809,7 +888,10 @@ async function launch() {
     if (title) {
       hero.draw({ ...pose, entry: 1 }, dt);
     } else {
-      if (passage.aboard) {
+      if (operators.active) {
+        view.operate(operators.active, dt);
+        hero.draw({ ...pose, entry: 1 }, dt);
+      } else if (passage.aboard) {
         view.ride(p, dt);
         hero.draw({ ...pose, entry: 1 }, dt);
       } else {
@@ -817,12 +899,21 @@ async function launch() {
         pose.first = view.first || close;
         hero.draw(pose, dt);
       }
-      hero.action(passage.aboard ? null : law.combat.pose, view.cam);
+      hero.action(passage.aboard || operators.active ? null : law.combat.pose, view.cam);
       if (state === 'play') {
-        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard, after);
+        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard, after, operators.active);
         cityDisplay(after, story, p, !fx.enabled);
-        hud.draw(p, input.yaw, view.cam, goal, action(), ride?.title ?? '', !!passage.aboard);
-        combatHUD(law, story, p, view.cam, !p.car && !passage.active && !after.mix);
+        hud.draw(
+          p,
+          input.yaw,
+          view.cam,
+          goal,
+          action(),
+          operators.active ? berths[operators.active.id].name : (ride?.title ?? ''),
+          !!passage.aboard,
+        );
+        operatorHUD(operators, input.yaw);
+        combatHUD(law, story, p, view.cam, !p.car && !operators.active && !passage.active && !after.mix);
       }
     }
     fleet(law.units, view.cam.position, t, reducedMotion.matches);
@@ -848,10 +939,12 @@ async function launch() {
         if (state === 'play') {
           accumulator += dt;
           while (accumulator >= 1 / 60) {
-            const steps = passage.waiting >= 0 && !input.forward && !input.right ? 10 : 1;
+            // As on the tram, let the city run faster during an idle platform wait.
+            const waitingTrain = operators.active === vessels.rigs.rail && vessels.rigs.rail.waiting;
+            const steps = input.forward || input.right ? 1 : passage.waiting >= 0 ? 10 : waitingTrain ? 5 : 1;
             for (let i = 0; i < steps; i++) {
               advance(1 / 60);
-              if (passage.waiting < 0) break;
+              if (passage.waiting < 0 && (!waitingTrain || !vessels.rigs.rail.waiting)) break;
             }
             accumulator -= 1 / 60;
           }
@@ -901,7 +994,8 @@ async function launch() {
     quality,
     first: view.first,
     player: snapshot(),
-    goal: story.goal(passage.target),
+    goal: story.goal(target()),
+    duty: operators.active?.id ?? null,
     transit: passage.info(),
     traffic: life.traffic.length,
     area: w.solids.length,
@@ -928,6 +1022,7 @@ async function launch() {
         hud,
         after,
         outing,
+        operators,
         fx,
         atmosphere,
         save,

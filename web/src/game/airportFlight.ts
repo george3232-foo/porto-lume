@@ -233,7 +233,12 @@ export function airTraffic(m: Masonry, parent: T.Group, paint: T.Material, light
   const contact = m.mesh(shade);
   contact.name = 'Ombra';
   parent.add(contact);
-  return (t: number, reduced: boolean, eye: Spot, range: number) => {
+  return (t: number, reduced: boolean, eye: Spot, range: number, reserved = false) => {
+    parked.visible = range < 180;
+    if (reserved) {
+      plane.visible = contact.visible = false;
+      return;
+    }
     const { x, z, alt, time, sign, bend, h } = flightAt(t);
     plane.position.set(x, 0.036 + alt, z);
     const pitch = h > 0 && h < 1 ? Math.atan((72 * 6 * h * (1 - h)) / 330) * ramp(alt / 0.8) : 0;
@@ -249,7 +254,6 @@ export function airTraffic(m: Masonry, parent: T.Group, paint: T.Material, light
     contact.visible = close && alt < 6;
     contact.position.set(plane.position.x, 0.075, -550);
     shade.opacity = 0.38 * (1 - ramp(alt / 6));
-    parked.visible = range < 180;
     left.visible = right.visible = nav.visible = close;
     const stow = ramp((alt - 4) / 13);
     for (let j = 0; j < 2; j++) {

@@ -1,0 +1,311 @@
+/* Fleet field guide and controls. Keep the moving horizon clear of buttons. */
+#apps .fleetLaunch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 90px;
+  min-height: 36px;
+  padding: 5px 13px;
+  margin-top: 3px;
+  background: #0b324be6;
+  border-color: #87d7e6;
+  font-size: 14px;
+}
+.fleetLaunch svg,
+.craftBadge svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fleetLaunch svg {
+  color: var(--mint);
+}
+#apps .fleetBanner {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  padding: 16px;
+  gap: 3px;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 90% 130%,
+      transparent 22%,
+      #8ef6ee27 22.25% 22.75%,
+      transparent 23% 29%,
+      #8ef6ee24 29.3% 29.7%,
+      transparent 30%
+    ),
+    linear-gradient(120deg, #116570, #184256);
+  border: 1px solid #69cfcd55;
+}
+.fleetBanner small {
+  color: var(--mint);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.fleetBanner b {
+  font-size: 25px;
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+}
+.fleetBanner span {
+  font-size: 13px;
+  color: #e2fbfc;
+}
+.fleetBanner .craftBadge {
+  position: absolute;
+  right: 13px;
+  top: 12px;
+}
+#apps .fleetCard {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 10px;
+  text-align: left;
+  align-items: center;
+  border-radius: 14px;
+  background: #18465999;
+  padding: 10px;
+}
+#apps .fleetCard:hover {
+  background: #215c70;
+}
+.fleetCard span {
+  display: grid;
+  gap: 3px;
+}
+.fleetCard small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.fleetCard strong {
+  color: var(--gold);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.craftBadge {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #10303d;
+  background: var(--stripe);
+  box-shadow: inset 0 1px #ffffffc0;
+}
+.craftBadge svg {
+  width: 26px;
+  height: 26px;
+}
+.craftManual {
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 4px 5px;
+  color: #cce1e6;
+}
+.craftManual strong {
+  color: var(--cream);
+}
+.craftManual p {
+  margin: 9px 0 0;
+}
+.craftManual div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 12px 0;
+  padding: 12px 0;
+  border-block: 1px solid #89d6d844;
+  font-size: 12px;
+  color: white;
+}
+.craftManual div span,
+#panelKeys span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.craftManual kbd {
+  white-space: nowrap;
+}
+#rigData,
+#rigKeys,
+#panelKeys,
+.operating #hints,
+.operating #readout,
+.operating #jump,
+.operating #run {
+  display: none;
+}
+.operating #rigData {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 11px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #b5ebdb40;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+}
+#vector {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--gold);
+  font-weight: 600;
+}
+#course {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.operating:not(.touch) #panelKeys {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  justify-content: center;
+  bottom: var(--bottom);
+  right: var(--right);
+  font-size: 13px;
+  max-width: calc(100vw - var(--r) - 65px);
+  padding: 9px 13px;
+}
+.operating:not(.touch) #use {
+  left: auto;
+  right: var(--right);
+  transform: none;
+  bottom: calc(var(--bottom) + 61px);
+}
+.operating.touch #rigKeys {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(66px, auto));
+  gap: 7px;
+  bottom: var(--bottom);
+  right: var(--right);
+}
+.operating #rigKeys button {
+  width: auto;
+  min-width: 65px;
+  height: 55px;
+  max-width: 98px;
+  border-radius: 17px;
+  box-shadow: 0 3px 12px #0f243d31;
+}
+.operating #rigKeys button.down {
+  background: var(--mint);
+  color: var(--ink);
+}
+#rigKeys #toolKey {
+  background: #075661e6;
+  border-color: #78eadbbe;
+  color: #f4fff9;
+}
+#rigKeys #holdKey {
+  border-color: #ffb8879e;
+}
+#upKey,
+#downKey {
+  grid-column: 2;
+}
+#holdKey,
+#downKey {
+  grid-row: 2;
+}
+.operating.touch #use {
+  right: var(--right);
+  bottom: calc(var(--bottom) + 131px);
+  min-height: 41px;
+  max-width: 49vw;
+  white-space: normal;
+  padding: 7px 12px;
+}
+@media (min-width: 521px) and (max-height: 475px) {
+  #device.home .app-wallpaper {
+    min-height: 0;
+    gap: 5px;
+  }
+  #device.home .app-wallpaper > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px 0;
+    width: 100%;
+  }
+  #device.home .app-wallpaper > div b {
+    width: 100%;
+    font-size: 17px;
+  }
+  #device.home .app-wallpaper > div small {
+    display: none;
+  }
+  #device.home #apps .fleetLaunch {
+    min-width: 76px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 13px;
+    margin: 0;
+    padding: 3px 6px;
+  }
+  #device.home #apps .phone-links button {
+    min-height: 35px;
+  }
+  #device.home .phone-links {
+    gap: 4px;
+    margin: 0 9px 9px;
+  }
+}
+@media (max-width: 620px), (max-height: 490px) {
+  .operating #rigData {
+    font-size: 12px;
+    gap: 3px 8px;
+  }
+  .operating #direction {
+    line-height: 1.2;
+  }
+  .operating.touch #rigKeys button {
+    height: 46px;
+    min-width: 59px;
+    font-size: 13px;
+    max-width: 85px;
+  }
+  .operating.touch #rigKeys {
+    gap: 5px;
+    grid-template-columns: repeat(2, minmax(59px, auto));
+  }
+  .operating.touch #use {
+    bottom: calc(var(--bottom) + 104px);
+    font-size: 13px;
+    min-height: 37px;
+  }
+  .operating:not(.touch) #use {
+    bottom: calc(var(--bottom) + 87px);
+  }
+}
+@media (max-height: 480px) {
+  .operating.touch #mapdial {
+    width: 72px;
+    height: 72px;
+    bottom: calc(var(--bottom) + 98px);
+  }
+  .operating #objective {
+    padding: 8px 10px;
+    max-width: 53vw;
+  }
+  .operating #weatherStrip {
+    display: none;
+  }
+}

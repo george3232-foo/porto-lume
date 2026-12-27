@@ -25,6 +25,112 @@ function passenger(i: number, t: number) {
   if (!p.leaving && mod(clock, 24) > 9.15) p.x = train(t).x + coaches[p.coach];
   return p;
 }
+// Only the train and its four travellers run on railway time. The other
+// animations, including tram stops and pedestrians, stay on the city clock.
+const dwell = 9.15;
+function railway() {
+  let shift = 0,
+    departure = Infinity,
+    last = -Infinity;
+  let x = STOP,
+    doorsAt = dwell,
+    lap = 0,
+    returning = false;
+  // A relinquished train closes its doors and runs to Centrale before
+  // rejoining the timetable. Keep two seconds of history for chimney steam.
+  let recovery: {
+    from: number;
+    until: number;
+    start: number;
+    end: number;
+    phase: number;
+    back: boolean;
+    cycle: number;
+    nextCycle: number;
+  } | null = null;
+  const samples = new Float64Array(150);
+  let head = 0;
+  function state(t: number) {
+    if (t >= departure) {
+      const age = Math.min(149, Math.max(0, Math.round((last - t) * 60)));
+      return { at: samples[mod(head - age, samples.length)], u: doorsAt, back: returning, cycle: lap };
+    }
+    if (recovery && t >= recovery.start && t < recovery.end) {
+      const r = recovery,
+        u = Math.max(0, (t - r.until) / (r.end - r.until));
+      return {
+        at: r.from + (STOP - r.from) * u * u * (3 - 2 * u),
+        u: Math.min(dwell, r.phase + t - r.start),
+        back: r.back,
+        // Smoke samples may straddle the instant the timetable resumes.
+        cycle: last >= r.end ? r.nextCycle : r.cycle,
+      };
+    }
+    return null;
+  }
+  function route(t: number) {
+    const s = state(t);
+    if (!s) return train(t + shift);
+    const result = service(s.cycle * 24 + s.u);
+    result.distance = s.cycle * 432 + STOP - s.at;
+    result.x = s.at;
+    return result;
+  }
+  function rider(i: number, t: number) {
+    const s = state(t);
+    if (!s) return passenger(i, t + shift);
+    const p = traveller(i, s.cycle * 24 + dwell);
+    if (s.back) return traveller(i, (s.cycle + 1) * 24 + s.u);
+    // The pair who got off at Centrale stay there. The excursion riders
+    // step out on the lookout platform, then board the same coaches again.
+    if (p.leaving) return p;
+    const q = traveller(i, (s.cycle + Number(s.u < 4.45)) * 24 + s.u);
+    q.x += s.at - STOP;
+    return q;
+  }
+  function reset(t: number) {
+    if (t < last - 0.1 && departure === Infinity) {
+      shift = 0;
+      recovery = null;
+    }
+    last = t;
+  }
+  return {
+    route,
+    rider,
+    reset,
+    hold(t: number) {
+      reset(t);
+      const start = Math.max(t, recovery?.end ?? -Infinity);
+      const u = mod(start + shift, 48);
+      lap = Math.floor((start + shift) / 48) + Number(u > dwell + 1e-8);
+      departure = lap * 48 + dwell - shift;
+      x = STOP;
+      doorsAt = dwell;
+      returning = false;
+      samples.fill(STOP);
+      return departure;
+    },
+    move(t: number, at: number, phase: number, back: boolean) {
+      last = t;
+      x = at;
+      doorsAt = phase;
+      returning = back;
+      head = (head + 1) % samples.length;
+      samples[head] = x;
+    },
+    release() {
+      if (last >= departure) {
+        const until = last + dwell - doorsAt;
+        const end = until + (x === STOP ? 0 : Math.max(2, Math.abs(x - STOP) / 8));
+        const nextCycle = lap + Number(returning || x !== STOP);
+        recovery = { from: x, start: last, until, end, phase: doorsAt, back: returning, cycle: lap, nextCycle };
+        shift = nextCycle * 48 + (x === STOP ? dwell : 0) - end;
+      }
+      departure = Infinity;
+    },
+  };
+}
 function removeBase(model: T.Group) {
   // Enamel, brass, backing and plaque are batched with the streets. The
   // highest vertex on this trim is -0.889 m. Preserve vertical quay faces.
@@ -59,12 +165,13 @@ export async function loadHarbor(w: World, renderer: T.WebGLRenderer, progress: 
   return result;
 }
 export function buildHarbor(w: World, renderer: T.WebGLRenderer, meta: Meta, model: T.Group) {
+  const rail = railway();
   const port = animatePort(model, meta, renderer, {
-    service: train,
+    service: rail.route,
     tram,
     // Leave the bus boarding zone and station exit clear.
     crowd: {
-      passenger,
+      passenger: rail.rider,
       yieldToTraffic: harborYield(w),
       offsets: { 20: [-0.59, 0.48], 21: [-0.55, 0.92], 22: [0.76, 0] },
     },
@@ -91,13 +198,14 @@ export function buildHarbor(w: World, renderer: T.WebGLRenderer, meta: Meta, mod
   });
   const update = (time: number) => {
     const c = w.climate;
+    rail.reset(time);
     port.update(time, c ? 0.58 + 1.43 * c.wind : 0.78);
     if (c)
       for (const hand of hands)
         hand.mesh.quaternion.setFromAxisAngle(hand.axis, hand.start - (c.hour * 2 * Math.PI) / hand.period);
   };
   update(0);
-  return { fleet, update, start, tramPosition: tram, model };
+  return { rail, fleet, update, start, tramPosition: tram, model };
 }
 
 // Keep the original walkers' authored routes, but let them step clear of a

@@ -1,4 +1,5 @@
 import { buildAvenues } from './avenues';
+import { sails } from './seaTraffic';
 import { buildHighway } from './highway';
 import { GuideSigns } from './signs';
 import * as T from 'three';
@@ -431,10 +432,11 @@ export function buildStreets(w: World) {
       );
     }
   }
-  for (let i = 0; i < 11; i++) {
-    const x = -180 + i * 36 + rnd() * 12,
-      z = 48 + rnd() * 88,
-      h = 5 + rnd() * 9;
+  for (const [i, { x, z, h }] of sails.entries()) {
+    // Preserve the random stream used by the streets beyond the quay.
+    rnd();
+    rnd();
+    rnd();
     box(x, -0.85, z, h * 0.87, h * 0.12, h * 0.24, i % 2 ? petrol : red);
     box(x, 0, z, 0.1, h, 0.1, iron);
     tri([x, 0.67, z], [x, h, z], [x - h * 0.39, 0.67, z], 0xffedc2);

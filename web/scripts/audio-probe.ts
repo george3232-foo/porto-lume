@@ -1,3 +1,5 @@
+import { createFleetSound } from '../src/game/fleetSound';
+import { duties, type Rig } from '../src/game/fleetTypes';
 import { createRadio } from '../src/game/radio';
 import { createAmbience } from '../src/game/ambience';
 import { stationNames } from '../src/game/skyState';
@@ -10,6 +12,9 @@ function check(ok: boolean, message: string) {
 }
 
 type Settings = {
+  duty?: Rig['id'];
+  reserved?: Rig['id'];
+  working?: boolean;
   station?: number;
   club?: number;
   volume?: number;
@@ -46,8 +51,28 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
     data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const ambience = createAmbience(ctx, master, noise);
+  const fleet = createFleetSound(ctx, master, noise);
+  const rigs = duties.map(
+    (id) =>
+      ({
+        id,
+        pose: { ...listener },
+        power: 0,
+        done: false,
+        exit: false,
+        start() {},
+        stop() {},
+        step() {},
+        act() {},
+        status: () => ({ task: '', gauge: '', action: '', point: null }),
+        frame: () => ({ eye: listener, lift: 1, reach: 1 }),
+      }) satisfies Rig & { power: number },
+  );
   function update(i: number) {
     const {
+      duty,
+      reserved = duty,
+      working,
       station = 0,
       club = 0,
       volume = 1,
@@ -61,9 +86,18 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
     if (i >= ticks && stop) {
       radio.stop();
       ambience.stop();
+      fleet.stop();
       return;
     }
     const silent = muted || i >= ticks;
+    const rig = rigs.find((r) => r.id === duty);
+    if (rig) {
+      rig.power = working ? 1 : 0;
+      rig.pose.speed = working ? { tug: 8, rail: 11, fork: -3, digger: 0, plane: 0, heli: 0 }[rig.id] : 0;
+      if (working) rig.pose.yaw += step / rate;
+    }
+    if (silent) fleet.stop();
+    else fleet.update(rig, t);
     radio.update(station, volume, t, club, silent);
     if (weather) {
       const storm = Number(weather === 'storm');
@@ -87,6 +121,7 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
         t,
         indoors,
         silent,
+        reserved,
       );
     }
     if (silent) check(total === before, `${name}: created voices while muted`);
@@ -188,6 +223,74 @@ export async function run() {
   );
   for (const sample of [club, blend, tuned, off, clear, storm, glade, falls, ramp, cabin, churn])
     rows.push(sample.stats);
+  // Hold the flight cases stationary: power alone must spin the engine up.
+  // The excavator's frame slews while the tracks stay still.
+  const frequencies = { tug: 74, rail: 85, fork: 884, digger: 66, plane: 111, heli: 79 };
+  for (const duty of duties) {
+    const sample = await render(duty, (i) => ({
+      duty,
+      working: (i >= 10 && i < 30) || i >= 40,
+      muted: i >= 30 && i < 36,
+    }));
+    const left = sample.audio.getChannelData(0),
+      right = sample.audio.getChannelData(1);
+    function amplitude(samples: Float32Array, from: number, to: number) {
+      let re = 0,
+        im = 0;
+      for (let i = from * step; i < to * step; i++) {
+        const phase = (2 * Math.PI * frequencies[duty] * i) / rate;
+        re += samples[i] * Math.cos(phase);
+        im += samples[i] * Math.sin(phase);
+      }
+      return (2 * Math.hypot(re, im)) / ((to - from) * step);
+    }
+    for (const samples of [left, right]) {
+      const idle = amplitude(samples, 4, 10);
+      for (const level of [amplitude(samples, 16, 30), amplitude(samples, 44, 50)])
+        check(level > 0.005 && level > idle * 2, `${duty}: missing response ${idle} -> ${level}`);
+      for (let i = 33 * step; i < 36 * step; i++)
+        check(Math.abs(samples[i]) < 1e-6, `${duty}: audible during pause`);
+    }
+    check(
+      left.some((x, i) => Math.abs(x - right[i]) > 0.001),
+      `${duty}: mono output`,
+    );
+    check(sample.stats.total === 8, `${duty}: unexpected source churn`);
+    rows.push(sample.stats);
+  }
+  const apron = { ...listener, x: 994, z: -550 };
+  const apronRun = (name: string, reserve: (i: number) => Settings['reserved']) =>
+    render(name, (i) => ({ weather: 'clear', point: apron, reserved: reserve(i) }), 15);
+  const free = await apronRun('AL 208', () => undefined);
+  const held = await apronRun('Runway held', (i) => (i < 8 ? 'plane' : 'heli'));
+  const resume = await apronRun('Runway released', (i) => (i < 4 ? undefined : i < 10 ? 'heli' : undefined));
+  check(
+    free.stats.rms > held.stats.rms * 2 && resume.stats.rms > held.stats.rms * 2,
+    'Aircraft reservation or handoff failed',
+  );
+  // The automatic service opens its doors at 0.33 s. A driver taking
+  // control before then must not hear that scheduled air release.
+  const platform = { ...listener, x: -3, z: -15 };
+  const service = await render('Timetable', () => ({ weather: 'clear', point: platform }), 6);
+  const cab = await render('Manual rail', () => ({ weather: 'clear', point: platform, reserved: 'rail' }), 6);
+  check(
+    service.stats.total === cab.stats.total + 1,
+    `Platform voices: ${service.stats.total} vs ${cab.stats.total}`,
+  );
+  rows.push(service.stats, cab.stats);
+  const cycle = await render(
+    'Board + release',
+    (i) => ({ duty: i % 8 < 4 ? duties[Math.floor(i / 8) % 6] : undefined, working: true }),
+    96,
+  );
+  check(cycle.stats.total === 48 && cycle.stats.maxLive <= 8, 'Boarding leaked sources');
+  const mixed = await render(
+    'Fleet + storm + FM',
+    (i) => ({ station: 1, weather: 'storm', duty: duties[i % 6], working: true, muted: i % 17 === 16 }),
+    96,
+    true,
+  );
+  for (const sample of [free, held, resume, cycle, mixed]) rows.push(sample.stats);
   check(!errors.length, errors.join('; '));
   return rows;
 }

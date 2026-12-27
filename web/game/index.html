@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · Phase 07 · Beyond the City</title>
+    <title>Under the Sun • Porto Lume · Phase 08 · Land, Sea and Air</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 07 &nbsp; / &nbsp; BEYOND THE CITY</div>
+        <div class="kicker"><b></b> 08 &nbsp; / &nbsp; LAND, SEA AND AIR</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>Take the pass to Monte Alto.<br />Open Phone &gt; Outings for country work.</p>
+        <p>Pilot the Waypost or captain the Mira.<br />Free roam · Phone &gt; Fleet</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -45,6 +45,13 @@
           <svg id="weatherIcon" viewBox="0 0 24 24" aria-hidden="true"><path /></svg>
           <b id="civilTime"></b><span id="weatherType"></span><em id="frequency" hidden></em>
         </button>
+        <div id="rigData">
+          <b id="instruments"></b
+          ><span id="vector"
+            ><svg id="course" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 18 18 10 14 2 18Z" /></svg
+            ><span id="toMark"></span
+          ></span>
+        </div>
         <div id="dispatchInfo" hidden></div>
         <i id="capture" hidden><b id="captureBar"></b></i>
       </div>
@@ -83,6 +90,7 @@
       </div>
       <div id="pin" hidden><span></span><i></i></div>
       <div id="toast" role="status" hidden><strong></strong><span></span></div>
+      <div id="panelKeys" class="glass"></div>
       <div id="hints" class="glass"></div>
       <button id="use" class="gold" data-key="KeyF" hidden></button>
       <section id="dj" class="glass" hidden aria-label="DJ set">
@@ -105,6 +113,12 @@
           <button class="glass" data-key="KeyQ">Dodge</button>
         </div>
         <div id="pad"><div id="nub"></div></div>
+        <div id="rigKeys">
+          <button id="toolKey" data-hold="Space">Action</button>
+          <button id="upKey" data-hold="KeyQ">Climb</button>
+          <button id="holdKey" data-hold="ShiftLeft">Brake</button>
+          <button id="downKey" data-hold="KeyX">Descend</button>
+        </div>
         <button id="run" class="glass" data-hold="ShiftLeft">Sprint</button>
         <button id="jump" class="glass" data-hold="Space">Jump</button>
         <button id="gas" class="glass" data-hold="KeyW">Gas</button>
@@ -141,10 +155,10 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PHASE 07 &nbsp; / &nbsp; BEYOND THE CITY</div>
+        <div class="kicker">PHASE 08 &nbsp; / &nbsp; LAND, SEA AND AIR</div>
         <h2>On a break</h2>
         <p id="progress"></p>
-        <div class="outingHint">Phone &gt; Outings · Country work</div>
+        <div class="outingHint" id="fleetHint">Phone &gt; Fleet · I for vehicle duties</div>
         <div id="list">
           <button data-key="Escape" class="gold">Resume</button><button data-key="KeyM">City map</button>
           <button id="save">Save game</button><button id="loadSave">Load game</button>

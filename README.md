@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · Beyond the City
+## Under the Sun · Land, Sea and Air
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 7 brief](PHASE_7_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 8 brief](PHASE_8_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -22,10 +22,32 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | F or E | Interact, collect, deliver, shop, board, eat or rest |
 | L / H | Lights / horn |
 | P / M / Esc | Phone / maps / back or pause |
+| I / Q and X / Space / Shift during duties | Fleet / raise and lower / tool or guidance / brake |
 | O / R in the map / 1–4 in Region | Outings / regional map / select destination |
 | N / T / Y | After Dark / next station / radio off |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### Land, Sea and Air · vehicle duties
+
+Choose **Free roam → Phone → Fleet** or press **I**. Select a vehicle, tap **Set GPS**, then drive or walk to the gate. Follow the final aisle or stairway **on foot** and press **F/E** or tap the gold action. The blue-green line in the objective panel shows the instrument reading. The gold arrow points towards the next target relative to your view. Use **V** for the cab or chase camera and drag to look around. **P** shows the current field guide while you work. **M** opens the map.
+
+For a short first job, try **Quarry HX 07**. Go west from the red car on Via Marina to the bulk pier. Press **W** to extend the stick into the amber gravel, then **Space** to scoop. Raise fully with **Q**, turn right with **D**, pull back with **S** and press **Space** to tip. Turn left with **A**, lower with **X** and hand over with **F**. The bucket and boom have stops, so you can hold each direction until the instruction changes.
+
+| Vehicle · pay | Where to board | How to finish |
+| --- | --- | --- |
+| Mira tug · €220 | West quay launch | **W/S** ahead or astern, **A/D** helm. Brake with **Shift** within 7.5 m of the orange tender. Below one knot, hook it with **Space**. Turn on the spot and tow it back. Secure within 3 m at the same low speed. |
+| Black Cherry · €260 | Centrale platform 1, left at the top of the steps | Wait for departure. **W** drives west, **Shift** brakes. Stop within 1.2 m of Belvedere, **Space** opens the coaches. Wait for boarding, reverse with **S** to Centrale, then repeat the door cycle. |
+| Quay 25 forklift · €180 | East freight pier | Drive into pallet 01. Lift fully with **Q**, reverse with **S** to the blue stop, then **W+A** into the marked bend. Lower with **X** onto bed 02. Reverse home and lower fully. |
+| Quarry HX 07 excavator · €200 | West bulk pier | Load the teal bin from the amber pile. Follow the sequence above. |
+| Waypost · €360 | Airport departures, left of check-in to gate 1 | Hold **W** to taxi to runway 27. **W+Q** rotates at 22 m/s. **A/D** bank, **W/S** adjust throttle, **Q/X** change altitude. Fly to Bosco or hold **Shift** for guidance. Press **Space** within 100 m to drop mail. Press again for the automatic approach to 09. **Space** cancels before final descent. |
+| Gabbiano · €320 | Airport departures, right of check-in to gate 2 | **Space** selects Guide. Climb to 100 m with **Q**. Over the boat, descend with **X** to 14 m and release the controls for six seconds. Guide back, climb to 100 m and descend onto the H. For manual flight use **W/S** for thrust, **A/D** to turn, **Shift** to brake. |
+
+**Touch:** use the left stick for both axes, the right buttons to operate the brakes, auxiliary controls and tools. The phone displays the instrument guide and lets you cycle stations. The active duty keeps the phone on that page. Select weather and time before boarding. Finish other jobs, service calls or a police search before starting.
+
+**Handoff and saves:** park, then use **F/E** or the gold action to collect your pay. Each handoff makes one entry in Wallet. Completing the six jobs once pays **€1,540**. Replays earn another fee. Fleet records the count and fastest simulated time for each trade, including the rail wait. An idle rail wait runs at 5×. To quit early use **Pause → Abandon duty → Confirm exit**. Loading a save from an unfinished duty resumes on foot at the gate without paying for that run. Earlier saves start with an empty logbook.
+
+**Operating limits:** the rail duty runs on the viaduct between Centrale and Belvedere. The halt is for passenger exchange. The two cargo machines work inside their staff piers, with steering assistance on the forklift bend and return. The excavator works from fixed tracks. The tug operates within the bay. Air traffic clears for a player's flight. Outside protected climbs and approaches, the plane flies at 100–135 m over the inland region, and the helicopter at 100–124 m with an additional corridor over the city and water. The plane uses guided taxi, landing and parking. The helicopter can descend at the rescue site and its pad.
 
 ### A drive beyond the city
 
@@ -40,7 +62,7 @@ In **Free roam**, press **O** or open **Phone → Outings**. Start **Postcards f
 
 Park near each stop and **press F or tap the gold action button on foot**. Choose **Outings** to change the next stop. The fourth stamp pays **€400**. Current stamps, the chosen destination, elapsed time, completed outings and best time travel with the save. The timer stops when you open the phone or pause. Replay for another fee or abandon the current run to unlock other jobs. Clear any pursuit before collecting a stamp.
 
-Open **M → Region** or tap the minimap and **Region**. Use **R** inside the map to switch between city and regional views. Pick a label, pin, destination button or number key to set GPS. An active outing manages its route through the phone. These are connected roads with no fast travel. Aircraft follow a circuit over the airfield; the runway is restricted and aircraft are scenery in this release.
+Open **M → Region** or tap the minimap and **Region**. Use **R** inside the map to switch between city and regional views. Pick a label, pin, destination button or number key to set GPS. An active outing manages its route through the phone. These are connected roads with no fast travel. Watch the aircraft from the terminal. Use the two Fleet gates for player-operated flights.
 
 ### A night at Miraggio
 
@@ -121,6 +143,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
+[Land, Sea and Air checks](OPEN_WORLD_PLAN.md#phase-8-verification) cover all six duties on a continuous trip, 29 Chromium exercises and 30 stereo audio scenarios. The independent archive is `dist/releases/Porto-Lume-Land-Sea-and-Air.zip` (20,513,841 bytes, SHA-256 `b8c03313d821040b87574e187f680cc0c732eb78bfad9eed9fe56094de6e1438`).
+
 [Beyond the City checks](OPEN_WORLD_PLAN.md#phase-7-verification) include a continuous **4.52 km drive** in the red R:TN, 151 m on foot, all four stamps and the walk through the terminal. All 23 production browser exercises and 17 offline audio scenarios passed. At 840 × 546 on High, short GTX 1650 samples at all four stops ran at **60 FPS**. The busiest of these four sampled views was the cooperative at 117 calls and 348,435 submitted triangles. Wider views looking back into the city cost more. Touch checks used Chromium emulation; performance on a physical phone remains unmeasured. The local release is `dist/releases/Porto-Lume-Beyond-the-City.zip` (20,478,124 bytes).
 
 [After Dark checks](OPEN_WORLD_PLAN.md#phase-6-verification) cover local time, weather transitions, wet braking, the six stations, club geometry, the walk to the decks and the payment after reload. The station sample measured **60 FPS, 136 calls and 420,459 submitted triangles** on High at 840 × 546 on a GTX 1650. The thunderstorm sample on Via Marina measured 221 calls and 518,138 triangles. Touch and rotation checks used Chromium emulation. Run `npm run test:audio` in `web/` with local Chromium to exercise the offline audio renders.
@@ -152,7 +176,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For Beyond the City, run these commands in the local `game/beyond-the-city` checkout. The public `main` branch contains the showcase.
+For Land, Sea and Air, run these commands in the local `game/land-sea-and-air` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -173,7 +197,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 7 checklist](OPEN_WORLD_PLAN.md#phase-7-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 8 checklist](OPEN_WORLD_PLAN.md#phase-8-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

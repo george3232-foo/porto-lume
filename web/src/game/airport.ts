@@ -349,7 +349,7 @@ export function buildAirport(w: StreetsWorld) {
       [29, -343],
       [8, -345],
       [29, -323],
-      [18, -350],
+      [29, -350],
     ]) {
       const a = 942 + s * u;
       block(a, z, 2.33, 1.35, 0.79, teak);
@@ -507,7 +507,7 @@ export function buildAirport(w: StreetsWorld) {
     );
     root.visible = range < 540;
     detail.visible = Math.hypot(eye.x - 942, eye.z + 336) < 133;
-    fly(t, reduced, eye, range);
+    fly(t, reduced, eye, range, w.scene.userData.airborne);
     for (const o of root.children) if (o !== detail && o !== field) o.visible = range < 235 || far.includes(o);
     for (const o of field.children) o.visible = range < 235 || far.includes(o);
     if (!root.visible) return;

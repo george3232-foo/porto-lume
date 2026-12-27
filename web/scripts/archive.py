@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Beyond the City
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Land, Sea and Air
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,6 +27,30 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
+
+Land, Sea and Air  /  Phase 08
+Choose Free roam. Press I or open Phone > Fleet. Select a vehicle, set GPS,
+travel to its gate and board on foot with F/E. Press V to switch views.
+W/S drive, A/D steer, Q/X lift or lower, Shift brakes, Space operates a tool.
+On touch use the left stick and the labelled controls. Open Fleet during a duty
+for instructions. Park and hand over with F/E to collect one receipt. Pause >
+Abandon duty ends an incomplete run without pay. Loading an unfinished duty
+returns you to the gate on foot. Your logbook keeps completed runs and bests.
+
+Mira (EUR 220) - West quay. Brake inside 7.5 m of the orange tender. Hook it
+below 1 knot, pivot and tow it home. Secure below 1 knot within 3 m of port.
+Black Cherry (EUR 260) - Centrale platform 1. Wait for the train. Drive west
+with W, brake at Belvedere, Space to cycle doors. Reverse with S and repeat.
+Quay 25 (EUR 180) - East pier. W into 01, Q to lift, S to the blue stop,
+W+A to turn left, X to unload, S to reverse home and X to lower fully.
+Quarry HX 07 (EUR 200) - West pier. W extends, Space scoops, Q raises,
+D slews, S pulls back, Space tips, A returns and X lowers to park.
+Waypost (EUR 360) - Departures gate 1. W taxis to 27, W+Q takes off. Fly to
+Bosco or hold Brake to follow the mail route. Space drops, then Space again
+requests guided landing on 09. Space cancels guidance before final descent.
+Gabbiano (EUR 320) - Gate 2. Space for Guide, Q to climb to 100 m. Over the
+boat descend with X to 14 m. Release controls for the six-second winch cycle.
+Guide and climb again. Descend onto the airport pad before handing over.
 
 Beyond the City  /  Phase 07
 In Free roam, press O or tap Phone > Outings. Start Postcards from Porto Lume

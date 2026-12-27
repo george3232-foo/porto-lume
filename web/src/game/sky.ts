@@ -265,7 +265,9 @@ export function createSky(w: StreetsWorld, renderer: T.WebGLRenderer) {
     fog.color.r += flash * 0.17;
     fog.color.g += flash * 0.26;
     fog.color.b += flash * 0.42;
-    fog.density = 0.0056 + 0.0028 * dark + 0.0016 * overcast + 0.005 * c.rain + 0.027 * haze;
+    // Lighter sea haze above the rooftops; leave rain, mist and night intact.
+    const above = scene.userData.airborne ? T.MathUtils.smoothstep(camera.position.y, 35, 100) : 0;
+    fog.density = 0.0056 - 0.0012 * above + 0.0028 * dark + 0.0016 * overcast + 0.005 * c.rain + 0.027 * haze;
     ambient.color.lerpColors(a.sky, b.sky, f).lerp(rainSky, 0.48 * gloom);
     ambient.groundColor.lerpColors(a.ground, b.ground, f);
     ambient.intensity = lerp(a.fill, b.fill, f) * (1 + 0.16 * gloom) + flash * 1.25;
