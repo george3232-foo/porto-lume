@@ -174,8 +174,23 @@
 .app-wallpaper > div {
   padding: 14px 16px;
   max-width: 68%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 4px;
+}
+#apps .dispatch-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: auto 10px 10px auto;
+  padding: 8px 10px;
+  font-size: 14px;
+  border-radius: 14px;
+  box-shadow:
+    0 3px 9px #06243c66,
+    inset 0 1px #fff6;
 }
 .app-wallpaper small,
 .app-lead span,
@@ -382,6 +397,9 @@
     justify-content: center;
     padding: var(--top) var(--right) var(--bottom) var(--left);
   }
+  .app-wallpaper > div {
+    padding: 9px 12px;
+  }
   #device {
     border-width: 5px;
     border-radius: 28px;
@@ -438,6 +456,12 @@
   #device.home .app-wallpaper {
     height: min(58dvh, 236px);
     align-items: flex-start;
+    flex-direction: column;
+  }
+  #apps .dispatch-link {
+    margin-inline: 10px;
+    align-self: stretch;
+    justify-content: center;
   }
   .app-wallpaper .coast-art {
     height: 70%;

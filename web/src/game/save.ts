@@ -1,3 +1,4 @@
+import { validRecord, type Record5 } from './record';
 import { validDaily, type Daily } from './daily';
 import { inRegion } from './region';
 import type { Journey } from './journey';
@@ -5,6 +6,7 @@ import { PARK, type Pose } from './layout';
 export interface Save {
   version: 1;
   daily?: Daily;
+  order?: Record5;
   saved: number;
   hero: Pose;
   seat: number;
@@ -15,6 +17,7 @@ export interface Save {
 const key = 'portolume.firstStreets.v1';
 const required = ['version', 'saved', 'hero', 'seat', 'first', 'cars', 'story'];
 const extended = [...required, 'daily'];
+const latest = [...extended, 'order'];
 const poseFields = ['x', 'y', 'z', 'yaw'];
 const carFields = [...poseFields, 'id', 'lights', 'distance'];
 const lastPart = [1, 0, 2, 10, 1, 0];
@@ -72,7 +75,8 @@ function validStory(s: unknown): s is Save['story'] {
   )
     return false;
   if (typeof free !== 'boolean' || (free && chapter === 5) || night !== (chapter === 3 && !free)) return false;
-  if (wanted !== 0 && !(wanted === 2 && (free || chapter === 5 || (chapter === 4 && part === 1)))) return false;
+  if (!between(wanted, 0, 5) || !Number.isInteger(wanted)) return false;
+  if (wanted && !free && chapter !== 5 && !(chapter === 4 && part === 1 && wanted === 2)) return false;
   const timed = part > 0 && (chapter === 2 || chapter === 3);
   if (timed) {
     if (free || !between(seconds, 0, chapter === 2 ? 100 : 165) || seconds === 0) return false;
@@ -81,7 +85,7 @@ function validStory(s: unknown): s is Save['story'] {
 }
 export function validGame(v: unknown): v is Save {
   if (
-    (!fields(v, required) && !fields(v, extended)) ||
+    (!fields(v, required) && !fields(v, extended) && !fields(v, latest)) ||
     v.version !== 1 ||
     !between(v.saved, 1, 8.64e15) ||
     !Number.isInteger(v.saved) ||
@@ -99,6 +103,21 @@ export function validGame(v: unknown): v is Save {
     if (v.daily.shift !== null && ((!v.story.free && v.story.chapter !== 5) || v.story.manual !== null))
       return false;
   }
+  if ('order' in v) {
+    if (!validRecord(v.order)) return false;
+    const { active, held } = v.order;
+    if (held.includes(v.seat as number)) return false;
+    const hunt = v.story.wanted > 0 && (v.story.free || v.story.chapter === 5);
+    const { known, capture, pursuit, search, vehicle, calls, stage } = v.order;
+    if (!!known !== hunt || (!hunt && (capture || pursuit || search || vehicle !== -1))) return false;
+    if (hunt && (capture > 4.5 || search > 4 + v.story.wanted)) return false;
+    if (active === 'aid' && stage === 1 && !calls[0]) return false;
+    if (
+      active &&
+      ((!v.story.free && v.story.chapter !== 5) || v.story.manual || !validDaily(v.daily) || v.daily.shift)
+    )
+      return false;
+  } else if (v.story.wanted !== 0 && v.story.wanted !== 2) return false;
   const remaining = new Set<number>(PARK.map((p) => p.id));
   if (typeof v.seat !== 'number' || (v.seat !== -1 && !remaining.has(v.seat))) return false;
   for (const c of v.cars) {

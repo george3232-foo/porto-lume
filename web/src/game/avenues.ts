@@ -132,7 +132,8 @@ export function buildAvenues(w: World, kit: Kit, signs: GuideSigns) {
       const mid = (x + x1) / 2;
       lamp(mid + 8, z + side * 6.19, 0, -side);
       hydrant(x + 11, z - side * 6.1);
-      if (j < 4) palm(mid - 5, z - side * 6.25, 5 + rnd());
+      // Leave a break in the palm line at the upper clinic windows.
+      if (j < 4) palm(mid === 272 && z === -196 ? 253 : mid - 5, z - side * 6.25, 5 + rnd());
       else cypress(mid - 5, z - side * 6.23, 4.5 + rnd());
     }
     flush();

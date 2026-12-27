@@ -1,3 +1,4 @@
+import { damageArt } from './damage';
 import { deckY } from './region';
 import * as T from 'three';
 import { PARK, type Car, type World } from './layout';
@@ -99,6 +100,7 @@ function rig(car: Car) {
     openAt: 0.3,
     gauges,
     lights,
+    damage: damageArt(car, sprung, headset, eye, body),
     base: bike ? 1.41 : truck ? 3.38 : 2.34,
     limit: bike ? 19 : truck ? 18 : 28,
     power: bike ? 7.8 : truck ? 4.8 : 8.7,
@@ -138,19 +140,27 @@ export function createDrive(w: World, fleet: T.Group[]) {
     const r = rigs.get(car)!,
       v = car.speed,
       s = abs(v);
+    const damage = car.damage ?? 0,
+      loss = damage < 25 ? 0 : Math.min(1, damage / 100),
+      disabled = damage >= 100;
     r.brake = handbrake || v * axis < 0;
-    r.gas = r.brake ? 0 : abs(axis);
-    const cap = axis < 0 ? (r.truck ? 4.5 : r.bike ? 3.5 : 7) : r.limit;
+    r.gas = r.brake || disabled ? 0 : abs(axis);
+    const cap = (axis < 0 ? (r.truck ? 4.5 : r.bike ? 3.5 : 7) : r.limit) * (1 - 0.68 * loss);
     if (r.brake) car.speed = slow(v, dt * (handbrake ? (r.truck ? 8 : 11) : (r.truck ? 11 : 15) * abs(axis)));
-    else if (axis)
+    else if (axis && !disabled && (!loss || s <= cap))
       car.speed =
         Math.sign(axis) *
-        min(cap, s + dt * r.power * abs(axis) * (axis < 0 ? 0.63 : 1) * (1 - 0.82 * (s / cap) ** 2));
+        min(
+          cap,
+          s +
+            dt * r.power * (1 - 0.76 * loss) * abs(axis) * (axis < 0 ? 0.63 : 1) * (1 - 0.82 * (s / cap) ** 2),
+        );
     else car.speed = slow(v, dt * (1.15 + 0.053 * s + 0.003 * s * s));
     // Bound yaw rate as speed rises; low-speed lock remains tight enough for alleys.
     const lock = r.bike ? 0.57 : r.truck ? 0.635 : 0.594;
     const maxRate = (r.bike ? 1.98 : r.truck ? 1.21 : 1.68) * (handbrake ? 1.42 : 1);
-    const target = turn * Math.atan(tan(lock) / Math.hypot(1, (s * tan(lock)) / (r.base * maxRate)));
+    const target =
+      turn * (1 - 0.35 * loss) * Math.atan(tan(lock) / Math.hypot(1, (s * tan(lock)) / (r.base * maxRate)));
     car.steer = damp(car.steer, target, !turn ? 14 : r.truck ? 6.6 : 10, dt);
     const curvature = tan(car.steer) / r.base;
     r.slip = damp(r.slip, handbrake && s > 3 ? -turn * 0.43 : 0, handbrake ? 7 : 5, dt);
@@ -214,10 +224,13 @@ export function createDrive(w: World, fleet: T.Group[]) {
       r.brake = false;
       r.gas = r.accel = r.slip = 0;
     }
-    r.lights(car.lights, r.brake, speed, steer, time);
+    const damage = car.damage ?? 0,
+      broken = damage >= 45;
+    r.damage(time, inside);
+    r.lights(car.lights, r.brake, speed, steer, time, broken);
     if (occupied) {
       driver = car;
-      beam.intensity = car.lights ? (r.bike ? 72 : 148) : 0;
+      beam.intensity = car.lights ? (broken ? (r.bike ? 0 : 74) : r.bike ? 72 : 148) : 0;
       const nose = r.bike ? 0.66 : r.truck ? 3.18 : 2.04;
       beam.position.set(
         car.x + nose * sin(yaw),
@@ -230,7 +243,7 @@ export function createDrive(w: World, fleet: T.Group[]) {
       beam.intensity = 0;
       driver = null;
     }
-    if (inside) r.gauges?.(steer, speed, r.gas);
+    if (inside) r.gauges?.(steer, speed, r.gas, damage >= 100);
     const dtSafe = min(0.1, dt),
       lateral = (speed * speed * tan(steer)) / r.base;
     r.roll = damp(r.roll, Math.tanh(lateral / 14) * (r.bike ? -0.32 : r.truck ? 0.071 : 0.049), 8, dtSafe);
@@ -241,7 +254,8 @@ export function createDrive(w: World, fleet: T.Group[]) {
       r.spring -= h * (230 * r.heave + 19 * r.spring);
       r.heave += h * r.spring;
     }
-    r.sprung.position.y = max(-0.065, min(0.075, r.heave)) + (occupied ? 0.002 * sin(time * 26) : 0);
+    r.sprung.position.y =
+      max(-0.065, min(0.075, r.heave)) + (occupied && damage < 100 ? 0.002 * sin(time * 26) : 0);
     // The suspension follows each tyre. Also align bodywork and the cockpit
     // to the deck's tangent so long vehicles stay seated on the viaduct.
     const grade = car.z < -640 ? Math.atan((deckY(car.x + 1) - deckY(car.x - 1)) * 0.5) : 0;
@@ -250,7 +264,10 @@ export function createDrive(w: World, fleet: T.Group[]) {
       s = sin(yaw);
     for (const { pivot, part, x, z, r: radius } of r.wheels) {
       const support = w.height(car.x - x * s - z * c, car.z + x * c - z * s, car.y);
-      pivot.position.y = radius + max(-0.13, min(0.15, support - car.y));
+      // Compress the trailing tyre in support space, outside the spinning hub.
+      const flat = damage >= 75 && x > 0 && (r.bike || z >= 0) && (!r.truck || x > 1.5);
+      pivot.scale.y = flat ? 0.77 : 1;
+      pivot.position.y = radius * pivot.scale.y + max(-0.13, min(0.15, support - car.y));
       pivot.rotation.y = x < 0 ? -Math.atan(tan(steer) / (1 + (z * tan(steer)) / r.base)) : 0;
       part.rotation.z = car.distance / radius;
     }

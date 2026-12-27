@@ -1,5 +1,5 @@
 import type { Motor, Resident } from './life';
-import type { Car, Pose, Spot, Target } from './layout';
+import type { Car, Pose, Spot, Target, Traffic } from './layout';
 import { NX, NZ, a1, A1_LENGTH, blocks, deckY, flare, highway, avenues } from './region';
 import { dist, type StreetsWorld } from './spatial';
 
@@ -89,7 +89,7 @@ export function createRegionalLife(
   all: Motor[],
   motor: (id: number, x: number, z: number, yaw: number) => Motor,
   circuit: (l: number, r: number, b: number, t: number, reverse: boolean, xs: number[], zs: number[]) => Lane,
-  gap: (p: Spot, b: Motor | Car) => number,
+  gap: (p: Spot, b: Traffic | Car) => number,
 ) {
   const residents: Resident[] = [],
     traffic: Motor[] = [];
@@ -187,7 +187,7 @@ export function createRegionalLife(
         }
       }
       // Probe the real lane through bends, including the change in radius on A1.
-      const probe = (b: Car | Motor | Target) => {
+      const probe = (b: Car | Traffic | Target) => {
         if (b === c || abs(b.x - c.x) > reach + 6 || abs(b.z - c.z) > reach + 6) return;
         const start = max(2, dist(c, b) - 4);
         for (let h = start; h < min(reach + 1, room + 2.1, start + 9); h += 0.85) {
@@ -200,6 +200,7 @@ export function createRegionalLife(
       };
       for (const b of traffic) probe(b);
       for (const b of w.parked) probe(b);
+      for (const b of w.responders) probe(b);
       if (!player.car) probe(player);
       else if (!w.parked.includes(player.car)) probe(player.car);
       const last = all[all.length - 1];

@@ -22,7 +22,23 @@ import {
 import { placeName } from './navigation';
 import { PLACES, type Target } from './layout';
 
+import type { Law } from './law';
+import { calls, equipment, type Assignment } from './record';
+import { assignments, clinic, desk, garage, incidentGoal } from './incidents';
+import { repairCost } from './support';
+import { dist } from './spatial';
+
+const destinations = { clinic, desk, garage };
+const dispatchTitles = {
+  dispatch: 'Dispatch',
+  incidents: 'City incidents',
+  services: 'Emergency services',
+  fleet: 'Vehicles & GPS',
+  gear: 'Gear & controls',
+};
+type DispatchPage = keyof typeof dispatchTitles;
 interface Bridge {
+  law: Law;
   story: Journey;
   saves: Saves;
   play(): void;
@@ -34,7 +50,7 @@ interface Bridge {
   riding(): boolean;
   capture(): HTMLCanvasElement;
 }
-type Screen = 'home' | 'counter' | 'confirm' | App;
+type Screen = 'home' | 'counter' | 'confirm' | DispatchPage | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -110,6 +126,7 @@ export class Phone {
       return;
     }
     if (this.screen === 'home' || this.screen === 'counter') this.bridge.play();
+    else if (this.screen in dispatchTitles && this.screen !== 'dispatch') this.render('dispatch');
     else this.render('home');
   }
   private home() {
@@ -117,11 +134,138 @@ export class Phone {
       d = s.daily,
       p = this.bridge.target();
     const title = d.shift ? offers[d.shift.job].name : placeName(p.x, p.z);
-    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+  }
+  private dispatch() {
+    const { law, story: s } = this.bridge,
+      { r } = law,
+      active = r.active && assignments[r.active],
+      goal = incidentGoal(r, this.bridge.target(), s.wanted);
+    const units = calls
+      .map((k) => {
+        const status = law.support.rescue.status(k);
+        return status ? `${k} · ${status}` : '';
+      })
+      .filter(Boolean);
+    return (
+      (s.wanted
+        ? lead(
+            `Wanted · ${s.wanted} / 5`,
+            law.visible ? 'In sight' : 'Under search',
+            'Break the line of sight and move away from your last known position.',
+          ) +
+          (s.active
+            ? note('Story pursuit · Break sight for six seconds.')
+            : btn('surrender', `Surrender · ${cash(law.fee)} fine`, 'warn'))
+        : '') +
+      (active && goal
+        ? `<section class="app-panel">${card(active.name, active.description, cash(active.pay))}<div class="app-stop current">${card(`Stage ${r.stage + 1} / ${r.active === 'seal' ? 5 : 3}`, goal.task)}</div>${split(btn('close', 'Continue', 'mint'), btn('abandon', 'Abandon', 'warn'))}</section>`
+        : item('dispatch:incidents', 'City incidents', `3 assignments · ${r.wins} completed`)) +
+      item('dispatch:services', 'Emergency services', units.join(' / ') || 'Ambulance, fire & towing') +
+      item(
+        'dispatch:fleet',
+        'Vehicles & GPS',
+        r.held.length ? `${r.held.length} held · Visit the police desk` : 'Condition, repairs & destinations',
+      ) +
+      item('dispatch:gear', 'Gear & controls', `Health ${s.health} · Armour ${r.armour} · ${cash(s.money)}`) +
+      note(`${r.escapes} escapes · ${r.arrests} arrests · ${cash(r.fines)} in fines`)
+    );
+  }
+  private incidents() {
+    const { story: s } = this.bridge;
+    const blocked = this.bridge.riding()
+      ? 'Step off transit or cancel your wait first.'
+      : s.wanted
+        ? 'Lose the patrol before starting an incident.'
+        : !s.allowToggle
+          ? 'Finish your current run first.'
+          : '';
+    return (
+      (blocked ? note(blocked) : s.active ? btn('roam', 'Switch to free roam to start', 'gold') : '') +
+      (Object.keys(assignments) as Assignment[])
+        .map((id) => {
+          const a = assignments[id];
+          return `<section class="app-panel">${card(a.name, a.description, cash(a.pay))}${blocked || s.active ? '' : btn('incident:' + id, 'Start incident', 'mint')}</section>`;
+        })
+        .join('')
+    );
+  }
+  private services() {
+    const { law, story: s } = this.bridge,
+      rescue = law.support.rescue,
+      riding = this.bridge.riding();
+    const request = (kind: 'ambulance' | 'tow', label: string) =>
+      riding || rescue.busy(kind) ? '' : btn('call:' + kind, label, 'mint');
+    return (
+      (riding ? note('Step off transit or cancel your wait to call for help.') : '') +
+      `<section class="app-panel">${card('Ambulance', `Health ${s.health} · Stay near the pickup for treatment. Up to €12.`, rescue.status('ambulance') || 'Ready')}${request('ambulance', 'Call ambulance')}</section>` +
+      `<section class="app-panel">${card('Recovery', 'Leave your current or nearest damaged vehicle at the pickup. Roadside repairs cost up to 65% of the garage quote, rounded up.', rescue.status('tow') || 'Ready')}${request('tow', 'Call tow truck')}</section>` +
+      card(
+        'Fire brigade',
+        'Automatic response. Get out and keep clear of the wreck.',
+        rescue.status('fire') || 'Ready',
+      ) +
+      note('Close the phone to let crews travel.')
+    );
+  }
+  private fleet() {
+    const { law } = this.bridge,
+      p = this.bridge.target();
+    return (
+      item('gps:desk', 'Police desk', 'Release held vehicles here on foot when clear.', 'GPS') +
+      split(btn('gps:clinic', 'Clinic · GPS'), btn('gps:garage', 'Garage Vela · GPS')) +
+      law.cars
+        .map((car) => {
+          const held = law.r.held.includes(car.id),
+            damage = car.damage ?? 0;
+          const state = held
+            ? 'Held · Police desk'
+            : car === p.car
+              ? 'Driving'
+              : `${placeName(car.x, car.z)} · ${Math.round(dist(p, car))} m`;
+          const detail = car.burning
+            ? 'Engine fire'
+            : damage
+              ? `Garage repair ${cash(repairCost(car))}`
+              : 'No damage';
+          return item('locate:' + car.id, car.name, `${state} · ${detail}`, `${100 - damage}% ›`);
+        })
+        .join('') +
+      note('Tap a vehicle for directions. Held vehicles need release at the desk.')
+    );
+  }
+  private gear() {
+    const {
+      law: { r },
+      story: s,
+    } = this.bridge;
+    return (
+      lead(`${cash(s.money)} cash · Health ${s.health}`, `Armour ${r.armour} / 100`) +
+      (s.wanted
+        ? note('Purchases are unavailable while wanted.')
+        : split(
+            btn('buy:armour', 'Refill armour · €35', 'mint'),
+            btn('buy:ammo', 'Restock all · €24', 'gold'),
+          )) +
+      card('Equipment', 'Tab gear wheel · 1–6 equip · 0 holster') +
+      card('Combat', 'J or left click attack · K lock · G guard · Q dodge · X cover · U reload') +
+      note('Magazine / reserve') +
+      equipment
+        .map((g, i) =>
+          card(
+            `${i + 1} · ${g.name}`,
+            r.slot === i ? 'Equipped' : '',
+            g.size ? `${r.ammo[i]} / ${r.spare[i]}` : 'Melee',
+          ),
+        )
+        .join('')
+    );
   }
   private jobs() {
     const s = this.bridge.story,
       d = s.daily;
+    if (this.bridge.law.r.active)
+      return item('dispatch', 'Incident in progress', 'Finish or abandon your incident before taking a shift.');
     if (d.shift) {
       const { job, leg } = d.shift,
         o = offers[job];
@@ -299,6 +443,16 @@ export class Phone {
     const s = this.bridge.story,
       d = s.daily;
     switch (screen) {
+      case 'dispatch':
+        return this.dispatch();
+      case 'incidents':
+        return this.incidents();
+      case 'services':
+        return this.services();
+      case 'gear':
+        return this.gear();
+      case 'fleet':
+        return this.fleet();
       case 'home':
         return this.home();
       case 'counter':
@@ -344,7 +498,7 @@ export class Phone {
           card(...(tips[s.chapter] as [string, string])) +
           item(
             'app:jobs',
-            'Lume Dispatch',
+            'Lume Jobs',
             d.completed
               ? `${d.completed} shifts complete. ${cash(d.earnings)} earned. Check today’s offers.`
               : 'Looking for work? Try Workshop breakfast. Sofia needs a hand at the bakery.',
@@ -388,7 +542,9 @@ export class Phone {
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : apps[next][0];
+          : next in dispatchTitles
+            ? dispatchTitles[next as DispatchPage]
+            : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -462,9 +618,48 @@ export class Phone {
   private action(action: string) {
     const [op, arg] = action.split(':'),
       i = Number(arg),
-      { story: s, saves } = this.bridge,
+      { story: s, saves, law } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'dispatch':
+        this.render((arg || 'dispatch') as DispatchPage);
+        break;
+      case 'incident':
+        if (!this.bridge.riding() && s.allowToggle && !s.active && law.start(arg as Assignment))
+          this.bridge.play();
+        else $('pAlert').textContent = 'Unavailable right now. Check for an active call or job.';
+        break;
+      case 'abandon':
+        if (law.r.active)
+          this.confirm(
+            'Abandon incident?',
+            'You’ll forfeit the reward. Any pursuit will continue.',
+            'Abandon',
+            () => {
+              law.cancel();
+              this.bridge.play();
+            },
+          );
+        break;
+      case 'surrender':
+        if (s.wanted)
+          this.confirm(
+            'Surrender?',
+            `You’ll be taken to the police desk and fined ${cash(law.fee)}. Your vehicle may be held.`,
+            'Surrender',
+            () => {
+              law.surrender();
+              this.bridge.play();
+            },
+          );
+        break;
+      case 'buy':
+        if (!s.wanted && (arg === 'armour' || arg === 'ammo')) this.render('gear', law.buy(arg));
+        break;
+      case 'call':
+        if (!this.bridge.riding() && (arg === 'ambulance' || arg === 'tow'))
+          this.render('services', law.call(arg));
+        break;
       case 'close':
         this.bridge.play();
         break;
@@ -478,8 +673,8 @@ export class Phone {
         this.pending?.run();
         break;
       case 'roam':
-        s.toggle();
-        this.render('jobs');
+        if (s.active && s.allowToggle && !this.bridge.riding()) s.toggle();
+        this.render(this.screen);
         break;
       case 'take':
         if (!this.bridge.riding() && s.enlist(i)) this.bridge.play();
@@ -495,12 +690,25 @@ export class Phone {
           },
         );
         break;
+      case 'gps':
+      case 'locate':
       case 'route': {
         if (!s.allowToggle) {
           $('pAlert').textContent = 'Finish the current run before changing routes.';
           break;
         }
-        s.manual = arg === 'flat' ? { ...PLACES.home } : counter(arg as Venue);
+        const point =
+          op === 'gps'
+            ? destinations[arg as keyof typeof destinations]
+            : op === 'locate'
+              ? law.r.held.includes(i)
+                ? desk
+                : law.cars.find((c) => c.id === i)
+              : arg === 'flat'
+                ? PLACES.home
+                : counter(arg as Venue);
+        if (!point) break;
+        s.manual = { x: point.x, z: point.z };
         this.bridge.save();
         this.bridge.play();
         break;

@@ -26,6 +26,7 @@ export function stepCity(
     story.clock += dt;
     synchronizeTram(w, tram, story.clock);
     const encounter = life.step(dt, story.clock, { ...passage.target, y: 5 }, 0);
+    story.law?.step(dt, passage.target, encounter, 0, true);
     passage.step();
     return { target: passage.target, encounter, respawn: '', hit: false };
   }
@@ -34,9 +35,12 @@ export function stepCity(
   w.approach?.(player.target, dt);
   const impact = player.step(dt, t),
     target = player.target;
-  const encounter = life.step(dt, t, target, story.wanted);
+  const law = story.law;
+  const level = law?.allowed && story.wanted < 2 ? 0 : story.wanted;
+  const encounter = life.step(dt, t, target, level, law?.r.known ?? undefined);
   const hit = impact > 3.6 && story.collisionDelay <= 0;
   const respawn = story.step(dt, target, encounter, impact);
+  if (!respawn) law?.step(dt, target, encounter, impact, !!passage?.active);
   passage?.step();
   return { target, encounter, respawn, hit };
 }

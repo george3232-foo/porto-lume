@@ -63,6 +63,8 @@ export function terrain(x: number, z: number) {
 export class StreetsWorld implements World {
   scene = new T.Scene();
   parked: Car[] = [];
+  player?: Spot;
+  responders: Traffic[] = [];
   traffic: Traffic[] = [];
   tram: Traffic = {
     x: 0,
@@ -208,10 +210,16 @@ export class StreetsWorld implements World {
     };
     if (actor !== 'camera') {
       for (const c of this.parked) vehicle(c);
-      if (actor !== 'traffic') for (const c of this.traffic) vehicle(c);
+      if (actor !== 'traffic') {
+        for (const c of this.traffic) vehicle(c);
+        for (const c of this.responders) vehicle(c);
+      }
       vehicle(this.tram);
     }
     return deepest > 1e-5;
+  }
+  viewBlocked(x: number, z: number, y: number, ignore?: Car) {
+    return this.pushout(x, z, 0.045, y - 0.036, y + 0.042, 'player', ignore);
   }
   staticBlocked(x: number, z: number, r: number, y: number, top = y + 1.62) {
     return this.pushout(x, z, r, y + 0.05, top, 'camera');

@@ -22,6 +22,8 @@ export const PARK = [
   { id: 2, name: 'Relay PX24', x: -66, z: 4.96, yaw: -Math.PI / 2 },
 ] as const;
 export type Car = Pose & {
+  damage?: number;
+  burning?: boolean;
   id: number;
   name: string;
   root: T.Group;

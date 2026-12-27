@@ -358,7 +358,10 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       if (min(tram.x, end) < crossing.east + margin && max(tram.x, end) > crossing.west - margin)
         room = min(room, ahead);
     }
-    const near = traffic.filter((b) => b !== c && abs(c.x - b.x) < reach + 6 && abs(c.z - b.z) < reach + 6);
+    const near: Traffic[] = traffic.filter(
+      (b) => b !== c && abs(c.x - b.x) < reach + 6 && abs(c.z - b.z) < reach + 6,
+    );
+    for (const b of w.responders) if (abs(c.x - b.x) < reach + 6 && abs(c.z - b.z) < reach + 6) near.push(b);
     // Follow a moving vehicle at a time gap. Only apply this to the same
     // lane; the swept samples below also catch crossing cars and turns.
     const ux = sin(c.yaw),
@@ -545,16 +548,21 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     }
     return aim;
   }
-  function pursuit(dt: number, p: Target, wanted: number, out: Encounter) {
+  function standDown() {
+    if (cop) {
+      traffic.splice(traffic.indexOf(cop), 1);
+      cop = undefined;
+    }
+    lastSeen = goal = undefined;
+    visible = false;
+  }
+  function pursuit(dt: number, p: Target, wanted: number, out: Encounter, report?: Spot) {
     if (!wanted) {
-      if (cop) {
-        traffic.splice(traffic.indexOf(cop), 1);
-        cop = undefined;
-        lastSeen = goal = undefined;
-      }
+      if (cop) standDown();
       return;
     }
-    if (!cop) dispatch(p);
+    if (report) lastSeen = report;
+    if (!cop) dispatch(report ? { ...p, ...report, y: w.height(report.x, report.z) } : p);
     const c = cop;
     if (!c) return;
     nextPlan -= dt;
@@ -593,7 +601,12 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       dx = sin(c.yaw) * ds,
       dz = -cos(c.yaw) * ds;
     const nose = { x: c.x + dx + sin(c.yaw) * 1.28, z: c.z + dz - cos(c.yaw) * 1.28 };
-    if (traffic.some((b) => b !== c && gap(nose, b) < 0.92) || gap(nose, tram) < 0.98 || touch < 2.28)
+    if (
+      w.responders.some((b) => gap(nose, b) < 0.92) ||
+      traffic.some((b) => b !== c && gap(nose, b) < 0.92) ||
+      gap(nose, tram) < 0.98 ||
+      touch < 2.28
+    )
       c.speed = 0;
     else {
       const m = w.move(c.x, c.z, dx, dz, 0.89, c.y, 'traffic', c.yaw, c.length);
@@ -609,7 +622,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       cool = 1.25;
     }
   }
-  function step(dt: number, t: number, player: Target, wanted: number): Encounter {
+  function step(dt: number, t: number, player: Target, wanted: number, report?: Spot): Encounter {
     eye = player;
     locals.step(dt, t, player);
     cool -= dt;
@@ -646,7 +659,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     previousSpeed = car ? player.speed : 0;
     for (const d of drivers) drive(d, dt, player, t);
     regional.step(dt, player);
-    pursuit(dt, player, wanted, out);
+    pursuit(dt, player, wanted, out, report);
     return out;
   }
   function commuters(t: number, tramState = tramService(tram, t)) {
@@ -655,6 +668,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   reset();
   return {
     step,
+    standDown,
     traffic,
     waterfront,
     regional,

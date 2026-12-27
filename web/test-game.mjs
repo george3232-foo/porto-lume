@@ -1,3 +1,10 @@
+import { checkLaw } from './scripts/law-check.mjs';
+import { checkClinic } from './scripts/clinic-check.mjs';
+import { checkDamage } from './scripts/damage-check.mjs';
+import { checkBackup } from './scripts/backup-check.mjs';
+import { checkRescue } from './scripts/rescue-check.mjs';
+import { Law } from './src/game/law';
+import { buildClinic } from './src/game/clinic';
 import { checkDaily } from './scripts/daily-check.mjs';
 import { checkInteriors } from './scripts/interior-check.mjs';
 import { newDay } from './src/game/daily';
@@ -47,6 +54,8 @@ w.bounds();
 const updateDistricts = buildCity(w);
 buildLandmarks(w);
 const interiors = buildRooms(w);
+buildClinic(w);
+checkClinic(w);
 checkLandmarks(w);
 checkExpansion(w, updateDistricts);
 checkRoutes();
@@ -82,6 +91,11 @@ const journey = new Journey(
   () => {},
   () => {},
 );
+w.traffic = life.traffic;
+checkDamage(w, drive);
+checkBackup(w);
+checkRescue(w);
+const law = new Law(w, journey, player, life, controls, { knock() {}, note() {} }, () => {});
 const blank = { copDistance: Infinity, impact: 0, seen: false, nearMiss: false };
 const dt = 1 / 60;
 let patrolSteps = 0,
@@ -340,6 +354,8 @@ assert(residual.hit);
 assert(w.blocked(w.tram.x, w.tram.z, 0.3, 0));
 // The first vehicle is also capable of a closed street circuit and all three rigs can reverse, stop and be boarded again.
 life.reset();
+// A new test run starts with undamaged vehicles. The preceding live delivery can scrape the Relay.
+law.reset();
 w.traffic = [];
 w.tram.x = -118;
 for (const [i, c] of drive.cars.entries()) Object.assign(c, spawns[i], { speed: 0, steer: 0, distance: 0 });
@@ -445,15 +461,18 @@ journey.step(6, suspect, { ...blank, copDistance: 20, seen: true }, 0);
 assert.equal(journey.wanted, 2);
 journey.step(7, suspect, blank, 0);
 assert.equal(journey.wanted, 0);
-atGoal(null);
-assert.equal(journey.chapter, 5);
-assert(journey.money > 1200);
-await checkSaves();
+// Check the scripted detention rule while its mission is still active.
+const beforeDetention = journey.snapshot();
 journey.chase();
 assert.match(
   journey.step(7, { ...suspect, speed: 0 }, { ...blank, copDistance: 2, seen: true }, 0),
   /Detained/,
 );
+journey.restore(beforeDetention);
+atGoal(null);
+assert.equal(journey.chapter, 5);
+assert(journey.money > 1200);
+await checkSaves();
 life.step(dt, 0, player.target, 0);
 assert(!life.traffic.some((c) => c.police));
 // Test both approaches to the platform and each landing at walking speed,
@@ -683,6 +702,7 @@ function resetForWork() {
     night: false,
   });
   journey.daily = newDay();
+  law.reset();
   controls.forward = controls.right = 0;
   controls.down = (k) => k === 'ShiftLeft';
   life.reset();
@@ -826,3 +846,5 @@ driveShift(2, [
   ],
 ]);
 console.log('Life in Porto Lume verification complete.');
+checkLaw({ w, drive, journey, law, resetForWork, player, controls, ticks, walk, driveTowards, brake });
+console.log('Law and Disorder verification complete.');

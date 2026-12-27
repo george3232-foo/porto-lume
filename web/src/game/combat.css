@@ -1,0 +1,330 @@
+/* Equipment selection pauses simulation, just like the phone. */
+#wheel {
+  --size: min(84vw, 76dvh, 450px);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: radial-gradient(circle, #102a3ce6, #112d4177);
+  text-align: center;
+}
+#wheelItems {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+#wheelItems::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px dashed #ffe1a39c;
+  box-shadow:
+    0 0 0 18px #84d8df11,
+    inset 0 0 0 18px #84d8df11;
+}
+#wheelItems button {
+  position: absolute;
+  translate: -50% -50%;
+  width: 31%;
+  min-height: 26%;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  font-size: clamp(12px, calc(var(--size) * 0.041), 18px);
+  padding: 5px;
+  background: #0c3046;
+  border: 1px solid #a1c5c5;
+  border-radius: 22%;
+  box-shadow: 0 6px 24px #081f386e;
+}
+#wheelItems .stow {
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  width: 26%;
+  color: var(--mint);
+}
+#wheelItems button:hover,
+#wheelItems [aria-pressed='true'] {
+  background: #ffcb65;
+  color: var(--ink);
+  border-color: var(--cream);
+}
+#wheelItems svg {
+  width: calc(var(--size) * 0.11);
+  justify-self: center;
+}
+#wheelItems small {
+  position: absolute;
+  top: 9%;
+  left: 10%;
+  opacity: 0.8;
+  font-size: 0.73em;
+}
+#wheelItems span {
+  opacity: 0.85;
+  font-size: 0.8em;
+}
+#closeGear {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+}
+#gearGuide {
+  display: grid;
+  gap: 2px;
+  line-height: 1.2;
+  font-size: 14px;
+  background: var(--glass);
+  border-radius: 12px;
+  padding: 10px;
+  justify-self: center;
+}
+#gearGuide b {
+  font-size: 17px;
+  color: var(--gold);
+}
+@media (max-height: 510px) {
+  #wheel {
+    --size: min(88dvh, 53vw);
+    grid-template-columns: var(--size) auto;
+    align-items: center;
+    gap: 6vw;
+  }
+  #gearGuide {
+    font-size: 12px;
+  }
+}
+#dispatchInfo,
+#equipment {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+  font-weight: 600;
+}
+#dispatchInfo {
+  padding-top: 5px;
+  line-height: 1.2;
+}
+.wanted #dispatchInfo {
+  color: var(--gold);
+}
+#capture {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff33;
+  margin: 5px 0 0;
+  overflow: hidden;
+}
+#captureBar,
+#opponentHp {
+  display: block;
+  height: 100%;
+  background: #ff816e;
+}
+#equipment {
+  position: absolute;
+  right: var(--right);
+  top: calc(var(--top) + 54px);
+  padding: 8px 14px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 14px;
+}
+#tool {
+  color: var(--cream);
+}
+#rounds,
+#stance {
+  text-align: right;
+}
+#rounds {
+  color: var(--gold);
+}
+#injury {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 7vh #d95e3896;
+}
+#reticle {
+  position: absolute;
+  translate: -50% -50%;
+  width: 21px;
+  height: 21px;
+  border: 2px solid #fff6d6dd;
+  border-radius: 50%;
+  box-shadow:
+    0 0 2px #142d3b,
+    inset 0 0 2px #142d3b;
+  display: grid;
+  place-content: center;
+}
+#reticle i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  background: var(--cream);
+  border-radius: 50%;
+  box-shadow: 0 0 3px #121d27;
+}
+#reticle.ready {
+  border-color: var(--gold);
+  scale: 1.08;
+}
+#reticle.hit i {
+  width: 12px;
+  height: 12px;
+  background: var(--gold);
+}
+#opponent {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  background: var(--glass);
+  border-radius: 4px;
+  font-size: 11px;
+  overflow: hidden;
+  text-transform: capitalize;
+}
+#opponentName {
+  display: block;
+  padding: 3px 8px;
+}
+#opponentHp {
+  height: 3px;
+}
+#loadout {
+  bottom: calc(var(--bottom) + 76px);
+  right: var(--right);
+  border-radius: 15px;
+  color: var(--gold);
+}
+#fight {
+  bottom: calc(var(--bottom) + 69px);
+  right: var(--right);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+#fight button,
+.armed #loadout {
+  height: 51px;
+  width: 60px;
+  padding: 0;
+  border-radius: 15px;
+  font-size: 13px;
+}
+#fight button[aria-pressed='true'],
+#fight button.down {
+  color: var(--mint);
+  background: #126864;
+}
+#fight #strike {
+  grid-area: 2/3;
+  background: var(--gold);
+  color: var(--ink);
+}
+#fight #strike.down {
+  background: #ff9b57;
+}
+.armed #loadout {
+  bottom: var(--bottom);
+  right: calc(var(--right) + 130px);
+}
+.armed #jump,
+.armed #run {
+  width: 60px;
+  height: 51px;
+  bottom: var(--bottom);
+}
+.armed #run {
+  right: calc(var(--right) + 65px);
+}
+.armed.touch #use {
+  bottom: calc(var(--bottom) + 188px);
+}
+.armed #pin {
+  opacity: 0.6;
+}
+@media (max-width: 900px), (max-height: 540px) {
+  #equipment {
+    font-size: 12px;
+    padding: 6px 9px;
+    gap: 2px 5px;
+  }
+  #dispatchInfo {
+    font-size: 12px;
+  }
+  .wanted #wallet {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  #stars {
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) and (min-height: 541px) {
+  #equipment {
+    top: calc(var(--top) + 84px);
+    font-size: 11px;
+    gap: 1px 5px;
+    max-width: 132px;
+  }
+  .armed #toast,
+  .wanted #toast {
+    top: calc(var(--top) + 146px);
+    max-width: 87vw;
+  }
+  .armed #objective,
+  .wanted #objective {
+    max-width: calc(100vw - 162px);
+  }
+  #fight button,
+  .armed #loadout,
+  .armed #jump,
+  .armed #run {
+    width: min(16vw, 59px);
+    font-size: 12px;
+  }
+  .armed #loadout {
+    right: calc(var(--right) + min(32vw, 118px) + 10px);
+  }
+  .armed #run {
+    right: calc(var(--right) + min(16vw, 59px) + 5px);
+  }
+  .armed #readout {
+    max-width: 32vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 540px) {
+  #equipment {
+    top: calc(var(--top) + 44px);
+  }
+  .armed.touch #use {
+    right: calc(var(--right) + 200px);
+    bottom: calc(var(--bottom) + 46px);
+    max-width: 36vw;
+  }
+  .armed.touch #toast {
+    bottom: calc(var(--bottom) + 94px);
+    max-width: 34vw;
+  }
+  .armed.touch #readout {
+    max-width: calc(100vw - 344px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #injury {
+    display: none;
+  }
+  #reticle.ready {
+    scale: 1;
+  }
+}

@@ -34,7 +34,7 @@ export class Input {
     };
     if (this.touch) touch();
     const keys =
-      'KeyW KeyS KeyA KeyD KeyV KeyF KeyM KeyH KeyJ KeyL KeyE KeyR KeyK KeyC KeyB KeyN KeyP Digit1 Digit2 Digit3 ArrowUp ArrowDown ArrowLeft ArrowRight Space Escape ShiftLeft ShiftRight Enter Backspace Tab'.split(
+      'KeyW KeyS KeyA KeyD KeyV KeyF KeyM KeyH KeyJ KeyL KeyE KeyR KeyK KeyC KeyB KeyN KeyP KeyQ KeyG KeyX KeyU Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 ArrowUp ArrowDown ArrowLeft ArrowRight Space Escape ShiftLeft ShiftRight Enter Backspace Tab'.split(
         ' ',
       );
     addEventListener('keydown', (e) => {
@@ -54,6 +54,7 @@ export class Input {
     });
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', release);
+    addEventListener('mouseup', (e) => this.held.delete('Mouse' + e.button));
     const rotate = (dx: number, dy: number) => {
       this.yaw += clamp(dx, -120, 120) * 0.004;
       this.pitch = clamp(this.pitch - dy * 0.0034, -1.41, 0.98);
@@ -61,6 +62,11 @@ export class Input {
     };
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.active) return;
+      if (e.pointerType === 'mouse' && (e.button === 0 || e.button === 2)) {
+        const id = 'Mouse' + e.button;
+        this.held.add(id);
+        this.act(id);
+      }
       if (e.pointerType === 'touch') touch();
       if (look !== -1) return;
       look = e.pointerId;
@@ -108,11 +114,20 @@ export class Input {
         el.classList.add('down');
       };
     }
-    for (const el of document.querySelectorAll<HTMLElement>('[data-key]'))
+    for (const el of document.querySelectorAll<HTMLElement>('[data-key]')) {
+      // Browsers only synthesize click for the primary touch. Other fingers
+      // must be able to pause, dodge and use actions while moving or aiming.
+      el.onpointerdown = (e) => {
+        if (this.active && e.pointerType === 'touch' && !e.isPrimary) {
+          e.preventDefault();
+          this.act(el.dataset.key!);
+        }
+      };
       el.onclick = () => {
         el.blur();
         this.act(el.dataset.key!);
       };
+    }
     const up = (e: PointerEvent) => {
       if (look === e.pointerId) look = -1;
       if (joy === e.pointerId) {

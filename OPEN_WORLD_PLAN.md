@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified locally on `game/life-in-porto-lume`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified on `game/law-and-disorder`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | Phase 5: Law and Disorder · police, wanted levels, combat, damage and emergency services. |
+| Next milestone | **Phase 6: After Dark** · dynamic time, weather, nightlife, sound and radio. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 4 acceptance criteria](#phase-4-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 5 acceptance criteria](#phase-5-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -1454,7 +1454,33 @@ Each new shift test starts independently with €120. The same 60 Hz simulation 
 
 ---
 
-## 28. Preserving our current work
+## 28. Phase 5: Law and Disorder
+
+Independent release on `game/law-and-disorder` from `9d2d598`. [Technical brief](PHASE_5_BUILD_PROMPT.md). In free roam use **Phone → Dispatch → City incidents**. The five introductory missions retain the original scripted rules. Equipment, enforcement, traffic, shift and service logic share the fixed 60 Hz simulation.
+
+### Phase 5 acceptance criteria
+
+- [x] Witness reports and street officers, vehicle pursuit, roadblock, tactical van, search helicopter and offshore launch across five wanted levels. Break contact for gradual search decay. Arrest or surrender leads to the staffed police desk, a fine and possible vehicle impound.
+- [x] The harbour ledger (€220), Red seal (€580) and Signal 112 (€140) with GPS, interactions, cancellation, nonviolent options and one payment per completion.
+- [x] Six equipment choices, armour, lock-on, guard, dodge, cover, magazine and reserve ammunition, reloading, hit reactions and recoverable knockdowns. Switch perspectives. Keep residents out of target selection.
+- [x] All three vehicles show reversible damage and lose performance after serious impacts. A disabled motor can catch fire. Working fire, tow and medical crews, Garage Vela repairs and clinic recovery.
+- [x] Save and restore calls, injuries, armour, equipment, car condition, incident stage, impound and search status. Preserve existing story, shifts, travel and old saves. Desktop keys and simultaneous touchscreen actions.
+
+### Phase 5 verification
+
+**Simulation.** Completed the negotiation at 100 health and the alternate route using four stun charges. Drove Red seal continuously with the real player controller, 728.0 m, three searches cleared, 100 health, €580 paid once. Restored an active Signal 112 call and completed the handoff. A separate escalation reached each star, lost each star in order when hidden, and checked detention, a €150 fine, impounded-car reload and zero-cash release. Drove a worn hatchback to a disabling collision. Verified fire response, towing, clinic recovery, ambulance billing and full repairs. Original story: 5/5, €1,735, 91.13 s time trial, 18.60 s pursuit. Original continuous city tour: 2,579.0 m driving and 164.7 m walking, both fares, 93.8 km/h on the A1, health 100. All five shifts reached their final payment.
+
+**Placement.** The clinic is on the east side of Centro Storico. Checked 129 support contacts (1 mm maximum gap), 26 collider edges, 183 walking samples, 3 × 2.897 m door clearance, 3.31 m canopy and 3.40 m ambulance-bay clearance. Moved one street palm and rechecked the upper ward against adjacent scenery: zero intruding triangles. Previous vehicle-door, interior, stair and transit tests remain in the suite.
+
+**Delivery.** All 14 Chromium checks passed on the built site, including the 11 earlier suites. Tested keyboard and touch, full save import and reload, two perspectives for all six equipment choices, three damaged cockpits, emergency arrivals and simultaneous movement, aim, fire and pause. No UI button overlaps across 360 × 640, 390 × 844, 412 × 915, their rotations, 840 × 546 and 1366 × 768. Mobile coverage is Chromium emulation. On the GTX 1650 at High, 840 × 546, Centrale averaged 60.00 FPS over 98 frame intervals, 135 draws and 420,433 submitted triangles. The five-star waterfront view registered 181 calls and 510,804 triangles; the in-game frame counter showed 45.25 FPS during the scripted exercise, including test overhead. Logs and views: `dist/qa/law-and-disorder/`. `npm test`, strict TypeScript, Prettier, Vite and diff checks passed.
+
+**Package:** `dist/releases/Porto-Lume-Law-and-Disorder.zip` · 20,399,638 bytes · SHA-256 `945a7633324f34781e2cd043a0bdc1dc75f06a54b5a2af47be8b59fb60adf564`. The extracted `start.py` launcher served both entries and all nine built assets on loopback 5210. The local and LAN previews on port 5208 served byte-identical pages and ZIP.
+
+**Scope.** Combat uses animated reactions and recoverable falls. Scuffs, broken glass, tyre compression, smoke and fire are reversible effects. The tow boom and spray are animated; vehicle delivery occurs on completion. Calls restart their route on load. Police searches persist, while individual combatants and pursuit vehicles are reconstructed. The launch and helicopter are response units. Player-controlled travel by water and air belongs to Phase 8. The public showcase and editable fleet remain unchanged.
+
+---
+
+## 29. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1462,7 +1488,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/life-in-porto-lume` · previous versions on `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/law-and-disorder` · previous versions on `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.

@@ -9,7 +9,7 @@ const ink = 0x182332,
 const { sin, cos, PI } = Math;
 // Bake each rigid assembly once. Cab coordinates are metres from the eye, facing -Z.
 type Point = [number, number, number];
-class Parts {
+export class Parts {
   positions: number[] = [];
   colors: number[] = [];
   add(g: T.BufferGeometry, color: number, x: number, y: number, z: number, rotation = new T.Quaternion()) {
@@ -135,10 +135,10 @@ export function cab(parent: T.Group, truck: boolean) {
   wheel.box(gold, 0, r, 0, 0.017, 0.042, 0.04);
   const rim = wheel.mesh(parent);
   rim.position.set(0, truck ? -0.487 : -0.452, -0.48);
-  return (steer: number, speed: number, gas: number) => {
+  return (steer: number, speed: number, gas: number, disabled = false) => {
     rim.rotation.set(truck ? -0.53 : -0.29, 0, -steer * 3.1);
     needles[0].rotation.z = 2.34 - Math.min(1, Math.abs(speed) / 36) * 4.68;
-    needles[1].rotation.z = 1.99 - Math.abs(speed) * 0.075 - gas * 0.99;
+    needles[1].rotation.z = disabled ? 2.34 : 1.99 - Math.abs(speed) * 0.075 - gas * 0.99;
   };
 }
 
@@ -266,8 +266,13 @@ export function lamps(parent: T.Group, headset: T.Group, id: number) {
   const headlights = front.mesh(bike ? headset : parent, false),
     brakes = tail.mesh(parent, false),
     reverse = bike ? null : back.mesh(parent, false);
-  return (on: boolean, stop: boolean, speed: number, steer: number, time: number) => {
-    headlights.visible = on;
+  return (on: boolean, stop: boolean, speed: number, steer: number, time: number, broken = false) => {
+    // Positive-Z lamp is the second lens baked into this private assembly.
+    headlights.geometry.setDrawRange(
+      0,
+      broken ? headlights.geometry.getAttribute('position').count / 2 : Infinity,
+    );
+    headlights.visible = on && !(bike && broken);
     brakes.visible = on || stop;
     brakes.material.color.setScalar(stop ? 1 : 0.46);
     if (reverse) reverse.visible = speed < -0.12;

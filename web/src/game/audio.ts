@@ -123,7 +123,7 @@ export class Soundscape {
       ? Math.min(0.051, speed * 0.009)
       : line
         ? 0.075
-        : car
+        : car && car.damage !== 100
           ? 0.1 + Math.min(speed * 0.005, 0.1)
           : 0;
     this.engine!.frequency.setTargetAtTime(frequency + 0.75 * Math.sin(t * 34), now, 0.045);

@@ -252,7 +252,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     for (const b of groups) b.count = 0;
     for (const c of cars) {
       const d = Math.hypot(c.x - eye.x, c.z - eye.z);
-      if ((!hideBus || c.id !== 0) && (d < 112 || c.police)) vehicle(c, t, d < 48);
+      if (!c.police && (!hideBus || c.id !== 0) && d < 112) vehicle(c, t, d < 48);
     }
     for (const p of people) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z);

@@ -530,6 +530,16 @@ export function buildLandmarks(w: World) {
     pole(x, 3.28, -66.97, 0.84, 0.44, stone);
     w.box(x, -66.97, 0.77, 0.77, base, 3.72);
   }
+  // Public processing desk. Keep a clear approach and exits on both sides.
+  solid(108, base, -64.85, 2.88, 0.92, 0.72, blue);
+  solid(108, 1.04, -64.85, 3.06, 0.088, 0.83, ivory);
+  b(108, 0.23, -64.48, 2.86, 0.07, 0.04, brass);
+  sign('POLIZIA', 108, 0.49, -64.46, 1.64, 0.38, blue, white);
+  b(107.14, 1.128, -64.82, 0.48, 0.034, 0.24, ink);
+  b(107.14, 1.162, -64.82, 0.11, 0.17, 0.08, ink);
+  b(107.14, 1.262, -64.82, 0.58, 0.363, 0.081, ink);
+  for (const k of [-1, 1]) b(107.14 + k * 0.15, 1.49, -64.775, 0.19, 0.022, 0.018, brass);
+  for (let i = 0; i < 3; i++) b(108.96, 1.128 + i * 0.035, -64.93, 0.47, 0.035, 0.29, i === 1 ? ivory : wood);
   b(108, base, -69.51, 2.92, 3.27, 0.19, blue);
   for (const k of [-1, 1]) {
     b(108 + k * 0.68, 0.55, -69.39, 1.19, 2.52, 0.09, glass);

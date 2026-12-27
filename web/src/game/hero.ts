@@ -1,3 +1,5 @@
+import { equipment } from './gearArt';
+import type { ActionPose } from './responseTypes';
 import { coats } from './daily';
 import * as T from 'three';
 import type { HeroPose, World } from './layout';
@@ -26,6 +28,7 @@ const tau = PI * 2;
 // One vertex-coloured batch per moving part. Profiles are [height, x radius,
 // z radius, z offset, x offset]; four sides give a rectangular section.
 type Ring = [number, number, number, number?, number?];
+export type PartFactory = typeof part;
 function part(parent: T.Object3D, mat: T.Material, name: string, x = 0, y = 0, z = 0) {
   const geo = new T.BufferGeometry(),
     mesh = new T.Mesh(geo, mat);
@@ -558,6 +561,9 @@ export function createHero(w: World) {
   function draw(p: HeroPose, dt: number) {
     const seat = clamp(p.entry, 0, 1),
       t = p.time;
+    frame.visible = false;
+    first = p.first;
+    clock = t;
     root.visible = seat < 0.999;
     if (!root.visible) {
       ready = false;
@@ -658,6 +664,8 @@ export function createHero(w: World) {
         -0.09 * s,
         s * (0.105 + 0.045 * breath + 0.06 * step + 0.55 * air + 0.23 * reach),
       );
+      arm.visible = true;
+      palm.rotation.y = palm.rotation.z = 0;
       palm.rotation.x =
         0.23 + 0.04 * breath + step * (0.18 + 0.91 * run) + 0.12 * pump + 0.62 * air + 0.45 * seat;
     }
@@ -695,5 +703,167 @@ export function createHero(w: World) {
       attr.needsUpdate = true;
     }
   }
-  return { draw, wear, carry };
+  // Shared kit, two sets of anchors. The near-camera mitts share the actual
+  // vertex buffers, so even wardrobe changes during a fight carry across.
+  const frame = new T.Group();
+  frame.name = 'Luce • active equipment';
+  frame.visible = false;
+  w.scene.add(frame);
+  const { select, grip } = equipment(frame, part, mat);
+  const hands = limbs.map(({ palm, arm }) => {
+    const mitt = palm.clone();
+    mitt.castShadow = mitt.receiveShadow = false;
+    const cuff = arm.clone(false);
+    cuff.castShadow = cuff.receiveShadow = false;
+    frame.add(mitt, cuff);
+    return { mitt, cuff };
+  });
+  const left = new T.Vector3(),
+    right = grip.position,
+    downAxis = new T.Vector3(0, -1, 0),
+    axis = new T.Vector3(),
+    elbow = new T.Vector3(),
+    inverse = new T.Quaternion();
+  let first = false,
+    clock = 0;
+
+  // Solve a 27 cm sleeve and 28 cm forearm in jacket coordinates. The
+  // outward pole keeps the elbows clear of the chest as the wrists cross.
+  function reachHand(index: number, target: T.Vector3) {
+    const { arm, palm, s } = limbs[index];
+    axis.copy(target).add(frame.position).sub(body.position).applyQuaternion(inverse).sub(arm.position);
+    const distance = clamp(axis.length(), 0.02, 0.5499);
+    axis.normalize();
+    const along = (distance * distance + 0.27 ** 2 - 0.28 ** 2) / (2 * distance);
+    elbow.set(s * 0.49, -1, 0.21);
+    elbow
+      .addScaledVector(axis, -axis.dot(elbow))
+      .setLength(Math.sqrt(0.27 ** 2 - along ** 2))
+      .addScaledVector(axis, along);
+    axis.multiplyScalar(distance).sub(elbow).normalize();
+    arm.quaternion.setFromUnitVectors(downAxis, elbow.normalize());
+    palm.quaternion.copy(arm.quaternion).invert();
+    axis.applyQuaternion(palm.quaternion);
+    palm.quaternion.setFromUnitVectors(downAxis, axis);
+  }
+
+  function action(pose: ActionPose | null, camera: T.PerspectiveCamera) {
+    if (!pose || !root.visible) {
+      frame.visible = false;
+      return;
+    }
+    const { gear, attack, reload } = pose,
+      baton = gear === 'baton',
+      melee = baton || gear === 'hands',
+      long = gear === 'scatter' || gear === 'carbine',
+      aim = +pose.aim,
+      block = +pose.guard,
+      cover = +pose.cover,
+      dash = pose.dodge < 0 ? 0 : sin(PI * pose.dodge),
+      strike = melee ? smoothstep(attack, 0, 0.34) * (1 - smoothstep(attack, 0.39, 1)) : 0,
+      kick = melee || attack < 0 ? 0 : 1 - smoothstep(attack, 0, 0.64),
+      load = smoothstep(reload, 0, 0.3) * (1 - smoothstep(reload, 0.68, 1)),
+      swap = smoothstep(reload, 0.23, 0.46) * (1 - smoothstep(reload, 0.49, 0.7)),
+      sway = 0.008 * sin(clock * 2.7) + 0.013 * motion * cos(tau * phase * 2);
+    frame.visible = true;
+    select(gear, attack, first);
+    root.rotation.y = -pose.yaw;
+    const drop = 0.04 + 0.26 * cover + 0.16 * dash;
+    hip.position.y -= drop;
+    body.rotation.set(
+      -0.11 - 0.18 * cover - 0.32 * dash - 0.1 * strike,
+      0.18 * strike - 0.12 * block,
+      -0.24 * dash,
+    );
+    head.rotation.x = clamp(pose.pitch, -0.55, 0.55) - body.rotation.x;
+    head.rotation.y = -body.rotation.y;
+    for (const { arm, thigh, shin, shoe, s } of limbs) {
+      arm.visible = !first;
+      // Preserve each ankle's gait contact while flexing into low cover.
+      const a = thigh.rotation.x,
+        b = a + shin.rotation.x,
+        z = 0.42 * (sin(a) + sin(b)) - 0.095 * s * (1 - motion),
+        y = 0.42 * (cos(a) + cos(b)) - drop,
+        bend = acos(clamp(hypot(y, z) / 0.84, 0, 1));
+      thigh.rotation.x = atan2(z, y) + bend;
+      shin.rotation.x = -2 * bend;
+      shoe.rotation.x += b - thigh.rotation.x + 2 * bend;
+    }
+    if (first) {
+      if (frame.parent !== w.scene) w.scene.add(frame);
+      frame.position.copy(camera.position);
+      frame.quaternion.copy(camera.quaternion);
+      frame.scale.setScalar(0.36);
+    } else {
+      if (frame.parent !== hip) hip.add(frame);
+      frame.position.set(0, 0.402, 0);
+      frame.quaternion.identity();
+      frame.scale.setScalar(1);
+      inverse.copy(body.quaternion).invert();
+    }
+    const half = Math.tan((camera.fov * PI) / 360),
+      width = first ? clamp(half * camera.aspect, 0.31, 0.94) : 1;
+    if (melee) {
+      const raised = first ? -0.29 * half : 0.058;
+      right.set(
+        (first ? 0.244 * width : 0.183) - width * (0.085 * strike + 0.067 * block),
+        raised + 0.107 * block + 0.092 * strike,
+        first ? -0.397 - 0.238 * strike : -0.284 - 0.23 * strike,
+      );
+      left.set(
+        first ? width * (-0.25 + 0.058 * block) : -0.172 + 0.067 * block,
+        raised + 0.036 + 0.087 * block - 0.08 * strike,
+        -0.348 - 0.063 * block,
+      );
+      grip.rotation.set(-0.55 - 1.34 * strike, 0, (first ? -0.17 : -0.4) + 1.35 * block + 0.71 * strike);
+    } else {
+      const pitch = first ? 0 : clamp(pose.pitch, -0.72, 0.72),
+        reach = first ? 0.47 + 0.065 * aim : long ? 0.272 : 0.395 + 0.064 * aim;
+      right.set(
+        first ? width * (0.236 - 0.147 * aim) : 0.123 - 0.045 * aim,
+        first
+          ? -(long ? 0.148 : 0.104) - half * (0.236 - 0.095 * aim)
+          : -0.042 + 0.116 * aim + sin(pitch) * reach,
+        -cos(pitch) * reach + 0.04 * kick + 0.05 * load,
+      );
+      grip.rotation.set(
+        pitch + (first ? 0.065 : 0) + 0.14 * kick + 0.3 * load - 0.18 * (1 - aim) * (first ? 0 : 1),
+        (first ? 0.195 * width : 0) + 0.33 * load,
+        0.57 * load,
+        'YXZ',
+      );
+    }
+    right.y += sway - 0.051 * dash - 0.038 * cover + 0.033 * kick + 0.043 * load;
+    right.x -= 0.053 * dash + 0.045 * load;
+    grip.rotation.z -= 0.27 * dash;
+    if (!melee) {
+      left.set(-0.046, -0.018, long ? -0.193 : -0.044);
+      left.x -= 0.081 * swap;
+      left.y -= 0.11 * load + 0.162 * swap;
+      left.z += load * (long ? 0.061 : 0.056);
+      left.applyQuaternion(grip.quaternion).add(right);
+    } else left.y += sway - 0.086 * dash - 0.035 * cover;
+    for (let i = 0; i < 2; i++) {
+      const target = i ? right : left,
+        { mitt, cuff } = hands[i];
+      mitt.visible = cuff.visible = first;
+      if (!first) {
+        reachHand(i, target);
+        continue;
+      }
+      axis
+        .set((i ? 1 : -1) * width * 0.44, -half * 0.61, -0.085)
+        .sub(target)
+        .normalize();
+      mitt.position.copy(target).addScaledVector(axis, 0.28);
+      mitt.quaternion.setFromUnitVectors(downAxis, axis.negate());
+      // Keep the elbow seam closed even at the far end of a jab. Extend
+      // only the sleeve, leaving the watch, fingers and grip at true scale.
+      axis.set((i ? 1 : -1) * width * 0.55, -half * 0.77, -0.06).sub(mitt.position);
+      cuff.scale.y = axis.length() / 0.27;
+      cuff.position.copy(mitt.position).add(axis);
+      cuff.quaternion.setFromUnitVectors(downAxis, axis.normalize().negate());
+    }
+  }
+  return { draw, wear, carry, action };
 }

@@ -1,3 +1,4 @@
+import type { Law } from './law';
 import { newDay, post } from './daily';
 import { offers, nextShift, workAction, workGoal } from './work';
 import { locations, serviceAt } from './venues';
@@ -32,6 +33,7 @@ export type Goal = { point: Spot | null; task: string; radius: number; kerbDepth
 export const cash = (n: number) => '€' + Math.round(n).toLocaleString('en-GB');
 export const duration = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export class Journey {
+  law?: Law;
   daily = newDay();
   chapter = 0;
   part = 0;
@@ -58,6 +60,7 @@ export class Journey {
     return !this.free && this.chapter < missionNames.length;
   }
   get name() {
+    if (this.law?.name) return this.law.name;
     if (this.daily.shift) return offers[this.daily.shift.job].name;
     return this.active
       ? missionNames[this.chapter]
@@ -72,13 +75,15 @@ export class Journey {
     return this.chapter === 3 && this.part > 0 && this.active;
   }
   get allowToggle() {
-    return !this.wanted && !this.sprint && !this.delivering && !this.daily.shift;
+    return !this.law?.r.active && !this.wanted && !this.sprint && !this.delivering && !this.daily.shift;
   }
   get lost() {
     return Math.max(0, Math.ceil(6 - this.hidden));
   }
   goal(p: Target): Goal {
     const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
+    const assignment = this.law?.goal(p);
+    if (assignment) return assignment;
     if (this.manual && !this.wanted) {
       const place = serviceAt(this.manual);
       if (place) return go(this.manual, locations[place].name + ' · Walk in through the south door.', 1.6);
@@ -94,7 +99,7 @@ export class Journey {
           : 'Lose the patrol. Break their line of sight.',
       );
     if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
-    if (!this.active) return go(null, 'Open your phone for jobs and places to visit.');
+    if (!this.active) return go(null, 'Open your phone for Dispatch, jobs and places.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -238,8 +243,9 @@ export class Journey {
     if (this.collisionDelay <= 0 && (impact > 5.4 || enc.impact > 5.4)) {
       this.health = clamp(this.health - Math.round(Math.max(impact, enc.impact) * 1.15), 0, 100);
       this.collisionDelay = 1.2;
-      if (!this.active && !this.wanted && enc.impact > 10) this.chase();
+      if (!this.law && !this.active && !this.wanted && enc.impact > 10) this.chase();
     }
+    if (this.law && (this.health <= 0 || (this.wanted && !this.active))) return '';
     if (this.health <= 0) return 'Back from the clinic';
     if (this.wanted) {
       this.escape += dt;

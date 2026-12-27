@@ -138,6 +138,7 @@ export class View {
     if (limit < wanted - 0.001 && this.w.boomLength(this.focus, p) < d - 0.001) return false;
     if (this.inVehicle(this.w.tram, 4.2)) return false;
     for (const v of this.w.traffic) if (this.inVehicle(v, v.length > 6 ? 3.4 : 2)) return false;
+    for (const v of this.w.responders) if (this.inVehicle(v, 3.4)) return false;
     for (const v of this.w.parked) if (this.inVehicle(v, 3.5)) return false;
     this.cam.position.copy(p);
     this.distance = d;
@@ -264,7 +265,15 @@ export class View {
     this.cam.lookAt(this.focus);
     return location;
   }
-  set(target: Target, pose: HeroPose, inside: boolean, seat: (c: Car) => T.Vector3, dt: number) {
+  set(
+    target: Target,
+    pose: HeroPose,
+    inside: boolean,
+    seat: (c: Car) => T.Vector3,
+    dt: number,
+    armed = false,
+    cover = false,
+  ) {
     const car = target.car,
       drive = car && inside,
       first = this.first && (inside || pose.entry === 0);
@@ -294,7 +303,7 @@ export class View {
           ? Math.atan((deckY(target.x + 1) - deckY(target.x - 1)) * 0.5) * Math.sin(a)
           : 0,
       pitch = clamp(input.pitch + slope, first ? -1.33 : -1.24, first ? 1.24 : 0.54);
-    const lift = drive ? (car.id === 2 ? 1.72 : 1.25) : 1.39,
+    const lift = drive ? (car.id === 2 ? 1.72 : 1.25) : cover ? 1.11 : armed ? 1.53 : 1.39,
       oy = drive ? target.y : pose.y;
     if (!pose.grounded || drive || Math.abs(this.eyeY - oy) > 0.45) this.eyeY = oy;
     else this.eyeY = ease(this.eyeY, oy, 19, dt);
@@ -305,7 +314,7 @@ export class View {
       else
         this.cam.position.set(
           pose.x + 0.065 * Math.sin(a),
-          this.eyeY + 1.61 + headBob,
+          this.eyeY + (cover ? 1.33 : 1.61) + headBob,
           pose.z - 0.065 * Math.cos(a),
         );
       this.cam.rotation.set(pitch, -a, 0, 'YXZ');
@@ -325,6 +334,12 @@ export class View {
           Math.cos(a) * h,
         )
         .add(this.focus);
+      if (armed && !drive) {
+        // Offset the third-person boom before testing the complete path.
+        const shoulder = this.cam.aspect < 1 ? 0.48 : 0.78;
+        this.desired.x += Math.cos(a) * shoulder;
+        this.desired.z += Math.sin(a) * shoulder;
+      }
       // A shorter boom stays below the station roof. In tight doorways, put
       // the camera at eye height so it cannot clip through the character.
       const platform = !drive && pose.y > 4 && pose.z < -10 && pose.z > -15 && Math.abs(pose.x) < 9;
@@ -334,7 +349,12 @@ export class View {
       if (!drive && this.distance < 1.02) {
         this.cam.position.set(pose.x, this.eyeY + 1.61 + headBob, pose.z);
       }
-      this.cam.rotation.set(pitch - (platform ? 0.1 : 0), -a, 0, 'YXZ');
+      this.cam.rotation.set(
+        pitch - (platform ? 0.1 : 0),
+        -a + (armed && !drive && this.distance > 1 ? (this.cam.aspect < 1 ? 0.035 : 0.06) : 0),
+        0,
+        'YXZ',
+      );
       this.lens(
         ease(
           this.fov,

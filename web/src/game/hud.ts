@@ -6,12 +6,35 @@ import { blocks, highway } from './region';
 import { approaches, inside, locations, serviceAt } from './venues';
 import { destinations, placeName, roads, route, snap, stops } from './navigation';
 import { cash, Journey, type Card, type Goal } from './journey';
-import { type Spot, type Target } from './layout';
+import { PLACES, type Spot, type Target } from './layout';
+import type { Law } from './law';
+import type { UnitKind } from './responseTypes';
+import { calls } from './record';
+import { assignments, clinic, desk } from './incidents';
 
 const gold = '#ffca5a',
   mint = '#66e4d6',
   paper = '#fff0cf',
   ink = '#0b2636';
+const blue = '#71c8ff',
+  danger = '#ff7966';
+const beacons: Record<UnitKind, [string, string]> = {
+  patrol: [blue, '!'],
+  tactical: ['#a1aaff', 'T'],
+  barrier: [blue, '×'],
+  helicopter: ['#c0e8ff', 'H'],
+  coastguard: ['#73eaff', 'C'],
+  ambulance: [mint, '+'],
+  fire: [danger, 'F'],
+  tow: ['#ffad51', 'T'],
+};
+const facilities = [
+  { p: clinic, name: 'Clinic', symbol: '+', color: mint },
+  { p: desk, name: 'Police desk', symbol: 'P', color: blue },
+];
+function facilityAt(point: Spot | null) {
+  return point && facilities.find((f) => dist(point, f.p) < 0.1);
+}
 const at = (t: Spot, u: Spot, angle = 0) => {
   const dx = t.x - u.x,
     dz = t.z - u.z;
@@ -150,6 +173,7 @@ export class HUD {
   constructor(
     private w: StreetsWorld,
     private story: Journey,
+    private law: Law,
   ) {
     this.base = baseMap(w);
     this.hints(false);
@@ -190,15 +214,7 @@ export class HUD {
       this.onChange();
     };
     this.chart.addEventListener('pointerdown', (e) => {
-      if (!story.allowToggle) {
-        label(
-          $('maptip'),
-          story.daily.shift
-            ? 'Finish or cancel your shift in Jobs.'
-            : 'Complete the current run before changing routes.',
-        );
-        return;
-      }
+      if (this.routeLocked()) return;
       const b = this.chart.getBoundingClientRect(),
         s = b.width / this.chartWidth;
       const pos = {
@@ -224,7 +240,11 @@ export class HUD {
       } else {
         const nearest = this.city ? destinations.find((d) => dist(pos, d.p) * s < 15) : undefined;
         const badge = this.city ? this.districtLabels.find(inside) : undefined;
-        story.manual = nearest?.p ?? (badge ? destinations[badge.index].p : snap(pos).q);
+        const facility = facilities.find((f) => {
+          const pin = !this.city && f.p === desk ? PLACES.police : f.p;
+          return dist(pos, pin) * s < (this.city ? 12 : 8);
+        });
+        story.manual = nearest?.p ?? (badge ? destinations[badge.index].p : (facility?.p ?? snap(pos).q));
       }
       this.onChange();
     });
@@ -237,28 +257,39 @@ export class HUD {
       this.onChange();
     };
     $('clear').onclick = () => {
+      if (this.routeLocked()) return;
       story.manual = null;
       this.onChange();
     };
   }
-  private select(p: Spot) {
-    if (!this.story.allowToggle) {
-      label(
-        $('maptip'),
-        this.story.daily.shift
-          ? 'Finish or cancel your shift in Jobs.'
+  private routeLocked() {
+    if (this.story.allowToggle) return false;
+    label(
+      $('maptip'),
+      this.story.daily.shift
+        ? 'Finish or cancel your shift in Jobs.'
+        : this.law.r.active
+          ? 'Finish or cancel the incident first.'
           : 'Complete the current run before changing routes.',
-      );
-      return;
-    }
+    );
+    return true;
+  }
+  private select(p: Spot) {
+    if (this.routeLocked()) return;
     this.story.manual = { ...p };
     this.onChange();
   }
   onChange = () => {};
+  private fighting = false;
+  private free = false;
   hints(car: boolean) {
+    this.fighting = this.law.combat.drawn;
+    this.free = this.law.allowed;
     const controls = car
       ? ['WASD|Drive', 'Space|Brake', 'L|Lights', 'M|Map', 'P|Phone']
-      : ['WASD|Move', 'Shift|Run', 'Space|Jump', 'M|Map', 'P|Phone'];
+      : this.fighting
+        ? ['J|Attack', 'K|Lock', 'G|Guard', 'Q|Dodge', 'Tab|Gear', '0|Stow']
+        : ['WASD|Move', 'Shift|Run', this.free ? 'Tab|Gear' : 'Space|Jump', 'M|Map', 'P|Phone'];
     $('hints').innerHTML = controls
       .map((s) => {
         const [k, v] = s.split('|');
@@ -316,6 +347,27 @@ export class HUD {
         ctx.fillText(symbol, a.x, a.z + 1);
       }
     };
+    const law = this.law,
+      r = law.r,
+      streets = !wide || !this.transit;
+    const size = wide && this.city ? clamp((8 * c.width) / c.clientWidth, 17, 28) : 16;
+    const ring = (q: Spot, radius: number, color: string, shade = false) => {
+      const pos = point(q);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.z, radius, 0, 2 * Math.PI);
+      if (shade) {
+        ctx.fillStyle = color + '24';
+        ctx.fill();
+      }
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    };
+    const lastSeen = streets && this.story.wanted && !law.visible && r.known;
+    if (lastSeen && law.radius > 0) ring(lastSeen, law.radius * s, blue, true);
     if (goal.point) {
       const line = (wide ? itinerary(p, goal.point) : this.path).map(point);
       stroke(ctx, line, '#402b2b', 12);
@@ -422,20 +474,50 @@ export class HUD {
       }
     } else {
       if (!wide || !this.city) for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
-      for (const c of this.w.parked)
-        if (c !== p.car && (!wide || !this.city))
+      for (const f of facilities) {
+        // Waterfront already has a P pin on the forecourt.
+        if (f.p === desk && (!wide || !this.city)) continue;
+        mark(f.p, size, f.color, f.symbol);
+      }
+      for (const c of law.cars) {
+        if (c === p.car) continue;
+        if (r.held.includes(c.id)) {
+          if (wide && this.city) ring(c, size + 6, danger);
+          else mark(c, size, danger, '×');
+        } else if (!wide || !this.city)
           mark(c, wide ? 14 : 11, mint, c.id === 0 ? 'R' : c.id === 8 ? 'S' : 'T');
+      }
       if (!wide)
         for (const [i, s] of platforms.entries())
           mark(platformPoint(i), 13, s.line === '03' ? coral : teal, s.line === '03' ? 'T' : 'B');
     }
     for (const q of this.w.traffic) {
-      if (q.police) mark(q, 17, '#fc654e', '!', paper);
-      else if (q.length > 6 && (this.transit || !wide)) mark(q, wide ? 15 : 8, teal, wide ? 'B' : '');
+      if (q.police) continue; // Primary patrol is already in law.units.
+      if (q.length > 6 && (this.transit || !wide)) mark(q, wide ? 15 : 8, teal, wide ? 'B' : '');
       else if (!wide) mark(q, 3, '#ffeed0');
     }
     if (this.transit || !wide) mark(this.w.tram, wide ? 15 : 8, coral, wide ? 'T' : '');
-    if (goal.point) mark(goal.point, wide ? 15 : 13, gold, '•');
+    if (streets) {
+      if (lastSeen) mark(lastSeen, size, blue, '?');
+      // Hollow rings stay at the dispatch coordinates as crews travel.
+      for (const [i, target] of r.calls.entries()) if (target) ring(target, size + 11, beacons[calls[i]][0]);
+      for (const unit of law.units) {
+        if (!unit.active) continue;
+        const [color, symbol] = beacons[unit.kind];
+        mark(unit, size, color, symbol);
+      }
+      for (const officer of law.combat.officers)
+        if (officer.hp > 0 && dist(p, officer) < 75) mark(officer, 8, blue);
+      for (const rival of law.combat.rivals) if (rival.hp > 0) mark(rival, 10, danger);
+      if (!wide)
+        for (const crew of law.support.people)
+          if (law.support.team.includes(crew))
+            mark(crew, 7, crew.role === 'medic' ? mint : crew.role === 'firefighter' ? danger : gold);
+    }
+    if (goal.point) {
+      if (streets && r.active) ring(goal.point, size + 5, gold);
+      else mark(goal.point, wide ? 15 : 13, gold, '•');
+    }
     if (wide && this.city) {
       const radius = clamp((11 * c.width) / c.clientWidth, 20, 39);
       for (const [i, d] of destinations.entries())
@@ -484,18 +566,23 @@ export class HUD {
     const district = destinations.findIndex((d) => manual && dist(manual, d.p) < 0.1);
     for (const [i, b] of Array.from($('destinations').children).entries())
       b.setAttribute('aria-pressed', String(i === district));
-    const stop = platforms[platformIndex(manual)];
+    const stop = platforms[platformIndex(manual)],
+      facility = facilityAt(manual);
     label(
       $('maptip'),
-      stop
-        ? `${routeName(stop.line)} · ${stop.name}`
-        : district >= 0
-          ? destinations[district].name
-          : manual
-            ? 'Waypoint set. Tap to move it.'
-            : this.transit
-              ? 'Select a stop for directions.'
-              : 'Tap a street or destination.',
+      facility
+        ? facility.name
+        : stop
+          ? `${routeName(stop.line)} · ${stop.name}`
+          : district >= 0
+            ? destinations[district].name
+            : manual
+              ? 'Waypoint set. Tap to move it.'
+              : this.transit
+                ? 'Select a stop for directions.'
+                : this.law.r.held.length
+                  ? 'Impounded · Tap P for release.'
+                  : 'Tap a street or destination.',
     );
   }
   marker(goal: Goal) {
@@ -535,13 +622,26 @@ export class HUD {
     if (t > this.hideAt) $('toast').hidden = true;
     const s = this.story,
       car = p.car;
-    if (!!car !== this.oldDrive) this.hints(!!car);
+    if (!!car !== this.oldDrive || this.fighting !== this.law.combat.drawn || this.free !== this.law.allowed)
+      this.hints(!!car);
     document.body.classList.toggle('riding', aboard);
-    label($('chapter'), serviceTitle || (s.wanted ? 'Police pursuit' : s.name));
+    const incident = this.law.r.active;
+    label(
+      $('chapter'),
+      serviceTitle || (incident ? assignments[incident].name : s.wanted ? 'Police pursuit' : s.name),
+    );
     label($('timer'), s.timer);
     const landmark =
       s.manual && goal.point === s.manual ? destinations.find((d) => dist(d.p, s.manual!) < 0.1) : undefined;
-    label($('direction'), landmark ? `${landmark.district} · ${landmark.name}` : goal.task);
+    const facility = goal.point === s.manual ? facilityAt(s.manual) : null;
+    label(
+      $('direction'),
+      facility
+        ? facility.name + ' · Approach on foot'
+        : landmark
+          ? `${landmark.district} · ${landmark.name}`
+          : goal.task,
+    );
     label($('money'), cash(s.money));
     label($('stars'), '★'.repeat(s.wanted));
     $('hp').style.width = s.health + '%';

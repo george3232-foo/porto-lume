@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · Life in Porto Lume
+## Under the Sun · Law and Disorder
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 4 brief](PHASE_4_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 5 brief](PHASE_5_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -24,6 +24,21 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | P / M / Esc | Phone / city and transit maps / back or pause |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### Dispatch and the five-star search
+
+In **Free roam**, open **P → Dispatch → City incidents**. Each assignment reserves the route and pays on the last handoff. You can abandon a job in Dispatch. Police keep looking if you leave a job mid-pursuit. The five introductory missions retain their own rules, including the original six-second escape. Finish a shift or leave it before taking an incident.
+
+| Incident | Route | Pay |
+| --- | --- | ---: |
+| The harbour ledger | Walk east along the promenade. Use the gold action to talk to the pair, or stop them with your equipment. Bring the ledger to the desk at the Commissariato. | €220 |
+| Red seal | Collect the tracked case on foot. Drive through three checkpoints, lose the search and deliver on foot in Ponente. A roadblock closes one lane; try another street. | €580 |
+| Signal 112 | Approach the injured worker near the garage, call for help and stay nearby. Help them up after the paramedics finish. | €140 |
+
+- **On foot:** Tab or **Gear** opens the wheel. Keys **1–6** equip fists, baton, stun pulse, sidearm, scatter or carbine. **0** holsters. Use **J** or left click to attack, **K** to lock on or hold the right mouse button to aim. Hold **G** to guard. Use **Q** to dodge, **X** beside a wall or parked vehicle to take cover and **U** to reload. Switch between perspectives with **V**. Touch buttons appear after equipping gear. Dispatch → Gear & controls sells armour (€35) and refills (€24).
+- **Wanted:** Witnesses report shots and dangerous driving. Foot patrols investigate at one star; patrol cars join at two. Three adds a second patrol and a roadblock, four adds a tactical vehicle and helicopter, and five adds more road support and a coastguard launch. The map shows where you were last seen. Once hidden, each star takes 4 seconds plus the current star count to clear. If officers close in while you're stopped, leave before the arrest meter fills or surrender through Dispatch.
+- **Processing:** A fine costs up to €30 per star. Release held vehicles on foot at the police desk for up to €15 each. Charges are capped at your available cash. **Dispatch → Vehicles & GPS** locates the desk, clinic, garage and fleet.
+- **Health and damage:** The clinic entrance faces north. Walk in for care (up to €10). Dispatch can send paramedics (up to €12) or a tow truck. After a heavy crash, exit and move clear of fire. Firefighters respond automatically. Recovery gets you running even with an empty wallet. If there's room, an unattended vehicle returns to Garage Vela. Drive a damaged vehicle into the garage and stop to see the full repair price.
 
 ### Your first shift
 
@@ -49,7 +64,7 @@ For driving jobs, the map first guides you to the vehicle. Stop inside the gold 
 - **Homes** guides you to room 12 or Villa Ginestra. Visit the villa in San Marco and buy it for **€1,500** to rest, recover health and save there. Your original room stays available.
 - **Camera** captures the view without the HUD. **Photos** stores up to 24 shots per browser origin, with JPEG download and deletion. The longest edge is capped at 1920 px. Download any pictures you want to keep separately from your game backup.
 
-**Saving:** The pause menu and automatic checkpoints share a current save. **Phone → Saves** adds three independent manual slots, JSON export and confirmed import. Back up the current game before changing browser, device, address or port. The game mirrors saves in localStorage and IndexedDB when available. Previous releases' saves load with the original jacket and empty inventory. A new story replaces current progress after confirmation and leaves manual slots intact. Clearing browser data can erase all local saves and photos. **Return to road** resets your current story objective.
+**Saving:** The pause menu and automatic checkpoints share a current save. **Phone → Saves** adds three independent manual slots, JSON export and confirmed import. Back up the current game before changing browser, device, address or port. The game mirrors saves in localStorage and IndexedDB when available. Older saves keep all previously recorded progress. Vehicles from pre-damage saves start in good condition. Pending calls restart their route on load. The save also keeps equipment, current assignment, search, impounds and car condition. A new story replaces current progress after confirmation and leaves manual slots intact. Clearing browser data can erase all local saves and photos. **Return to road** resets your current story objective.
 
 ### Exploring the city
 
@@ -79,6 +94,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
+[Law and Disorder checks](OPEN_WORLD_PLAN.md#phase-5-verification) cover the three incidents, all five wanted levels, damage, service calls, recovery and saved consequences. The Red seal drive lasted 728 m and finished with 100 health. The clinic passed 129 support checks with 1 mm maximum gap. All 14 production Chromium checks passed. On the GTX 1650 at 840 × 546, High, the station sample measured 60.00 FPS with 135 draws and 420,433 submitted triangles. The five-star scene reached 181 draws and 510,804 triangles. Mobile tests used Chromium emulation.
+
 [Life in Porto Lume checks](OPEN_WORLD_PLAN.md#phase-4-verification) include all five new shifts, the original five jobs, [City Expansion](OPEN_WORLD_PLAN.md#phase-3-verification) and [Living Waterfront](OPEN_WORLD_PLAN.md#phase-2-verification). They cover shop geometry, moving doors, transfers, purchases, transit, old saves, manual slots, photos and backups. In Chromium 147 on the GTX 1650 at 840 × 546, High, the short station sample measured 58.16 FPS, 132 draw calls and 403,947 submitted triangles. Third-person samples at the six interiors measured 58.66–58.80 FPS and 80–172 draw calls. Frame rate varies with the device and view. The touch and phone checks used Chromium emulation.
 
 ## Explore the original showcase
@@ -104,7 +121,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For Life in Porto Lume, run these commands in the local `game/life-in-porto-lume` checkout. The public `main` branch contains the showcase.
+For Law and Disorder, run these commands in the local `game/law-and-disorder` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -124,7 +141,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 4 checklist](OPEN_WORLD_PLAN.md#phase-4-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 5 checklist](OPEN_WORLD_PLAN.md#phase-5-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

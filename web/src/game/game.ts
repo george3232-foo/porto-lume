@@ -1,4 +1,11 @@
 import './game.css';
+import './combat.css';
+import { Law } from './law';
+import { repairCost } from './support';
+import { combatHUD, wheel } from './combatHUD';
+import { buildClinic } from './clinic';
+import { peopleArt } from './peopleArt';
+import { responseArt } from './responseArt';
 import { offers } from './work';
 import { Phone } from './phone';
 import { buildRooms } from './rooms';
@@ -88,6 +95,7 @@ async function launch() {
   const districts = buildCity(w);
   buildLandmarks(w);
   const interiors = buildRooms(w);
+  buildClinic(w);
   load(0.84, 'Opening the shops');
   await nextFrame();
   const life = createLife(w, port.fleet);
@@ -105,9 +113,12 @@ async function launch() {
     },
     () => save(),
   );
-  const hud = new HUD(w, story);
+  const law = new Law(w, story, player, life, input, fx, () => save());
+  const fleet = responseArt(w),
+    cast = peopleArt(w.scene);
+  const hud = new HUD(w, story, law);
   hud.show(false);
-  let state: 'title' | 'play' | 'pause' | 'map' | 'phone' = 'title',
+  let state: 'title' | 'play' | 'pause' | 'map' | 'phone' | 'wheel' = 'title',
     fromPause = false;
   let tick = 0,
     accumulator = 0,
@@ -151,6 +162,7 @@ async function launch() {
       })),
       story: story.snapshot(),
       daily: structuredClone(story.daily),
+      order: law.snapshot(),
     };
   }
   function checkpoint() {
@@ -177,6 +189,7 @@ async function launch() {
     lastSave = story.clock;
     synchronizeTram(w, port.tramPosition, story.clock);
     life.reset(player.target);
+    law.reset(slot.order);
     port.update(story.clock);
   }
   function park(c: Car) {
@@ -214,10 +227,11 @@ async function launch() {
     synchronizeTram(w, port.tramPosition, 0);
     life.reset();
     player.reset(free ? { x: 11.43, z: 5.17, y: 0, yaw: 1.54 } : port.start);
+    law.reset();
     port.update(0);
     lastSave = 0;
   }
-  function show(next: 'title' | 'play' | 'pause' | 'map' | 'phone') {
+  function show(next: 'title' | 'play' | 'pause' | 'map' | 'phone' | 'wheel') {
     const play = next === 'play';
     state = next;
     last = 0;
@@ -225,6 +239,8 @@ async function launch() {
     resetConfirm = false;
     input.active = play;
     hud.show(play);
+    $('wheel').hidden = next !== 'wheel';
+    if (next === 'wheel') wheel(law, selectGear);
     $('handset').hidden = next !== 'phone';
     $('splash').hidden = next !== 'title';
     $('modal').hidden = next !== 'pause' && next !== 'map';
@@ -235,6 +251,7 @@ async function launch() {
       $('progress').textContent = `${story.name}   ·   ${cash(story.money)}   ·   ${story.chapter}/5 jobs`;
       $('mode').textContent = story.free ? 'Resume story' : 'Free roam';
       $('restart').textContent = 'New story';
+      $<HTMLButtonElement>('recover').disabled = !law.canRecover;
       $<HTMLButtonElement>('mode').disabled = !story.allowToggle || story.chapter === 5;
       $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
       $('audio').textContent = 'Sound · ' + (fx.enabled ? 'On' : 'Off');
@@ -311,6 +328,7 @@ async function launch() {
     }
   }
   function recover(reason: string) {
+    law.combat.holster();
     passage.reset();
     const c = player.car;
     if (c) {
@@ -334,6 +352,7 @@ async function launch() {
   }
   const phone = new Phone({
     story,
+    law,
     saves,
     save,
     checkpoint,
@@ -366,16 +385,27 @@ async function launch() {
   function action() {
     if (passage.active) return passage.prompt();
     if (player.busy) return '';
+    if (player.hero.grounded) {
+      const prompt = law.prompt(player.target);
+      if (prompt) return prompt;
+    }
     const work = story.workPrompt(player.target);
     if (work && player.hero.grounded) return work;
     const service = !player.car && player.hero.grounded && atCounter(player.hero);
     if (service) return locations[service].service;
     if (player.car) {
       if (Math.abs(player.car.speed) > 2) return '';
+      if (garage() && player.car.damage && !player.car.burning && !story.wanted)
+        return 'Repair & exit · €' + repairCost(player.car);
       return garage() ? 'Store & exit' : 'Exit ' + player.car.name;
     }
     const car = player.nearest();
-    if (car) return 'Enter ' + car.name;
+    if (car)
+      return law.unavailable(car)
+        ? law.r.held.includes(car.id)
+          ? 'Impounded'
+          : 'Disabled · Info'
+        : 'Enter ' + car.name;
     if (room()) return 'Rest & save';
     if (garage()) return 'Call vehicle · €15';
     if (diner()) return 'Lunch · €5';
@@ -387,6 +417,12 @@ async function launch() {
       return;
     }
     if (player.busy) return;
+    if (player.hero.grounded && law.interact(player.target)) return;
+    const nearest = !player.car && player.nearest();
+    if (nearest && law.unavailable(nearest)) {
+      message(nearest.name, law.unavailable(nearest));
+      return;
+    }
     if (player.hero.grounded && story.handoff(player.target)) return;
     if (!player.car && !player.nearest()) {
       const place = atCounter(player.hero);
@@ -419,6 +455,11 @@ async function launch() {
       if (garage()) {
         const cars = drives.cars,
           c = cars[(stored = (stored + 1) % cars.length)];
+        const why = law.unavailable(c);
+        if (why || story.wanted || law.r.calls.some((q) => q?.car === c.id)) {
+          message(c.name, why || 'Vehicle call unavailable during an active response.');
+          return;
+        }
         const free = [-24, -16, -29].find(
           (z) =>
             !w.blocked(-54, z, c.width * 0.55, 0, c) &&
@@ -437,11 +478,29 @@ async function launch() {
         return;
       }
     }
-    if (!player.car && !player.nearest() && passage.interact()) return;
+    if (!player.car && !player.nearest() && passage.interact()) {
+      law.combat.holster();
+      return;
+    }
     const putting = player.car && garage(),
       err = player.interact();
     if (err) message('Via Marina', err);
-    else if (putting) message('Vehicle stored', 'Its position will be saved here.');
+    else {
+      law.combat.holster();
+      if (putting && player.car) {
+        if (player.car.damage && !player.car.burning && !story.wanted)
+          message('Garage Vela', law.support.repair(player.car));
+        else message('Vehicle stored', 'Its position will be saved here.');
+      }
+    }
+  }
+  function selectGear(i: number) {
+    if (i < 0) law.combat.holster();
+    else law.combat.choose(law.r, i);
+    if (state === 'wheel') {
+      show('play');
+      input.lock();
+    }
   }
   input.act = (k) => {
     if (state === 'title') {
@@ -451,6 +510,13 @@ async function launch() {
     if (intro) {
       arrive();
       if (!input.down('KeyW', 'KeyA', 'KeyS', 'KeyD')) return;
+    }
+    if (state === 'wheel') {
+      if (k === 'Escape' || k === 'Tab') {
+        show('play');
+        input.lock();
+      } else if (/^Digit[0-6]$/.test(k)) selectGear(+k[5] - 1);
+      return;
     }
     if (state === 'phone') {
       if (k === 'Escape' || k === 'Backspace') phone.back();
@@ -475,13 +541,26 @@ async function launch() {
       return;
     }
     if (state !== 'play') return;
+    if (!player.car && !passage.active) {
+      if (k === 'Tab') {
+        if (law.allowed) show('wheel');
+        else message('Gear', 'Finish this shift or enter free roam to equip gear.');
+        return;
+      }
+      if (law.allowed) {
+        if (/^Digit[0-6]$/.test(k)) selectGear(+k[5] - 1);
+        if (k === 'KeyG') law.combat.drawn = true;
+        if (k === 'Mouse0' && law.combat.drawn) k = 'KeyJ';
+        if (law.combat.key(k, law.r)) return;
+      }
+    }
     if (k === 'Space' && !passage.aboard) player.jump();
     if (k === 'KeyF' || k === 'KeyE') interact();
     if (k === 'KeyV') {
       view.first = !view.first;
       view.reset(player.car?.yaw ?? input.yaw, !!player.car);
     }
-    if (k === 'KeyL' && player.car) player.car.lights = !player.car.lights;
+    if (k === 'KeyL' && player.car && !player.car.burning) player.car.lights = !player.car.lights;
     if (k === 'KeyH' && player.car) fx.horn();
     if (k === 'KeyR') {
       view.reset(passage.target.yaw, !!player.car);
@@ -490,6 +569,7 @@ async function launch() {
   $('begin').onclick = () => start(false);
   $('roam').onclick = () => start(true);
   $('recover').onclick = () => {
+    if (!law.canRecover) return;
     recover('Returned to Via Marina');
     show('play');
   };
@@ -587,7 +667,7 @@ async function launch() {
       respawn,
       hit,
     } = stepCity(w, port.tramPosition, player, life, story, dt, passage);
-    patrol = encounter.copDistance;
+    patrol = Math.min(encounter.copDistance, law.siren);
     if (hit) fx.knock(0.43);
     if (respawn) recover(respawn);
     if (story.night && (!oldNight || old) && p.car) p.car.lights = true;
@@ -629,15 +709,19 @@ async function launch() {
         view.ride(p, dt);
         hero.draw({ ...pose, entry: 1 }, dt);
       } else {
-        const close = view.set(p, pose, player.seated, drives.seat, dt);
+        const close = view.set(p, pose, player.seated, drives.seat, dt, law.combat.drawn, law.combat.cover);
         pose.first = view.first || close;
         hero.draw(pose, dt);
       }
+      hero.action(passage.aboard ? null : law.combat.pose, view.cam);
       if (state === 'play') {
         fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard);
         hud.draw(p, input.yaw, view.cam, goal, action(), ride?.title ?? '', !!passage.aboard);
+        combatHUD(law, story, p, view.cam, !p.car && !passage.active);
       }
     }
+    fleet(law.units, view.cam.position, t, reducedMotion.matches);
+    cast(law.people, view.cam.position, t);
     interiors.loading(goal.kerbDepth && goal.point ? goal.point : undefined, p, t);
     hud.marker(goal);
     light.update(view.cam, view.focus, !title && story.night, dt);
@@ -731,6 +815,7 @@ async function launch() {
         life,
         player,
         story,
+        law,
         view,
         hud,
         save,
