@@ -1,0 +1,1359 @@
+# Porto Lume: Under the Sun
+
+**Open-world game plan · Approved direction, 27 December 2026 · Working title**
+
+Arrive at Centrale by train, walk through the market, collect the red R:TN and drive down Via Marina. From there, earn a living on the waterfront, race after dark, join a crew or build a business. The same roads, railways and harbour serve all four paths.
+
+## Resume here
+
+| Checkpoint | State |
+| --- | --- |
+| Last verified release | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
+| Game progress | **27 December 2026: planning complete. Phase 1 has not started.** |
+| Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
+| Next milestone | [Phase 1: The First Streets](#24-phase-1-the-first-streets) · 300 × 250 m waterfront, three controllable vehicles, five introductory missions. |
+| First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
+| Check before advancing | [Phase 1 acceptance criteria](#phase-1-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+
+### What already exists
+
+- [The editable Blender project](R-TN%20Fleet.blend) contains the city, eleven vehicles, packed paint and studio cameras. Keep this single project file and the red car’s original reference pose.
+- [The Three.js showcase](web/) adds 70 pedestrians, two passenger coaches, boarding and alighting, responsive water, animated machinery and twelve camera views. Its 48-second transport cycle uses matching copies at the cut edges of the model. The game will need connected streets, collision and player control.
+- [README](README.md) covers the running prototype, tests and deployment. [BUILD_PROMPT.md](BUILD_PROMPT.md) records the modelling and export work. The [authoring scripts](source/) and [viewer code](web/src/) are the starting materials.
+- Keep the public showcase available at its current URL. Develop the game on a separate branch. The proposed game path is `/porto-lume/game/`. Section 21 describes a possible future layout; the current viewer is in `web/`.
+
+### Scope
+
+| Decision | Direction |
+| --- | --- |
+| Genre | Open-world action-adventure and life simulation |
+| Setting | Fictional Mediterranean coastal metropolis |
+| Art | Handcrafted low-poly geometry, painted textures, colourful vehicles and original signage |
+| Technology | Three.js and TypeScript; Rapier Physics proposed for the game |
+| Platforms | Desktop and mobile browsers |
+| Mode | Single-player first. Multiplayer is a possible future expansion. |
+
+World size, content counts and frame rates below are targets. Phase 1 includes basic versions of systems that later releases expand. Use the [Phase 1 checklist](#24-phase-1-the-first-streets) to decide what belongs in the first playable release.
+
+## Contents
+
+- [1. Game inspiration](#1-game-inspiration)
+- [2. Massive city expansion](#2-massive-city-expansion)
+- [3. Playable character](#3-playable-character)
+- [4. First-person and third-person cameras](#4-first-person-and-third-person-cameras)
+- [5. Fully drivable vehicle system](#5-fully-drivable-vehicle-system)
+- [6. Vehicle physics and details](#6-vehicle-physics-and-details)
+- [7. Living city and NPC intelligence](#7-living-city-and-npc-intelligence)
+- [8. Police and wanted system](#8-police-and-wanted-system)
+- [9. Combat and action](#9-combat-and-action)
+- [10. Story mode](#10-story-mode)
+- [11. Missions, jobs and side activities](#11-missions-jobs-and-side-activities)
+- [12. Enterable buildings and interiors](#12-enterable-buildings-and-interiors)
+- [13. Economy, properties and businesses](#13-economy-properties-and-businesses)
+- [14. Vehicle customization](#14-vehicle-customization)
+- [15. Dynamic weather and day/night cycle](#15-dynamic-weather-and-daynight-cycle)
+- [16. Advanced water and maritime gameplay](#16-advanced-water-and-maritime-gameplay)
+- [17. In-game smartphone](#17-in-game-smartphone)
+- [18. Game HUD and interface](#18-game-hud-and-interface)
+- [19. Sound design](#19-sound-design)
+- [20. Controls](#20-controls)
+- [21. Technical architecture](#21-technical-architecture)
+- [22. Save and progression system](#22-save-and-progression-system)
+- [23. Development roadmap](#23-development-roadmap)
+- [24. Phase 1: The First Streets](#24-phase-1-the-first-streets)
+- [25. Preserving our current work](#25-preserving-our-current-work)
+
+## 1. Game inspiration
+
+I'd take the strongest gameplay ideas from different generations of GTA and develop our own world, characters, missions and identity around them.
+
+| Inspiration | What we'll incorporate |
+|---|---|
+| GTA III | Freedom to explore, vehicle acquisition, criminal opportunities |
+| GTA Vice City | Colourful coastal atmosphere, nightlife, businesses and property ownership |
+| GTA San Andreas | Character progression, customization, countryside, activities and multiple districts |
+| GTA IV | Weighty vehicle handling, pedestrian reactions, physical interactions and city atmosphere |
+| GTA V | First-person gameplay, elaborate heists, wildlife, detailed vehicles and dynamic encounters |
+
+Porto Lume's distinctive feature will be its **fully functioning coastal economy**. The railway, cargo port, airport, road network, businesses and waterfront will all contribute to gameplay.
+
+You could spend an entire session working legitimate jobs or become the city's most wanted criminal.
+
+---
+
+## 2. Massive city expansion
+
+The published waterfront sets the scale for the expansion.
+
+| Feature | Current prototype | Proposed expanded game |
+|---|---:|---:|
+| World dimensions | 48 × 35 metres | Approximately 2,000 × 1,500 metres |
+| World area | 0.0017 km² | 3 km² |
+| Vehicles | 11 | 50–70 vehicle designs |
+| Pedestrians | 70 animated figures | Dynamic population throughout the city |
+| Districts | 1 compact waterfront | 12 distinct districts |
+| Accessible interiors | None fully playable | 35+ |
+| Character control | None | Full character controller |
+| Traffic | Scripted loops | Reactive traffic simulation |
+| Time | Animated clock | Full day/night cycle |
+| Weather | Sea breeze | Dynamic weather |
+| Missions | None | 30+ story missions and repeatable activities |
+| Police | None | Five-level wanted system |
+
+These are proposed full-game targets. We'll expand district by district and measure performance throughout development.
+
+### Proposed world map
+
+```text
+                        NORTH
+                           ↑
+
+         ╱╲    MOUNTAINS & FOREST     ╱╲
+        ╱  ╲________________________╱  ╲
+       │                                │
+       │  FARMLANDS      HILLTOP VILLAS │
+       │      ╲              ╱          │
+       │       ╲── HIGHWAY ─╱           │
+       │                                │
+       │  AIRPORT      SUBURBS    LAKE  │
+       │      │            │        │   │
+       │  INDUSTRIAL ─ DOWNTOWN ─ HILLS │
+       │      │            │            │
+       │  RAIL YARD ─── OLD TOWN        │
+       │      │            │            │
+       │  CARGO PORT ─ PORTO LUME ─ BEACH
+       │      │        WATERFRONT    │  │
+       └──────┴────────────┴─────────┘
+                MARINA          BRIDGE
+       ~~~~~~~~~~~~~~~~~~~~~~~~~│~~~~~~~
+       ~~~~~~~   OCEAN   ~~~~~~~│~~~~~~~
+       ~~~~~~~~~~~~~~~~~~~~ RESORT ISLAND
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+```
+
+The existing Porto Lume becomes the historic centrepiece of the new map.
+
+### The 12 districts
+
+| District | Environment and gameplay |
+|---|---|
+| **01. Porto Lume Waterfront** | Our existing city, expanded promenade, cafés, tramway, station, markets and marina |
+| **02. Centro Storico** | Narrow cobblestone streets, old apartments, plazas, rooftop routes, underground passages |
+| **03. Financial District** | Skyscrapers, banks, corporate offices, luxury dealerships and underground parking |
+| **04. Costa Bella** | Beaches, palm trees, hotels, clubs, beach activities and coastal racing |
+| **05. Porto Industriale** | Factories, warehouses, container terminals, shipyards and heavy machinery |
+| **06. Aeroporto Internazionale** | Operational airport, runways, terminals, hangars, aircraft and cargo operations |
+| **07. San Marco Suburbs** | Residential streets, schools, parks, supermarkets, garages and neighbourhood businesses |
+| **08. Monte Alto** | Winding mountain roads, expensive villas, viewpoints and hillside estates |
+| **09. Valle Verde** | Farms, vineyards, tractors, barns, dirt roads and small villages |
+| **10. Bosco National Park** | Forest trails, waterfalls, wildlife, camping grounds and abandoned structures |
+| **11. Ferrovia Centrale** | Expanded railway network, freight yards, maintenance depots and stations |
+| **12. Isola del Sole** | Offshore island with a resort, private marina, lighthouse and exclusive properties |
+
+#### Connecting everything
+
+- Multi-lane highways
+- Flyovers and interchanges
+- Underground tunnels
+- Bridges and opening drawbridges
+- Functional railway lines
+- Coastal highways
+- Mountain switchbacks
+- Pedestrian shortcuts
+- Bicycle paths
+- Underground parking
+- Ferry routes
+- Rural dirt roads
+
+The current miniature display base will disappear in gameplay. Roads will physically connect to neighbouring districts, and the sea will extend to the horizon.
+
+---
+
+## 3. Playable character
+
+We'll create an original, fully rigged human character matching the artistic style of the existing city, with considerably more detail than the background pedestrians.
+
+### Character abilities
+
+- Walk, jog and sprint
+- Jump and climb
+- Crouch and take cover
+- Vault over fences
+- Climb ladders
+- Swim and dive
+- Carry objects
+- Enter and exit vehicles
+- Sit on benches and furniture
+- Interact with shopkeepers
+- Use a mobile phone
+- Engage in melee and ranged combat
+- React physically to impacts
+- Recover from falls
+
+#### Character customization
+
+- Male and female character options
+- Hairstyles and facial hair
+- Skin tones
+- Shirts, jackets and trousers
+- Shoes and accessories
+- Sunglasses and hats
+- Backpacks
+- Tattoos
+- Outfits saved in wardrobes
+
+#### Character progression
+
+| Attribute | How it improves |
+|---|---|
+| Stamina | Running, swimming and exercise |
+| Strength | Physical activities and gym training |
+| Driving | Time behind the wheel and racing |
+| Flying | Flight time and aviation challenges |
+| Shooting | Practice and combat experience |
+| Stealth | Quiet movement and stealth objectives |
+| Reputation | Completing missions and city activities |
+
+---
+
+## 4. First-person and third-person cameras
+
+This will be a major part of the game.
+
+### First-person mode
+
+You'll experience the city from human eye level.
+
+- Visible hands and arms
+- Natural walking movement
+- Adjustable head bob
+- Subtle breathing
+- Independent looking and walking directions
+- Visible character body when looking down
+- Surface-dependent footsteps
+- Weapon and interaction animations
+- Driver-seat perspective
+- Functional vehicle dashboards
+- Aircraft cockpit views
+- Boat wheelhouse views
+
+### Third-person mode
+
+- Over-the-shoulder character camera
+- Adjustable follow distance
+- Smooth camera rotation
+- Automatic camera collision avoidance
+- Shoulder switching
+- Vehicle chase camera
+- Speed-responsive field of view
+- Cinematic camera during important events
+- Adjustable camera sensitivity
+
+### Additional camera modes
+
+- Vehicle bonnet camera
+- Rear-view camera
+- Cinematic driving camera
+- Photo mode
+- Aerial city overview
+- Original Porto Lume diorama view
+
+Pressing **V** will change the gameplay perspective.
+
+The original diorama mode is worth preserving as a special feature, so you can watch the entire city operate from above whenever you want.
+
+---
+
+## 5. Fully drivable vehicle system
+
+Every vehicle we've already created should eventually have a playable purpose.
+
+### Existing eleven vehicles
+
+| Vehicle | New functionality |
+|---|---|
+| 🔴 Red R:TN hatchback | Fully drivable starter car |
+| 🚌 Harbour 08 bus | Passenger routes, functional doors, fares and bus driver jobs |
+| 🚚 Relay PX24 truck | Cargo deliveries, freight contracts and transport missions |
+| 🚜 Pippin tractor | Farming, towing and rural activities |
+| 🏗️ Quay forklift | Lift pallets, load trucks and operate warehouses |
+| 🚧 Quarry excavator | Independent boom, arm and bucket controls |
+| 🚂 Black Cherry locomotive | Drive trains, stop at stations and transport passengers |
+| 🚋 Old Town streetcar | Operate tram routes and collect passengers |
+| 🛵 Riva scooter | Leaning, delivery missions and narrow-street exploration |
+| 🚢 Mira tugboat | Harbour navigation, towing and maritime jobs |
+| ✈️ Waypost aircraft | Takeoff, landing, flight and airmail missions |
+
+### New vehicles to create
+
+#### Civilian vehicles
+
+- Compact hatchbacks
+- Family sedans
+- Station wagons
+- Luxury sedans
+- Sports cars
+- Supercars
+- Classic muscle cars
+- Convertibles
+- SUVs
+- Pickup trucks
+- Minivans
+- Electric cars
+- Off-road 4×4s
+
+#### Motorcycles and bicycles
+
+- Sports motorcycles
+- Cruiser motorcycles
+- Dirt bikes
+- Road bicycles
+- Mountain bikes
+- Electric scooters
+
+#### Emergency and government vehicles
+
+- Police patrol cars
+- Police SUVs
+- Police motorcycles
+- Armoured police vans
+- Ambulances
+- Fire engines
+- Rescue helicopters
+- Coastguard boats
+
+#### Commercial vehicles
+
+- Taxis
+- Garbage trucks
+- Tow trucks
+- Fuel tankers
+- Cement mixers
+- Semi-trucks with detachable trailers
+- Delivery vans
+- Mobile cranes
+
+#### Watercraft and aircraft
+
+- Speedboats
+- Fishing boats
+- Jet skis
+- Sailing boats
+- Luxury yachts
+- Ferries
+- Cargo ships
+- Passenger helicopters
+- Light aircraft
+- Cargo planes
+
+---
+
+## 6. Vehicle physics and details
+
+The existing vehicles currently follow predefined animation routes. We'll introduce a proper driving simulation.
+
+### Driving physics
+
+- Engine torque and acceleration
+- Automatic transmission
+- Reverse gear
+- Functional steering
+- Individual wheel rotation
+- Suspension compression and rebound
+- Weight transfer during braking
+- Tyre grip
+- Handbrake turns
+- Drifting
+- Wet-road handling
+- Off-road traction
+- Vehicle-to-vehicle collisions
+- Vehicle rollover and recovery
+- Different handling characteristics for each vehicle
+
+### Interactive vehicle details
+
+- Opening doors
+- Opening bonnet and boot on supported vehicles
+- Working headlights
+- Brake lights
+- Reverse lights
+- Indicators
+- Hazard lights
+- Horn
+- Windscreen wipers
+- Animated steering wheel
+- Speedometer
+- Engine RPM gauge
+- Fuel gauge
+- Rear-view mirrors where performance permits
+- Exhaust smoke
+- Tyre marks
+- Dust and water spray
+
+### Vehicle damage
+
+- Cracked windows
+- Damaged body panels
+- Broken lights
+- Detached bumpers
+- Flat tyres
+- Engine smoke
+- Engine failure
+- Disabled vehicles
+- Repairable damage
+
+Every vehicle class will feel different. Driving the red hatchback should be a completely different experience from operating the bus, a motorcycle or a heavy truck.
+
+---
+
+## 7. Living city and NPC intelligence
+
+This is what will make the game feel alive.
+
+The existing 70 pedestrians have scripted animations. We'll retain their visual style and introduce autonomous behaviour.
+
+### NPC daily routines
+
+Pedestrians will have occupations, destinations and schedules.
+
+For example:
+
+| Time | Activity |
+|---|---|
+| 05:00 | Fishermen leave the harbour |
+| 06:00 | Markets open and delivery trucks arrive |
+| 07:30 | Morning commuters board trains and buses |
+| 09:00 | Offices and shops open |
+| 12:30 | Cafés and restaurants become crowded |
+| 15:00 | Tourists visit the beach |
+| 17:30 | Evening rush hour begins |
+| 20:00 | Restaurants, cinemas and clubs become active |
+| 23:00 | Nightlife increases |
+| 02:00 | Streets become quiet, with night workers and patrols |
+
+### Pedestrian behaviours
+
+- Walking to destinations
+- Waiting at traffic lights
+- Crossing roads
+- Boarding buses and trains
+- Carrying groceries
+- Sitting in cafés
+- Looking at phones
+- Talking in groups
+- Walking dogs
+- Jogging
+- Taking photographs
+- Shopping
+- Working at construction sites
+- Reacting to rain
+- Avoiding approaching vehicles
+- Reacting to accidents
+- Running away from danger
+- Calling emergency services
+- Responding to the player
+
+### Traffic intelligence
+
+- Lane-based navigation
+- Traffic signal awareness
+- Turning at intersections
+- Roundabouts
+- Overtaking
+- Parking
+- Yielding to pedestrians
+- Emergency vehicle priority
+- Traffic congestion
+- Accident avoidance
+- Route recalculation
+- Rush-hour traffic patterns
+- Drivers with different personalities
+
+The 48-second animation loop will remain available in the original showcase. The game will use continuously simulated journeys across connected roads.
+
+---
+
+## 8. Police and wanted system
+
+One of the most important GTA-inspired gameplay systems.
+
+### Five wanted levels
+
+| Level | Police response |
+|---|---|
+| ⭐ | Nearby officers investigate minor offences |
+| ⭐⭐ | Patrol cars pursue the player |
+| ⭐⭐⭐ | Multiple patrol vehicles, coordinated searches and roadblocks |
+| ⭐⭐⭐⭐ | Tactical response units and police helicopters |
+| ⭐⭐⭐⭐⭐ | Citywide response involving specialised units and coastguard support |
+
+### Police behaviour
+
+- Regular street patrols
+- Officers walking around neighbourhoods
+- Witness reports
+- Visual detection
+- Vehicle pursuits
+- Foot pursuits
+- Searches around the player's last known location
+- Police helicopters with searchlights
+- Marine police
+- Arrest sequences
+- Police station processing
+- Fines and vehicle impoundment
+- Gradual reduction of wanted levels when searches end
+
+Police will respond to what happens in the world. They will have to locate and pursue the player using the same navigable streets and environments.
+
+### Other emergency services
+
+- Ambulances responding to injuries
+- Firefighters responding to fires
+- Tow trucks clearing damaged vehicles
+- Coastguard rescue operations
+- Hospital recovery and respawning
+
+---
+
+## 9. Combat and action
+
+A stylized, arcade-oriented action system consistent with the game's art direction.
+
+- Hand-to-hand combat
+- Punches, blocks and dodges
+- Lock-on targeting
+- Third-person aiming
+- First-person aiming
+- Cover system
+- Weapon selection wheel
+- Melee weapons
+- Handguns
+- Shotguns
+- Rifles
+- Non-lethal equipment
+- Ammunition and reload animations
+- Health and armour
+- NPC combat reactions
+- Physics-based falls
+- Environmental damage
+- Vehicle combat encounters
+- Stealth-based mission options
+
+Combat will be one available approach to missions. We'll also include opportunities to resolve situations through driving, negotiation, exploration and other non-combat objectives.
+
+---
+
+## 10. Story mode
+
+### Working storyline — *Under the Sun*
+
+You arrive in Porto Lume by passenger train with very little money. A mechanic near Caffè Luna has the keys to an old red hatchback waiting for you.
+
+Your first accommodation is a small rented room above a bakery near Via Marina.
+
+Initially, you earn money through deliveries, taxi work and odd jobs around the harbour. Eventually, you discover that several competing organisations are fighting for control of the city's transport and property industries.
+
+Your decisions affect your reputation, relationships, opportunities and the future of the city.
+
+#### Main factions
+
+| Faction | Role |
+|---|---|
+| **The Bellini Group** | Powerful property developers and luxury business owners |
+| **Molo Tre Union** | Dockworkers, freight operators and harbour contacts |
+| **Costa Racing Club** | Street racers, mechanics and vehicle enthusiasts |
+| **The Vesper Crew** | An underground criminal organisation |
+| **Porto Lume Police Department** | Police officers, detectives and city authorities |
+| **Aurora Hospitality** | Hotel owners, entertainment venues and influential entrepreneurs |
+| **Valle Cooperative** | Farmers and rural communities protecting their land |
+
+#### Story chapters
+
+1. **A New Arrival** — Arrive at Centrale station and discover the city.
+2. **Making a Living** — Find employment, earn money and restore your first car.
+3. **The Night Circuit** — Enter the racing community and make powerful contacts.
+4. **Trouble at the Docks** — Become involved in a dispute over the harbour.
+5. **Friends in High Places** — Enter the world of luxury property and corporate influence.
+6. **The City Divided** — Choose allies as the rival factions turn against each other.
+7. **The Big Score** — Undertake a major multi-stage operation shaped by previous choices.
+8. **Under the Sun** — Determine who controls Porto Lume.
+
+Multiple endings could depend on your loyalties and decisions.
+
+### Opening sequence
+
+1. A cinematic shot follows the existing steam locomotive across the expanded harbour.
+2. The train arrives at Platform 1.
+3. The passenger doors open.
+4. Your character steps out carrying a suitcase.
+5. The camera transitions seamlessly behind your character.
+6. You receive your first phone message.
+7. You walk down the station stairs into the crowded market.
+8. You meet a mechanic near Caffè Luna.
+9. You receive the keys to our original red hatchback.
+10. You enter the car, start the engine and drive through Porto Lume.
+
+**From that moment, you're free to explore.**
+
+---
+
+## 11. Missions, jobs and side activities
+
+I want the city to offer plenty of gameplay even after the main storyline is complete.
+
+### Legitimate jobs
+
+| Job | Gameplay |
+|---|---|
+| Taxi driver | Pick up passengers and transport them across the city |
+| Bus driver | Follow routes and schedules |
+| Courier | Deliver packages by scooter or van |
+| Truck driver | Transport freight between districts |
+| Train driver | Operate passenger services |
+| Tram operator | Maintain the city tram timetable |
+| Forklift operator | Load and unload cargo |
+| Excavator operator | Complete construction contracts |
+| Fisherman | Catch and sell fish |
+| Tugboat captain | Assist ships and operate harbour services |
+| Pilot | Deliver mail and passengers |
+| Farmer | Cultivate land and transport produce |
+| Mechanic | Repair and customize vehicles |
+| Tow truck driver | Recover broken-down vehicles |
+| Paramedic | Respond to emergencies |
+| Firefighter | Respond to fires and rescue missions |
+| Garbage collector | Complete municipal collection routes |
+
+### Criminal activities
+
+- Vehicle theft
+- Fictional robbery missions
+- Underground racing
+- Rival crew encounters
+- Contraband delivery missions
+- Getaway driving
+- High-value vehicle recovery
+- Multi-stage heists
+- Territory disputes
+- Criminal reputation progression
+
+### Recreational activities
+
+- Street races
+- Circuit races
+- Motorcycle races
+- Boat races
+- Off-road races
+- Flight challenges
+- Stunt jumps
+- Time trials
+- Fishing
+- Photography challenges
+- Beach activities
+- Basketball
+- Pool
+- Darts
+- Bowling
+- Gym training
+- Exploring hidden locations
+- Collectibles and achievements
+
+---
+
+## 12. Enterable buildings and interiors
+
+The existing buildings are primarily designed for exterior viewing. First-person gameplay requires proper interiors, opening doors and navigable spaces.
+
+### Existing buildings to convert first
+
+- Caffè Luna
+- Hotel Aurora
+- Cinema Rex
+- Porto Lume Centrale station
+- Mercato del Porto
+- Bakery
+- Florist
+- Post office
+- Aircraft hangar
+- Harbour warehouse
+- Cargo terminal
+
+### New accessible interiors
+
+- Player apartments
+- Car dealerships
+- Motorcycle dealerships
+- Police stations
+- Hospitals
+- Fire stations
+- Banks
+- Convenience stores
+- Supermarkets
+- Clothing shops
+- Barber shops
+- Restaurants
+- Nightclubs
+- Bars
+- Gyms
+- Vehicle customization garages
+- Petrol stations
+- Offices
+- Warehouses
+- Luxury villas
+- Airport terminals
+- Ferry terminal
+- Underground car parks
+
+Interiors will have furniture, lighting, NPCs, interactive objects and functional entrances. High-priority locations will support seamless entry from the street.
+
+---
+
+## 13. Economy, properties and businesses
+
+You should have something meaningful to work towards.
+
+### Player finances
+
+- Cash
+- Bank account
+- Mission rewards
+- Salaries
+- Business income
+- Vehicle purchases
+- Repairs
+- Clothing purchases
+- Property purchases
+- Medical bills
+- Police fines
+
+### Property ownership
+
+Progress from:
+
+```text
+Rented room above a bakery
+            ↓
+Small city apartment
+            ↓
+Waterfront apartment with garage
+            ↓
+Suburban house
+            ↓
+Luxury downtown penthouse
+            ↓
+Hilltop villa
+            ↓
+Private island estate
+```
+
+Properties can provide:
+
+- Safehouses
+- Vehicle storage
+- Wardrobes
+- Sleeping and time advancement
+- Personal belongings
+- Interior upgrades
+- Mission contacts
+- Passive income opportunities
+
+### Purchasable businesses
+
+- Caffè Luna
+- Taxi company
+- Car repair garage
+- Freight company
+- Hotel
+- Nightclub
+- Fishing business
+- Farm
+- Marina
+- Vehicle dealership
+- Courier company
+- Aviation company
+
+Each business can unlock its own missions, management decisions and upgrades.
+
+---
+
+## 14. Vehicle customization
+
+A fully interactive garage system.
+
+### Exterior customization
+
+- Body colours
+- Metallic, matte and gloss finishes
+- Custom decals
+- Racing stripes
+- Wheel designs
+- Tyres
+- Spoilers
+- Bumpers
+- Body kits
+- Window tints
+- Headlight variations
+- Custom registration plates
+- Suspension height
+
+### Performance upgrades
+
+- Engine upgrades
+- Transmission
+- Brakes
+- Suspension
+- Tyre compounds
+- Handling upgrades
+- Durability upgrades
+
+### Interior customization
+
+- Seat colours
+- Steering wheels
+- Dashboard themes
+- Interior trim
+- Additional gauges
+
+Our original red hatchback will be the first fully customizable vehicle.
+
+---
+
+## 15. Dynamic weather and day/night cycle
+
+The city needs to feel different depending on when you explore it.
+
+### Time of day
+
+- Sunrise
+- Early morning
+- Bright midday
+- Afternoon
+- Golden hour
+- Sunset
+- Blue hour
+- Night
+- Midnight
+
+#### Night-time effects
+
+- Illuminated shop windows
+- Neon cinema and hotel signage
+- Streetlights
+- Working vehicle headlights
+- Apartment lights switching on and off
+- Illuminated railway stations
+- Aircraft navigation lights
+- Lighthouse beam
+- Reflections on water
+- Nightclubs and nightlife
+- Stars and moonlight
+
+### Weather system
+
+| Weather | Effects |
+|---|---|
+| Clear | Bright sunlight and strong shadows |
+| Cloudy | Softer shadows and muted lighting |
+| Rain | Wet roads, puddles, umbrellas and spray |
+| Thunderstorm | Lightning, thunder and stronger wind |
+| Fog | Reduced visibility and atmospheric depth |
+| Coastal mist | Morning haze around the harbour |
+| Strong winds | Moving trees, flags, waves and debris |
+
+Weather will influence driving, pedestrian behaviour, traffic, flight and maritime activities.
+
+---
+
+## 16. Advanced water and maritime gameplay
+
+Since Porto Lume is a coastal city, water should be one of its defining features.
+
+We'll expand the existing responsive tugboat water system into:
+
+- Large open ocean
+- Shallow coastal water
+- Beaches
+- Rivers and canals
+- Dynamic waves
+- Boat buoyancy
+- Speed-dependent wakes
+- Turning wakes
+- Bow waves
+- Propeller wash
+- Reflections
+- Underwater visibility
+- Swimming
+- Diving
+- Floating objects
+- Fishing
+- Boat docking
+- Ferries
+- Moving cargo ships
+- Yacht interiors
+- Coastguard patrols
+- Offshore islands
+
+Imagine driving to the marina, leaving your car, boarding a speedboat and travelling to another island without a loading screen.
+
+That's the target experience.
+
+---
+
+## 17. In-game smartphone
+
+A fully interactive original smartphone interface.
+
+| Application | Function |
+|---|---|
+| Contacts | Call mission characters and services |
+| Messages | Receive jobs and story updates |
+| Maps | GPS navigation and destinations |
+| Wallet | Check cash and transactions |
+| Bank | Manage money |
+| Camera | Take in-game photographs |
+| Gallery | View saved photographs |
+| Motors | Browse vehicles for sale |
+| Properties | Browse available homes and businesses |
+| Jobs | Accept available contracts |
+| Weather | View current conditions and forecast |
+| News | Updates about events in the city |
+| Taxi | Request transportation |
+| Garage | Manage owned vehicles |
+| Settings | Controls, accessibility, audio and graphics |
+
+---
+
+## 18. Game HUD and interface
+
+We'll create a polished, original game interface using the same navy, cream and gold visual language as Porto Lume.
+
+### Normal gameplay
+
+```text
+┌───────────────────────────────────────────────────────────┐
+│                                                           │
+│  PORTO LUME                                  € 12,450     │
+│  Via Marina                                   ★ ★ ☆ ☆ ☆  │
+│                                                           │
+│                                                           │
+│                                                           │
+│                                                           │
+│                       GAME WORLD                          │
+│                                                           │
+│                                                           │
+│                                                           │
+│  ╭─────────────╮                                          │
+│  │     N       │                                          │
+│  │   ╭───╮     │                            086 km/h       │
+│  │ ──┤ ▲ ├──   │                            GEAR  3        │
+│  │   ╰───╯     │                            FUEL ▰▰▰▰▱     │
+│  ╰─────────────╯                                          │
+│  ♥ ▰▰▰▰▰▰▰▰    ◆ ▰▰▰▰▱▱                                │
+└───────────────────────────────────────────────────────────┘
+```
+
+### HUD elements
+
+- Rotating minimap
+- GPS navigation route
+- Health
+- Armour
+- Stamina
+- Money
+- Wanted indicators
+- Current street name
+- Vehicle name
+- Speedometer
+- Gear indicator
+- Mission objectives
+- Contextual interaction prompts
+- Phone notifications
+- Weapon selection
+
+### Pause menu
+
+- Continue
+- World map
+- Missions
+- Character statistics
+- Inventory
+- Garage
+- Properties
+- Achievements
+- Save game
+- Load game
+- Settings
+- Photo mode
+- Return to main menu
+
+---
+
+## 19. Sound design
+
+The existing prototype is silent. Audio will make a huge difference to immersion.
+
+### Environmental sounds
+
+- Ocean waves
+- Seagulls
+- Wind through palm trees
+- Harbour machinery
+- Distant traffic
+- Pedestrian conversations
+- Market ambience
+- Church bells
+- Station announcements
+- Rain and thunder
+- Night-time insects
+
+### Vehicle sounds
+
+- Individual engine characteristics
+- RPM-dependent engine sound
+- Gear changes
+- Tyre skids
+- Horns
+- Sirens
+- Brake squeals
+- Train whistles
+- Railway wheel sounds
+- Aircraft engines
+- Boat engines
+- Door-opening sounds
+
+### Original radio stations
+
+- **Lume FM** — contemporary pop
+- **Costa Radio** — Mediterranean music
+- **Midnight 88** — electronic and synthwave
+- **Radio Ferrovia** — classic rock
+- **Breeze Jazz** — jazz and lounge
+- **Porto News** — fictional news and city updates
+
+The soundtrack, station identities, advertisements and presenters will be original.
+
+---
+
+## 20. Controls
+
+### PC controls
+
+| Key | On foot | In vehicle |
+|---|---|---|
+| W A S D | Movement | Driving |
+| Mouse | Look around | Camera control |
+| Shift | Sprint | Vehicle-specific function |
+| Space | Jump | Handbrake |
+| F | Enter vehicle | Exit vehicle |
+| E | Interact | Vehicle interaction |
+| V | Change perspective | Change perspective |
+| C | Crouch | Look behind |
+| H | Gesture | Horn |
+| L | Flashlight | Headlights |
+| Tab | Equipment wheel | Radio selection |
+| M | Map | Map |
+| P | Phone | Phone |
+| Esc | Pause | Pause |
+
+### Mobile controls
+
+- Virtual movement joystick
+- Swipe-to-look camera
+- Context-sensitive action buttons
+- Accelerate and brake pedals
+- Steering controls
+- Handbrake
+- Vehicle entry and exit
+- Camera switching
+- Touch-friendly minimap
+- Touch-operated smartphone
+- Adjustable control placement
+
+### Controller support
+
+- Xbox controllers
+- PlayStation controllers
+- Analogue steering
+- Trigger-based acceleration
+- Controller vibration, where supported
+
+---
+
+## 21. Technical architecture
+
+This expansion requires converting the existing Three.js viewer into a game engine with independent gameplay systems.
+
+### Proposed project structure
+
+```text
+Porto-Lume/
+│
+├── original-showcase/
+│   └── Existing interactive diorama
+│
+├── game/
+│   ├── core/
+│   │   ├── GameLoop
+│   │   ├── InputManager
+│   │   ├── PhysicsWorld
+│   │   ├── AssetManager
+│   │   └── SaveManager
+│   │
+│   ├── world/
+│   │   ├── Districts
+│   │   ├── Terrain
+│   │   ├── RoadNetwork
+│   │   ├── WorldStreaming
+│   │   ├── Weather
+│   │   └── TimeOfDay
+│   │
+│   ├── player/
+│   │   ├── CharacterController
+│   │   ├── AnimationController
+│   │   ├── FirstPersonCamera
+│   │   ├── ThirdPersonCamera
+│   │   └── InteractionSystem
+│   │
+│   ├── vehicles/
+│   │   ├── RoadVehicles
+│   │   ├── Motorcycles
+│   │   ├── Aircraft
+│   │   ├── Watercraft
+│   │   ├── RailVehicles
+│   │   └── HeavyMachinery
+│   │
+│   ├── ai/
+│   │   ├── Pedestrians
+│   │   ├── Traffic
+│   │   ├── Police
+│   │   ├── EmergencyServices
+│   │   └── Navigation
+│   │
+│   ├── gameplay/
+│   │   ├── Missions
+│   │   ├── Combat
+│   │   ├── WantedSystem
+│   │   ├── Economy
+│   │   ├── Businesses
+│   │   └── Properties
+│   │
+│   ├── audio/
+│   ├── ui/
+│   └── assets/
+│
+└── Blender/
+    └── Existing editable city and fleet project
+```
+
+This is a proposed logical structure. I'll preserve the existing project and its working deployment while introducing the game separately.
+
+### Performance and world streaming
+
+The current scene already contains **260,648 source triangles**, 81 geometry batches and approximately 31 MB of model data.
+
+Loading the entire expanded city at its current detail density would exceed the practical memory limits of many browsers.
+
+We'll use spatial streaming.
+
+```text
+       ░ ░ ░ ░ ░ ░ ░
+       ░ ▒ ▒ ▒ ▒ ▒ ░
+       ░ ▒ ▓ ▓ ▓ ▒ ░
+       ░ ▒ ▓ ● ▓ ▒ ░
+       ░ ▒ ▓ ▓ ▓ ▒ ░
+       ░ ▒ ▒ ▒ ▒ ▒ ░
+       ░ ░ ░ ░ ░ ░ ░
+
+       ● Player
+       ▓ Full environment detail
+       ▒ Surrounding city
+       ░ Distant skyline
+```
+
+#### Optimization techniques
+
+- 64 × 64 metre world sections
+- Asynchronous asset loading
+- Predictive loading in the direction of travel
+- Distance-based levels of detail
+- Shared geometry and materials
+- Instanced street furniture
+- Texture atlas reuse
+- Frustum and occlusion culling
+- Physics simulation near the player
+- Simplified distant NPC simulation
+- Reusable vehicle and pedestrian pools
+- Automatic unloading of distant districts
+- Separate interior loading
+- Shader-based environmental effects
+- Web Workers for suitable background calculations
+
+We'll preserve the original high-resolution models and textures at close range.
+
+#### Performance targets
+
+| Platform | Target |
+|---|---|
+| Desktop dedicated GPU | 60 FPS |
+| Integrated GPU | 30–45 FPS |
+| Mid-range mobile | 30 FPS |
+| High-end mobile | 45–60 FPS |
+
+These are engineering targets that we'll validate on actual hardware.
+
+---
+
+## 22. Save and progression system
+
+The game will support persistent progress.
+
+- Automatic saving
+- Manual save slots
+- Mission checkpoints
+- Character appearance
+- Purchased vehicles
+- Vehicle modifications
+- Owned properties
+- Business progress
+- Bank balance
+- Mission history
+- Player statistics
+- Discovered locations
+- Achievements
+- Gameplay settings
+
+Initially, we'll use browser storage through IndexedDB, with downloadable save files for backup and transfer between devices.
+
+GitHub Pages can continue hosting the single-player game. Online multiplayer and synchronized cloud accounts would require a separate backend.
+
+---
+
+## 23. Development roadmap
+
+Build the game as a sequence of playable releases.
+
+| Phase | Release | What becomes playable |
+|---|---|---|
+| **1** | **The First Streets** | Character movement, both camera perspectives, collision, red car driving, expanded waterfront |
+| **2** | **Living Waterfront** | Traffic AI, pedestrians, public transport, vehicle entry and exit |
+| **3** | **City Expansion** | Old town, suburbs, downtown, highway and larger road network |
+| **4** | **Life in Porto Lume** | Interiors, shops, money, employment, phone and saving |
+| **5** | **Law and Disorder** | Police, wanted system, combat, vehicle damage and emergency services |
+| **6** | **After Dark** | Dynamic time, weather, nightlife, sound and radio |
+| **7** | **Beyond the City** | Countryside, airport, mountains, farms and forests |
+| **8** | **Land, Sea and Air** | Boats, planes, helicopters, trains and heavy machinery |
+| **9** | **Under the Sun** | Story campaign, factions, heists, progression and multiple endings |
+| **10** | **Complete Edition** | Optimization, controller support, mobile refinement, achievements and additional activities |
+
+Each release will be independently playable and testable.
+
+---
+
+## 24. Phase 1: The First Streets
+
+The first release should establish how it feels to explore, drive and switch between the two perspectives.
+
+### World
+
+- [ ] Expand the current 48 × 35 metre diorama to approximately **300 × 250 metres**.
+- [ ] Preserve all recognizable existing buildings and vehicles.
+- [ ] Remove the display plinth from gameplay.
+- [ ] Extend Via Marina in both directions.
+- [ ] Add approximately 15–20 interconnected city blocks.
+- [ ] Add residential side streets.
+- [ ] Add multiple intersections.
+- [ ] Add a coastal driving route.
+- [ ] Add functional pavements and alleyways.
+- [ ] Add a vehicle garage.
+- [ ] Add a petrol station.
+- [ ] Add a small police station.
+- [ ] Add a player apartment.
+- [ ] Extend the waterfront and ocean.
+- [ ] Add surrounding terrain and a distant skyline.
+
+### Player
+
+- [ ] Fully animated original character.
+- [ ] Walking, running, sprinting and jumping.
+- [ ] First-person mode.
+- [ ] Third-person mode.
+- [ ] Grounded collision physics.
+- [ ] Proper stairs and slopes.
+- [ ] Vehicle entry and exit animations.
+
+### Vehicles
+
+Three fully controllable starting vehicles:
+
+- [ ] Red R:TN hatchback.
+- [ ] Riva scooter.
+- [ ] Relay delivery truck.
+
+Each needs steering, acceleration, braking, suspension, lights, engine sounds and a driver-seat camera.
+
+### Initial gameplay
+
+- [ ] Free roam
+- [ ] Working minimap
+- [ ] GPS route guidance
+- [ ] Basic economy
+- [ ] Player health
+- [ ] Initial traffic and pedestrian reactions
+- [ ] Five introductory missions
+- [ ] Basic police pursuit
+- [ ] Garage and vehicle storage
+- [ ] Save and load
+- [ ] Desktop and mobile controls
+
+### First five missions
+
+| Mission | Objective |
+|---|---|
+| **01 — Welcome to Porto Lume** | Arrive by train, explore the station and find your apartment |
+| **02 — The Red Machine** | Collect the original red hatchback and learn to drive |
+| **03 — Special Delivery** | Complete a timed delivery across the waterfront |
+| **04 — Midnight Run** | Participate in your first street race |
+| **05 — Trouble on Via Marina** | Experience a police pursuit and meet your first criminal contact |
+
+### Phase 1 acceptance criteria
+
+Verify each item in the playable build before advancing to Phase 2:
+
+- [ ] You can walk from the station to the harbour without clipping through buildings.
+- [ ] Both camera perspectives work smoothly.
+- [ ] You can enter the red car and drive around the entire playable district.
+- [ ] The street network connects without visible teleportation.
+- [ ] Vehicles respond properly to steering, acceleration and braking.
+- [ ] Pedestrians react to approaching vehicles.
+- [ ] All five missions can be completed.
+- [ ] Saving and reloading preserves progress.
+- [ ] Desktop and mobile controls are functional.
+- [ ] The original Porto Lume showcase remains available.
+
+---
+
+## 25. Preserving our current work
+
+We'll keep the existing project accessible throughout development.
+
+| Version | Location |
+|---|---|
+| **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
+| **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
+| **Open-world game** | Proposed `/porto-lume/game/` deployment |
+| **Editable Blender project** | Existing `R-TN Fleet.blend` |
+
+Use a separate development branch for the game. Keep the current showcase as a stable release.
+
+---
+
+### Art direction
+
+The most valuable thing about our project is its art direction. The colourful buildings, handcrafted vehicles, painted textures, signage and Mediterranean waterfront give it a recognizable identity.
+
+**Preserve that visual style throughout the entire game.**
+
+Imagine walking out of Hotel Aurora in first person during heavy rain, seeing the cinema lights reflected on the wet pavement, hearing a tram approaching, watching passengers leave the station, getting into our red hatchback, switching on the headlights and driving along a coastal highway toward a completely different district.
+
+That is the experience I want us to build.
+
+The complete game is a substantial, multi-release undertaking. Phase 1 will establish the playable foundation, and every subsequent expansion will build on it.

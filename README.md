@@ -46,6 +46,10 @@ npm run preview
 
 The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workflow](.github/workflows/pages.yml) tests and builds each push to `main`, then publishes that directory to GitHub Pages. The archive includes the Three.js and Outfit license files.
 
+## Open-world game plan
+
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 1 checklist](OPEN_WORLD_PLAN.md#24-phase-1-the-first-streets). Start with **Resume here** for the latest progress.
+
 ## How it works
 
 - [`source/`](source/) contains the modelling, paint, layout, camera calibration and export scripts. The [design notes](BUILD_PROMPT.md) trace the project from the red hatchback to the full waterfront. Some Blender authoring scripts expect a working directory, installed fonts or local QA tools; the completed scene opens directly.
