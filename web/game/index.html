@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#102c3c" />
+    <link rel="icon" href="../harbor.svg" />
+    <title>Under the Sun • Porto Lume</title>
+  </head>
+  <body>
+    <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
+    <div id="splash">
+      <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
+      <div class="titleblock">
+        <div class="kicker"><b></b> CHAPTER 01 &nbsp; / &nbsp; THE FIRST STREETS</div>
+        <h1>Under<br />the <em>Sun</em></h1>
+        <p>One train ticket. A room above a bakery.<br />A set of keys waiting by the sea.</p>
+        <div id="load">
+          <div><i></i></div>
+          <span>Opening the waterfront</span>
+        </div>
+        <div id="playmenu" hidden>
+          <button id="begin" class="gold">
+            Start story <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6" /></svg>
+          </button>
+          <button id="roam">Free roam</button>
+        </div>
+      </div>
+      <div class="foot">
+        <a href="../">↖ &nbsp; Waterfront showcase</a><span>01 &nbsp; — &nbsp; VIA MARINA</span>
+      </div>
+    </div>
+    <div id="arrival" hidden>
+      <div><span>CENTRALE &nbsp; / &nbsp; PIATTAFORMA 1</span><strong>Porto Lume</strong></div>
+      <button id="skip" class="glass">Skip ›</button>
+    </div>
+    <div id="hud" hidden>
+      <div id="objective" class="glass">
+        <div><b id="chapter"></b><strong id="timer"></strong></div>
+        <div id="direction"></div>
+      </div>
+      <div id="cluster">
+        <div class="glass" id="wallet">
+          <b id="money"></b><span id="stars"></span><i><em id="hp"></em></i>
+        </div>
+        <button id="view" data-key="KeyV" class="glass icon" aria-label="Switch view" title="View (V)">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h4l2-3h6l2 3h4v12H3z" />
+            <circle cx="12" cy="12.6" r="3.7" />
+          </svg>
+        </button>
+        <button data-key="Escape" id="pauseBtn" class="glass icon" aria-label="Pause game" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="3" /></svg>
+        </button>
+      </div>
+      <button class="glass" id="mapdial" data-key="KeyM" aria-label="Open street map">
+        <canvas id="radar" width="384" height="384"></canvas>
+      </button>
+      <div id="readout"><b id="area"></b><span id="range"></span></div>
+      <div id="tach" class="glass" hidden><span id="carname"></span><b id="kmh"></b> <small>KM/H</small></div>
+      <div id="pin" hidden><span></span><i></i></div>
+      <div id="toast" role="status" hidden><strong></strong><span></span></div>
+      <div id="hints" class="glass"></div>
+      <button id="use" class="gold" data-key="KeyF" hidden></button>
+      <div class="mobile">
+        <div id="pad"><div id="nub"></div></div>
+        <button id="run" class="glass" data-hold="ShiftLeft">Sprint</button>
+        <button id="jump" class="glass" data-hold="Space">Jump</button>
+        <button id="gas" class="glass" data-hold="KeyW">Gas</button>
+        <button id="brake" class="glass" data-hold="KeyS">Brake</button>
+        <button id="light" class="glass" data-key="KeyL">Lights</button>
+        <button id="beep" class="glass" data-key="KeyH">Horn</button>
+      </div>
+    </div>
+    <div id="modal" hidden>
+      <section id="menu" class="sheet">
+        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 01</div>
+        <h2>On a break</h2>
+        <p id="progress"></p>
+        <div id="list">
+          <button data-key="Escape" class="gold">Resume</button><button data-key="KeyM">City map</button>
+          <button id="save">Save game</button><button id="loadSave">Load game</button>
+          <button id="mode">Free roam</button><button id="recover">Return to road</button>
+          <button id="audio">Sound · On</button><button id="detail">Quality · High</button>
+          <button id="screen">Full screen</button><button id="restart">New story</button>
+        </div>
+        <div id="guide">
+          <span><b>WASD</b> Move or drive</span><span><b>Shift</b> Sprint · <b>B</b> Walk</span
+          ><span><b>Space</b> Jump / handbrake</span><span><b>V</b> View</span><span><b>F</b> Enter / exit</span
+          ><span><b>M</b> Map</span><span><b>L</b> Lights</span><span><b>H</b> Horn</span
+          ><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span>
+        </div>
+        <div id="touchGuide">
+          Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for directions.
+        </div>
+      </section>
+      <section id="atlas" class="sheet" hidden>
+        <div class="row">
+          <div>
+            <div class="kicker">PORTO LUME</div>
+            <h2>Street map</h2>
+          </div>
+          <button data-key="KeyM" class="gold">Back</button>
+        </div>
+        <canvas id="chart" width="1100" height="885"></canvas>
+        <div class="row">
+          <p id="maptip">Tap a street to set a waypoint.</p>
+          <button id="clear">Clear route</button>
+        </div>
+        <div id="legend">
+          A · Home &nbsp; G · Garage &nbsp; F · Fuel &nbsp; P · Police &nbsp; S · Station &nbsp; M · Marina
+        </div>
+      </section>
+    </div>
+    <script type="module" src="../src/game/game.ts"></script>
+  </body>
+</html>

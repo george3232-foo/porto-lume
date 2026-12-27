@@ -1,0 +1,288 @@
+import { PARK, PLACES, type Car, type Encounter, type Spot, type Target } from './layout';
+import { dist, clamp } from './spatial';
+
+export const missionNames = [
+  'Welcome to Porto Lume',
+  'The Red Machine',
+  'Special Delivery',
+  'Midnight Run',
+  'Trouble on Via Marina',
+];
+const RACE_TIME = 165;
+const rewards = [75, 160, 290, 440, 650];
+const circuit: Spot[] = [
+  [-80, 1.7],
+  [-134, 1.7],
+  [-134, -96],
+  [-80, -96],
+  [-80, -146],
+  [32, -146],
+  [32, -96],
+  [82, -96],
+  [82, 1.7],
+  [-32, 1.7],
+  [-80, 1.7],
+].map(([x, z]) => ({ x, z }));
+export type Card = { title: string; body: string };
+export type Goal = { point: Spot | null; task: string; radius: number };
+export const cash = (n: number) => '€' + Math.round(n).toLocaleString('en-GB');
+export const duration = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+export class Journey {
+  chapter = 0;
+  part = 0;
+  money = 120;
+  health = 100;
+  seconds = 0;
+  clock = 0;
+  wanted = 0;
+  hidden = 0;
+  escape = 0;
+  best = 0;
+  free = false;
+  night = false;
+  delivering = false;
+  manual: Spot | null = null;
+  collisionDelay = 0;
+  private arrest = 0;
+  constructor(
+    private cars: Car[],
+    readonly say: (msg: Card) => void,
+    private save: () => void,
+  ) {}
+  get active() {
+    return !this.free && this.chapter < missionNames.length;
+  }
+  get name() {
+    return this.active
+      ? missionNames[this.chapter]
+      : this.chapter === 5
+        ? 'The First Streets · Complete'
+        : 'Free roam';
+  }
+  get timer() {
+    return this.seconds > 0 ? duration(Math.ceil(this.seconds)) : '';
+  }
+  get sprint() {
+    return this.chapter === 3 && this.part > 0 && this.active;
+  }
+  get allowToggle() {
+    return !this.wanted && !this.sprint && !this.delivering;
+  }
+  get lost() {
+    return Math.max(0, Math.ceil(6 - this.hidden));
+  }
+  goal(p: Target): Goal {
+    const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
+    if (this.manual && !this.wanted) return go(this.manual, 'Follow your waypoint · M to clear', 5);
+    if (this.wanted)
+      return go(
+        null,
+        this.hidden > 0.18
+          ? `Keep out of sight · ${this.lost}s`
+          : 'Lose the patrol. Break their line of sight.',
+      );
+    if (!this.active) return go(null, 'Explore the city · set a waypoint on the map');
+    const car = this.cars[0],
+      truck = this.cars[2];
+    switch (this.chapter) {
+      case 0:
+        if (this.part) return go({ x: 52, z: -25.05 }, 'Climb the Casa Limone stairs and enter room 12.', 1.48);
+        if (p.y > 0.5 && p.z < -3.32 && p.x < 4 && p.x > -8)
+          return go(
+            { x: 2.48, z: -3.35 },
+            p.z < -10.56
+              ? 'Turn right at the arrow and walk down the steps.'
+              : 'Cross Via Marina towards the bakery.',
+            1.28,
+          );
+        return go(
+          PLACES.home,
+          p.car ? 'Park near the bakery and walk to your room.' : 'Find the bakery on Via Forno.',
+          4.25,
+        );
+      case 1:
+        return p.car === car
+          ? go({ x: -54, z: -17.7 }, 'Drive the R:TN to the garage and stop inside.', 4.4)
+          : go(car, 'Collect your red R:TN on Via Marina.');
+      case 2:
+        return p.car !== truck
+          ? go(truck, 'Get in the blue and yellow Relay truck.')
+          : this.part < 2
+            ? go(PLACES.fuel, 'Take the parcel to the service station. Stop at the pumps.', 8)
+            : go({ x: 32, z: -46 }, 'Finish the express run at Piazza Nuova.', 8);
+      case 3:
+        return !p.car
+          ? go(this.sprint ? car : this.cars[1], 'Choose a vehicle for the midnight time trial.')
+          : go(
+              circuit[this.part],
+              this.sprint
+                ? `Race through gate ${this.part} of ${circuit.length - 1}.`
+                : 'Drive to the start on Via Marina.',
+              this.sprint ? 9 : 6,
+            );
+      case 4:
+        return !this.part
+          ? go({ x: 108, z: -46 }, 'Take a vehicle past the police station.', 8)
+          : go(PLACES.pier, 'Meet the courier on the pier, on foot.', 5);
+    }
+    return go(null, '');
+  }
+  private complete() {
+    const i = this.chapter;
+    this.money += rewards[i];
+    this.chapter++;
+    this.part = 0;
+    this.seconds = 0;
+    this.delivering = false;
+    this.night = this.chapter === 3;
+    this.manual = null;
+    const note = [
+      'The mechanic left a red hatchback for you.',
+      'A parcel is waiting in the Relay.',
+      'The night race is on. Bring any vehicle.',
+      'Meet the dock crew’s contact.',
+      'The waterfront is yours. Free roam unlocked.',
+    ][i];
+    this.say({ title: `${missionNames[i]} · +${cash(rewards[i])}`, body: note });
+    this.save();
+  }
+  retry(reason: string) {
+    this.part = 0;
+    this.seconds = this.wanted = this.hidden = this.escape = this.arrest = 0;
+    this.health = 100;
+    this.delivering = false;
+    this.manual = null;
+    this.night = this.active && this.chapter === 3;
+    this.say({ title: reason, body: 'Your progress and vehicles are safe. Try again when ready.' });
+  }
+  toggle() {
+    if (!this.allowToggle || this.chapter >= 5) return;
+    this.free = !this.free;
+    this.manual = null;
+    this.night = this.active && this.chapter === 3;
+    this.say({
+      title: this.name,
+      body: this.free
+        ? 'Explore freely. Resume the story from the pause menu.'
+        : 'Your story route is back on the map.',
+    });
+    this.save();
+  }
+  chase() {
+    this.wanted = 2;
+    this.arrest = this.hidden = this.escape = 0;
+    this.manual = null;
+    this.say({ title: 'Patrol alerted', body: 'Turn off the boulevard. Stay out of sight for six seconds.' });
+  }
+  pay(n: number) {
+    if (this.money < n) return false;
+    this.money -= n;
+    return true;
+  }
+  step(dt: number, p: Target, enc: Encounter, impact: number) {
+    this.clock += dt;
+    this.collisionDelay -= dt;
+    if (this.collisionDelay <= 0 && (impact > 5.4 || enc.impact > 5.4)) {
+      this.health = clamp(this.health - Math.round(Math.max(impact, enc.impact) * 1.15), 0, 100);
+      this.collisionDelay = 1.2;
+      if (!this.active && !this.wanted && enc.impact > 10) this.chase();
+    }
+    if (this.health <= 0) return 'Back from the clinic';
+    if (this.wanted) {
+      this.escape += dt;
+      this.hidden = enc.seen || enc.copDistance < 12 || this.escape < 4 ? 0 : this.hidden + dt;
+      this.arrest = enc.copDistance < 4.8 && Math.abs(p.speed) < 1 ? this.arrest + dt : 0;
+      if (this.arrest > 6) return 'Detained by the patrol';
+      if (this.hidden >= 6) {
+        this.wanted = this.hidden = this.arrest = 0;
+        this.say({
+          title: 'In the clear',
+          body: this.active
+            ? 'The courier is waiting on the sea wall.'
+            : 'The patrol has called off the search.',
+        });
+        this.save();
+      }
+      return '';
+    }
+    if (this.manual && dist(p, this.manual) < 4.5) {
+      this.manual = null;
+      this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
+    }
+    if (!this.active) return '';
+    if (this.seconds > 0) {
+      this.seconds -= dt;
+      if (this.seconds <= 0) {
+        this.retry('Time is up');
+        return '';
+      }
+    }
+    const { point, radius } = this.goal(p);
+    if (this.manual) return '';
+    const arrived = point && dist(p, point) < radius;
+    switch (this.chapter) {
+      case 0:
+        if (this.part && p.z < -24.26 && p.z > -36 && p.x >= 50 && p.x <= 64 && !p.car && p.y > 3.3)
+          this.complete();
+        else if (!this.part && !p.car && dist(p, PLACES.home) < 4.25) {
+          this.part = 1;
+          this.save();
+        }
+        break;
+      case 1:
+        if (p.car?.id === 0 && arrived && Math.abs(p.speed) < 1.8) this.complete();
+        break;
+      case 2:
+        if (p.car?.id !== 2) break;
+        if (this.part === 0) {
+          this.part = 1;
+          this.seconds = 100;
+          this.delivering = true;
+          this.say({ title: 'Express cargo · 1:40', body: 'Bring the truck to a stop at the pumps.' });
+          this.save();
+        } else if (arrived && this.part === 1 && Math.abs(p.speed) < 2) {
+          this.part = 2;
+          this.say({ title: 'Parcel loaded', body: 'Finish at Piazza Nuova before the timer runs out.' });
+          this.save();
+        } else if (arrived && this.part === 2) this.complete();
+        break;
+      case 3:
+        if (arrived && p.car) {
+          if (!this.part) {
+            this.seconds = RACE_TIME;
+            this.say({
+              title: 'Midnight Run · Go!',
+              body: 'Pass through all ten gates. Follow the gold line.',
+            });
+          }
+          if (++this.part === circuit.length) {
+            const result = RACE_TIME - this.seconds;
+            this.best = this.best ? Math.min(this.best, result) : result;
+            this.complete();
+          } else this.save();
+        }
+        break;
+      case 4:
+        if (!this.part && arrived && p.car) {
+          this.part = 1;
+          this.chase();
+          this.save();
+        } else if (this.part && arrived && !p.car) this.complete();
+        break;
+    }
+    return '';
+  }
+  snapshot() {
+    const { chapter, part, money, health, seconds, clock, wanted, best, free, night, manual } = this;
+    return { chapter, part, money, health, seconds, clock, wanted, best, free, night, manual };
+  }
+  restore(o: ReturnType<Journey['snapshot']>) {
+    Object.assign(this, o);
+    this.delivering = this.chapter === 2 && this.part > 0;
+    this.arrest = this.hidden = this.escape = this.collisionDelay = 0;
+  }
+}
+
+export function carSpawn(car: Car) {
+  return PARK.find((v) => v.id === car.id)!;
+}

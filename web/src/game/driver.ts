@@ -1,0 +1,247 @@
+import * as T from 'three';
+import { PARK, type Car, type World } from './layout';
+import { cab, courier, door, lamps } from './driverArt';
+
+const { sin, cos, abs, PI, min, max, tan } = Math;
+const damp = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-dt * rate));
+const slow = (speed: number, delta: number) => Math.sign(speed) * max(0, abs(speed) - delta);
+
+// Two private index buffers reference the same immutable atlas vertices. Keep
+// the source mesh alive: animatePort also has a reference to its transform.
+function split(mesh: T.Mesh, test: (x: number, y: number, z: number) => boolean) {
+  const g = mesh.geometry,
+    p = g.getAttribute('position'),
+    ix = g.index!;
+  const left: number[] = [],
+    right: number[] = [];
+  for (let i = 0; i < ix.count; i += 3) {
+    const a = ix.getX(i),
+      b = ix.getX(i + 1),
+      c = ix.getX(i + 2);
+    const hit = test(
+      (p.getX(a) + p.getX(b) + p.getX(c)) / 3,
+      (p.getY(a) + p.getY(b) + p.getY(c)) / 3,
+      (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3,
+    );
+    (hit ? left : right).push(a, b, c);
+  }
+  function subset(indices: number[]) {
+    const part = new T.BufferGeometry();
+    for (const key of Object.keys(g.attributes)) part.setAttribute(key, g.getAttribute(key));
+    part.setIndex(indices);
+    return part;
+  }
+  const other = mesh.clone(false);
+  other.geometry = subset(left);
+  mesh.geometry = subset(right);
+  other.name += ' articulated';
+  return other;
+}
+
+function rig(car: Car) {
+  const { id, root } = car,
+    bike = id === 8,
+    truck = id === 2;
+  const body = root.getObjectByName(`v${id}_body`) as T.Mesh;
+  const sprung = new T.Group(),
+    headset = new T.Group(),
+    eye = new T.Group();
+  root.add(sprung);
+  sprung.add(body, headset, eye);
+  eye.position.set(
+    bike ? 0.142 : truck ? -1.805 : 0.105,
+    bike ? 1.555 : truck ? 2.046 : 1.417,
+    bike ? 0 : truck ? 0.46 : 0.4,
+  );
+  eye.rotation.y = PI / 2;
+  if (bike) {
+    const bars = split(body, (_x, y) => y > 1.065);
+    headset.position.x = -0.5;
+    bars.position.x = 0.5;
+    headset.add(bars);
+  }
+  const wheels: { pivot: T.Group; part: T.Mesh; x: number; z: number; r: number }[] = [];
+  function axle(part: T.Mesh, z: number) {
+    const pivot = new T.Group(),
+      { x, y: r } = part.position;
+    pivot.position.set(x, r, z);
+    root.add(pivot);
+    pivot.add(part);
+    part.position.sub(pivot.position);
+    wheels.push({ pivot, part, x, z, r });
+  }
+  for (const o of [...root.children]) {
+    if (!(o instanceof T.Mesh) || !o.name.startsWith(`v${id}_wheel`)) continue;
+    if (truck && o.position.x < 0) {
+      axle(
+        split(o, (_x, _y, z) => z > 0),
+        0.85,
+      );
+      axle(o, -0.85);
+    } else axle(o, o.position.z);
+  }
+  const rider = bike ? courier(sprung, headset) : null,
+    hinge = bike ? null : door(sprung, truck);
+  const gauges = bike ? null : cab(eye, truck),
+    lights = lamps(sprung, headset, id);
+  return {
+    bike,
+    truck,
+    sprung,
+    headset,
+    eye,
+    body,
+    wheels,
+    rider,
+    hinge,
+    gauges,
+    lights,
+    base: bike ? 1.41 : truck ? 3.38 : 2.34,
+    limit: bike ? 19 : truck ? 18 : 28,
+    power: bike ? 7.8 : truck ? 4.8 : 8.7,
+    pitch: 0,
+    roll: 0,
+    heave: 0,
+    spring: 0,
+    brake: false,
+    gas: 0,
+    slip: 0,
+    accel: 0,
+  };
+}
+
+export function createDrive(w: World, fleet: T.Group[]) {
+  const cars: Car[] = PARK.map((p) => {
+    const root = fleet[p.id];
+    w.scene.add(root);
+    return {
+      ...p,
+      root,
+      y: w.height(p.x, p.z),
+      speed: 0,
+      steer: 0,
+      lights: false,
+      distance: 0,
+      width: p.id === 8 ? 0.79 : p.id === 2 ? 2.16 : 2.04,
+      length: p.id === 8 ? 2.1 : p.id === 2 ? 6.12 : 4.09,
+    };
+  });
+  const rigs = new Map(cars.map((c) => [c, rig(c)]));
+  // One shared dipped beam. Keep the light count stable across switch changes.
+  const beam = new T.SpotLight(0xffedbe, 0, 24, 0.49, 0.72, 1.45);
+  w.scene.add(beam, beam.target);
+  let driver: Car | null = null;
+  function step(car: Car, dt: number, axis: number, turn: number, handbrake: boolean) {
+    const r = rigs.get(car)!,
+      v = car.speed,
+      s = abs(v);
+    r.brake = handbrake || v * axis < 0;
+    r.gas = r.brake ? 0 : abs(axis);
+    const cap = axis < 0 ? (r.truck ? 4.5 : r.bike ? 3.5 : 7) : r.limit;
+    if (r.brake) car.speed = slow(v, dt * (handbrake ? (r.truck ? 8 : 11) : (r.truck ? 11 : 15) * abs(axis)));
+    else if (axis)
+      car.speed =
+        Math.sign(axis) *
+        min(cap, s + dt * r.power * abs(axis) * (axis < 0 ? 0.63 : 1) * (1 - 0.82 * (s / cap) ** 2));
+    else car.speed = slow(v, dt * (1.15 + 0.053 * s + 0.003 * s * s));
+    // Bound yaw rate as speed rises; low-speed lock remains tight enough for alleys.
+    const lock = r.bike ? 0.57 : r.truck ? 0.635 : 0.594;
+    const maxRate = (r.bike ? 1.98 : r.truck ? 1.21 : 1.68) * (handbrake ? 1.42 : 1);
+    const target = turn * Math.atan(tan(lock) / Math.hypot(1, (s * tan(lock)) / (r.base * maxRate)));
+    car.steer = damp(car.steer, target, !turn ? 14 : r.truck ? 6.6 : 10, dt);
+    const curvature = tan(car.steer) / r.base;
+    r.slip = damp(r.slip, handbrake && s > 3 ? -turn * 0.43 : 0, handbrake ? 7 : 5, dt);
+    const beta = Math.atan(curvature * r.base * 0.5) + r.slip;
+    const yawChange = car.speed * curvature * cos(beta) * dt;
+    const course = car.yaw + yawChange * 0.5 + beta,
+      ds = car.speed * dt;
+    car.yaw += yawChange;
+    const next = w.move(
+      car.x,
+      car.z,
+      sin(course) * ds,
+      -cos(course) * ds,
+      car.width * 0.5,
+      car.y,
+      'vehicle',
+      car.yaw,
+      car.length,
+      car,
+    );
+    car.x = next.x;
+    car.z = next.z;
+    const impact = abs(car.speed) * next.impact;
+    car.distance += ds * (1 - next.impact);
+    car.speed *= 1 - next.impact;
+    // Glancing contact must still let a vehicle accelerate away. A hard
+    // speed cutoff here also erased the first increment of throttle.
+    if (next.impact > 0.85 && abs(car.speed) < 0.18) car.speed = 0;
+    const y = w.height(car.x, car.z, car.y);
+    r.heave += car.y - y;
+    car.y = y;
+    r.accel = max(-17, min(12, (car.speed - v) / max(0.001, dt)));
+    return impact;
+  }
+  function draw(car: Car, dt: number, occupied: boolean, first: boolean, entry: number, time: number) {
+    const r = rigs.get(car)!,
+      { root, steer, speed, yaw } = car;
+    root.visible = true;
+    root.position.set(car.x, car.y + 0.002, car.z);
+    root.rotation.set(0, -PI / 2 - yaw, 0);
+    const inside = occupied && first && entry > 0.72;
+    r.body.visible = r.bike || !inside;
+    r.eye.visible = inside;
+    if (r.hinge) {
+      r.hinge.visible = !inside && entry > 0.015 && entry < 0.985;
+      r.hinge.rotation.y = -1.08 * sin(entry * PI);
+    }
+    r.rider?.(occupied && entry > 0.8, inside);
+    r.headset.rotation.y = -steer * 0.77;
+    if (!occupied) {
+      r.brake = false;
+      r.gas = r.accel = r.slip = 0;
+    }
+    r.lights(car.lights, r.brake, speed, steer, time);
+    if (occupied) {
+      driver = car;
+      beam.intensity = car.lights ? (r.bike ? 72 : 148) : 0;
+      const nose = r.bike ? 0.66 : r.truck ? 3.18 : 2.04;
+      beam.position.set(
+        car.x + nose * sin(yaw),
+        car.y + (r.bike ? 1.17 : r.truck ? 0.87 : 0.65),
+        car.z - nose * cos(yaw),
+      );
+      const heading = yaw + (r.bike ? steer * 0.77 : 0);
+      beam.target.position.set(beam.position.x + 8 * sin(heading), car.y, beam.position.z - 8 * cos(heading));
+    } else if (driver === car) {
+      beam.intensity = 0;
+      driver = null;
+    }
+    if (inside) r.gauges?.(steer, speed, r.gas);
+    const dtSafe = min(0.1, dt),
+      lateral = (speed * speed * tan(steer)) / r.base;
+    r.roll = damp(r.roll, Math.tanh(lateral / 14) * (r.bike ? -0.32 : r.truck ? 0.071 : 0.049), 8, dtSafe);
+    r.pitch = damp(r.pitch, -r.accel * (r.truck ? 0.0023 : 0.003), 9, dtSafe);
+    // Damped sprung mass over curb changes; tyres stay on their individual supports.
+    for (let left = dtSafe; left > 0; left -= 1 / 90) {
+      const h = min(left, 1 / 90);
+      r.spring -= h * (230 * r.heave + 19 * r.spring);
+      r.heave += h * r.spring;
+    }
+    r.sprung.position.y = max(-0.065, min(0.075, r.heave)) + (occupied ? 0.002 * sin(time * 26) : 0);
+    r.sprung.rotation.set(r.roll, 0, r.pitch);
+    const c = cos(yaw),
+      s = sin(yaw);
+    for (const { pivot, part, x, z, r: radius } of r.wheels) {
+      const support = w.height(car.x - x * s - z * c, car.z + x * c - z * s, car.y);
+      pivot.position.y = radius + max(-0.13, min(0.15, support - car.y));
+      pivot.rotation.y = x < 0 ? -Math.atan(tan(steer) / (1 + (z * tan(steer)) / r.base)) : 0;
+      part.rotation.z = car.distance / radius;
+    }
+  }
+  function seat(car: Car) {
+    return rigs.get(car)!.eye.getWorldPosition(new T.Vector3());
+  }
+  for (const car of cars) draw(car, 0, false, false, 0, 0);
+  return { cars, step, draw, seat };
+}

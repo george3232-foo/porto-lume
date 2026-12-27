@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {cityLoader} from './cityLoader';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { animatePort,names,type Meta } from './port';
@@ -14,6 +14,8 @@ const renderer=new THREE.WebGLRenderer({canvas:$<HTMLCanvasElement>('city'),alph
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setClearColor(0x799ca7,0);
 scene.add(new THREE.HemisphereLight(0xc9dcff,0x8793ab,1.22));
 const sun=new THREE.DirectionalLight(0xfff1e3,3.57);sun.position.set(-21,37.44,23.076);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-33;sun.shadow.camera.right=33;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.camera.near=1;sun.shadow.camera.far=95;sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;sun.shadow.radius=3;scene.add(sun,sun.target);
+// Reload the atlas after context loss; CPU bitmaps have been released.
+renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.075;orbit.screenSpacePanning=true;orbit.minZoom=.58;orbit.maxZoom=4;orbit.minPolarAngle=.12;orbit.maxPolarAngle=Math.PI*.49;
 const V:View[]=[
 {name:'City overview',point:new THREE.Vector3(-.161,3.285,.025),az:23,el:36,scale:62.09,glyph:'city'},
@@ -47,7 +49,7 @@ function failed(error:unknown){
 async function init(){
   const [meta,asset]=await Promise.all([
     fetch('./motion.json').then(r=>{if(!r.ok)throw Error('Missing city data');return r.json() as Promise<Meta>}),
-    new GLTFLoader().loadAsync('./Porto-Lume.glb',e=>{
+    cityLoader(renderer).loadAsync('./Porto-Lume.glb',e=>{
       const pct=Math.min(94,Math.floor(e.loaded/(e.total||30956696)*94));
       $('progress').textContent=pct<94?`Opening the harbour · ${pct}%`:'Lighting the streets';
       document.querySelector<HTMLElement>('.meter i')!.style.width=`${pct}%`;

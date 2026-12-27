@@ -34,7 +34,11 @@ export function crossing(index:number,time:number){
   return {z:Math.max(top,Math.min(bottom,z)),yaw,g,travel:Math.abs(z-a),v};
 }
 
-export function makeCrowd(mesh:T.Mesh,actors:number[][]){
+export function makeCrowd(mesh:T.Mesh,actors:number[][],options?:{
+  passenger:typeof traveller;
+  yieldToTraffic?:(id:number,x:number,z:number,t:number)=>{x:number,z:number};
+  offsets:Record<number,[number,number]>;
+}){
   const g=mesh.geometry, pos=g.getAttribute('position') as T.BufferAttribute;
   const raw=pos.array.slice() as Float32Array,ids=g.getAttribute('_motion');
   const out=pos.array as Float32Array;
@@ -55,7 +59,7 @@ export function makeCrowd(mesh:T.Mesh,actors:number[][]){
     for(const {x,y,z,q,angle,stride,i,walk,phase,bones} of table){
       let X=x,Z=y,height=z,heading=angle,gait=0,travel=0;
       if(i===5||i===6||i===9||i===10){
-        const a=traveller(i,t);X=a.x;Z=a.z;height=a.height;heading=a.yaw;gait=a.g;travel=a.travel;
+        const a=(options?.passenger??traveller)(i,t);X=a.x;Z=a.z;height=a.height;heading=a.yaw;gait=a.g;travel=a.travel;
       }else if(i>=26&&i<=31){
         const a=crossing(i,t);Z=a.z;gait=a.g;travel=a.travel;heading=a.yaw;
         height=Z<-2.57?(i===28||i===29?.11:.115)*smooth((-Z-2.52)/.19):Z>5.96?(i>=30?.04:.14)*smooth((Z-5.925)/.186):0;
@@ -68,6 +72,11 @@ export function makeCrowd(mesh:T.Mesh,actors:number[][]){
         travel=dist*h;gait=clamp(half*8)*clamp((.79-half)*8)*Math.min(1,dist*.85);
       }
       const step=sin(travel*5.41/q+phase),bounce=.029*gait*Math.abs(step),breath=.014*sin(t*1.9634954+phase);
+      const offset=options?.offsets[i];
+      if(offset){X+=offset[0];Z+=offset[1]}
+      if(options?.yieldToTraffic&&height<1.7){
+        const yieldBy=options.yieldToTraffic(i,X,Z,t);X+=yieldBy.x;Z+=yieldBy.z;
+      }
       base.makeRotationY(heading);base.setPosition(X,height,Z);
       for(let j=0;j<6;j++){
         const {mat,point,bind}=bones[j];const side=j===1||j===3?-1:1;

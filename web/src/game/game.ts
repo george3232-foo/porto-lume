@@ -1,0 +1,610 @@
+import './game.css';
+import { stepCity, synchronizeTram } from './simulation';
+import * as T from 'three';
+import { PARK, PLACES, type Car, type Pose, type Spot } from './layout';
+import { StreetsWorld, dist, clamp } from './spatial';
+import { buildStreets } from './streets';
+import { buildLandmarks } from './landmarks';
+import { buildCity } from './city';
+import { loadHarbor } from './portGame';
+import { createHero } from './hero';
+import { pierContact } from './lifeArt';
+import { createLife } from './life';
+import { createDrive } from './driver';
+import { Input, $ } from './controls';
+import { Player } from './player';
+import { Journey, carSpawn, cash } from './journey';
+import { HUD } from './hud';
+import { atmosphere, View } from './view';
+import { Soundscape } from './audio';
+import { Saves, type Save } from './save';
+
+const nextFrame = () => new Promise<number>((r) => requestAnimationFrame(r));
+const load = (n: number, label: string) => {
+  document.querySelector<HTMLElement>('#load i')!.style.width = `${n * 100}%`;
+  document.querySelector<HTMLElement>('#load span')!.textContent = label;
+};
+function fail(error: unknown) {
+  console.error(error);
+  $('splash').hidden = false;
+  $('playmenu').hidden = true;
+  $('load').hidden = false;
+  load(0, 'The city could not load. Enable WebGL 2 and reload.');
+  const retry = document.createElement('button');
+  retry.textContent = 'Reload';
+  retry.onclick = () => location.reload();
+  $('load').append(retry);
+}
+async function launch() {
+  const url = new URL(location.href),
+    qa = url.searchParams.has('qa');
+  const w = new StreetsWorld(),
+    saves = new Saves(),
+    fx = new Soundscape();
+  const canvas = $<HTMLCanvasElement>('playfield'),
+    input = new Input(canvas);
+  let quality = innerWidth < 750 || input.touch ? 1 : 2;
+  try {
+    const level = localStorage.getItem('first-streets-quality');
+    if (level && ['0', '1', '2'].includes(level)) quality = +level;
+    fx.enabled = localStorage.getItem('first-streets-mute') !== '1';
+  } catch {}
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+    stencil: false,
+  });
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.NoToneMapping;
+  const light = atmosphere(w, renderer),
+    view = new View(w, input);
+  function resize() {
+    view.resize();
+    light.quality(quality);
+    $('detail').textContent = 'Quality · ' + ['Low', 'Medium', 'High'][quality];
+  }
+  resize();
+  addEventListener('resize', resize);
+  const opened = saves.open();
+  await document.fonts.ready;
+  const port = await loadHarbor(w, renderer, (n) =>
+    load(0.04 + n * 0.66, 'Unpacking the harbour  ·  ' + Math.round(n * 100) + '%'),
+  );
+  await nextFrame();
+  load(0.73, 'Laying out Via Marina');
+  const lamps = buildStreets(w);
+  w.bounds();
+  await nextFrame();
+  buildCity(w);
+  buildLandmarks(w);
+  load(0.84, 'Opening the shops');
+  await nextFrame();
+  const life = createLife(w, port.fleet);
+  w.traffic = life.traffic;
+  const drives = createDrive(w, port.fleet);
+  w.parked = drives.cars;
+  const contact = pierContact(w.scene);
+  const hero = createHero(w),
+    player = new Player(w, drives, input, view, fx, port.start);
+  const story = new Journey(
+    drives.cars,
+    (card) => {
+      hud.toast(card);
+      fx.bell();
+    },
+    () => save(),
+  );
+  const hud = new HUD(w, story);
+  hud.show(false);
+  let state: 'title' | 'play' | 'pause' | 'map' = 'title',
+    fromPause = false;
+  let tick = 0,
+    accumulator = 0,
+    last = 0,
+    lastSave = 0,
+    titleTime = 0,
+    resetConfirm = false,
+    stored = -1;
+  let fps = 0,
+    count = 0,
+    counter = 0,
+    patrol = Infinity,
+    renderError = false;
+  const message = (title: string, body: string) => hud.toast({ title, body });
+  function snapshot(): Save {
+    const { x, z, y, yaw } = player.hero;
+    return {
+      version: 1,
+      saved: Date.now(),
+      hero: { x, z, y, yaw },
+      seat: player.car?.id ?? -1,
+      first: view.first,
+      cars: drives.cars.map(({ x, y, z, yaw, lights, id, distance }) => ({
+        x,
+        y,
+        z,
+        yaw,
+        lights,
+        id,
+        distance,
+      })),
+      story: story.snapshot(),
+    };
+  }
+  function save() {
+    if (intro || player.busy || state === 'title' || !player.hero.grounded) return false;
+    lastSave = story.clock;
+    return saves.write(snapshot());
+  }
+  function reload(slot: Save) {
+    for (const c of drives.cars) {
+      const row = slot.cars.find((a) => a.id === c.id);
+      if (row) Object.assign(c, row, { speed: 0, steer: 0 });
+    }
+    view.first = slot.first;
+    player.reset(slot.hero, drives.cars.find((c) => c.id === slot.seat) ?? null);
+    story.restore(slot.story);
+    lastSave = story.clock;
+    synchronizeTram(w, port.tramPosition, story.clock);
+    life.reset();
+    port.update(story.clock);
+  }
+  function park(c: Car) {
+    const p = carSpawn(c);
+    Object.assign(c, {
+      x: p.x,
+      z: p.z,
+      y: w.height(p.x, p.z),
+      yaw: p.yaw,
+      speed: 0,
+      steer: 0,
+      lights: false,
+      distance: 0,
+    });
+  }
+  function reset(free: boolean) {
+    for (const car of drives.cars) park(car);
+    story.restore({
+      chapter: 0,
+      part: 0,
+      money: 120,
+      health: 100,
+      seconds: 0,
+      clock: 0,
+      wanted: 0,
+      best: 0,
+      free,
+      night: false,
+      manual: null,
+    });
+    view.first = false;
+    synchronizeTram(w, port.tramPosition, 0);
+    life.reset();
+    player.reset(free ? { x: 11.43, z: 5.17, y: 0, yaw: 1.54 } : port.start);
+    port.update(0);
+    lastSave = 0;
+  }
+  function show(next: 'title' | 'play' | 'pause' | 'map') {
+    const play = next === 'play';
+    state = next;
+    last = 0;
+    accumulator = 0;
+    resetConfirm = false;
+    input.active = play;
+    hud.show(play);
+    $('splash').hidden = next !== 'title';
+    $('modal').hidden = next !== 'pause' && next !== 'map';
+    $('menu').hidden = next !== 'pause';
+    $('atlas').hidden = next !== 'map';
+    if (next === 'map') hud.chartDraw(player.target);
+    if (next === 'pause') {
+      $('progress').textContent = `${story.name}   ·   ${cash(story.money)}   ·   ${story.chapter}/5 jobs`;
+      $('mode').textContent = story.free ? 'Resume story' : 'Free roam';
+      $('restart').textContent = 'New story';
+      $<HTMLButtonElement>('mode').disabled = !story.allowToggle || story.chapter === 5;
+      $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
+      $('audio').textContent = 'Sound · ' + (fx.enabled ? 'On' : 'Off');
+    }
+    if (!play) input.unlock();
+    else {
+      fx.start();
+      canvas.focus();
+      input.reset();
+    }
+    fx.mute(!play);
+  }
+  let intro = 0;
+  function arrive() {
+    intro = 0;
+    $('arrival').hidden = true;
+    story.clock = 2.37;
+    synchronizeTram(w, port.tramPosition, story.clock);
+    life.reset();
+    hud.show(true);
+    view.reset(port.start.yaw);
+    fx.note(456, 0.2, 0.12, 439);
+    fx.note(587, 0.24, 0.12, 562, 0.17);
+    // The objective panel already describes the stairs. Keep the doorway visible.
+  }
+  function introduction(dt: number) {
+    // Last approach to Centrale; 96 s is a seamless passenger-cycle boundary.
+    // Ride alongside the train, then cut to the open door beside the player.
+    intro += dt;
+    const t = 90.25 + Math.min(intro, 3.75) * (5.75 / 3.75) + Math.max(0, intro - 3.75);
+    port.update(t);
+    synchronizeTram(w, port.tramPosition, t);
+    if (dt > 0) life.step(dt, t, player.target, 0);
+    life.draw(t);
+    hero.draw({ ...player.hero, entry: 1 }, dt);
+    const x = port.fleet[6].position.x;
+    view.arrival(x, intro);
+    light.update(view.cam, view.focus, false, dt);
+    renderer.render(w.scene, view.cam);
+    if (intro > 6.12) arrive();
+  }
+  $('skip').onclick = () => {
+    if (intro) arrive();
+  };
+  canvas.addEventListener('pointerdown', () => {
+    if (intro) arrive();
+  });
+  function start(free: boolean) {
+    if (saves.slot) {
+      reload(saves.slot);
+      if (free && story.active && story.allowToggle) {
+        story.free = true;
+        story.night = false;
+        story.manual = null;
+      }
+    } else reset(free);
+    show('play');
+    input.lock();
+    if (!saves.slot && !free) {
+      intro = 0.001;
+      $('arrival').hidden = false;
+      hud.show(false);
+      fx.note(311, 1.31, 0.12, 286);
+      fx.note(466, 1.33, 0.055, 425);
+    }
+  }
+  function recover(reason: string) {
+    const c = player.car;
+    if (c) {
+      park(c);
+      player.reset(c, c);
+    } else player.reset({ x: 11.43, z: 5.17, y: 0, yaw: Math.PI / 2 });
+    story.retry(reason);
+    life.reset();
+    save();
+  }
+  function garage() {
+    const { x, z, speed } = player.target;
+    return Math.abs(x + 54) < 4 && z < -7.2 && z > -35 && Math.abs(speed) < 1.6;
+  }
+  function diner() {
+    return !player.car && dist(player.target, { x: -6.35, z: 8.06 }) < 1.95;
+  }
+  function room() {
+    const p = player.target;
+    return !p.car && p.x > 50 && p.x < 64 && p.z < -24 && p.z > -36 && p.y > 3;
+  }
+  function action() {
+    if (player.busy) return '';
+    if (player.car) {
+      if (Math.abs(player.car.speed) > 2) return '';
+      return garage() ? 'Store & exit' : 'Exit ' + player.car.name;
+    }
+    const car = player.nearest();
+    if (car) return 'Enter ' + car.name;
+    if (room()) return 'Rest & save';
+    if (garage()) return 'Call vehicle · €15';
+    if (diner()) return 'Lunch · €5';
+    return '';
+  }
+  function interact() {
+    if (!player.car && !player.nearest()) {
+      if (diner()) {
+        if (story.health >= 100) {
+          message('Caffè Luna', 'You’re already at full health.');
+          return;
+        }
+        if (!story.pay(5)) {
+          message('Caffè Luna', 'You need €5 for lunch.');
+          return;
+        }
+        story.health = Math.min(100, story.health + 40);
+        save();
+        message('Caffè Luna · −€5', 'Fresh focaccia and an espresso.');
+        return;
+      }
+      if (room()) {
+        story.health = 100;
+        message(
+          'Casa Limone',
+          save() ? 'Health restored. Progress saved.' : 'Health restored. Could not save to this device.',
+        );
+        return;
+      }
+      if (garage()) {
+        const cars = drives.cars,
+          c = cars[(stored = (stored + 1) % cars.length)];
+        const free = [-24, -16, -29].find(
+          (z) =>
+            !w.blocked(-54, z, c.width * 0.55, 0, c) &&
+            dist({ x: -54, z }, player.target) > 4 &&
+            !cars.some((q) => q !== c && dist(q, { x: -54, z }) < (q.length + c.length) / 2 + 0.6),
+        );
+        if (free) {
+          if (!story.pay(15)) {
+            message('Garage Vela', 'You need €15 to call a vehicle.');
+            return;
+          }
+          Object.assign(c, { speed: 0, x: -54, z: free, y: w.height(-54, free), yaw: Math.PI, steer: 0 });
+          save();
+          message('Ready in the garage', c.name + ' · Approach to drive.');
+        } else message('Garage full', 'Drive a vehicle out to make room.');
+        return;
+      }
+    }
+    const putting = player.car && garage(),
+      err = player.interact();
+    if (err) message('Via Marina', err);
+    else if (putting) message('Vehicle stored', 'Its position will be saved here.');
+  }
+  input.act = (k) => {
+    if (state === 'title') {
+      if (k === 'Enter') start(false);
+      return;
+    }
+    if (intro) {
+      arrive();
+      if (!input.down('KeyW', 'KeyA', 'KeyS', 'KeyD')) return;
+    }
+    if (k === 'Escape' || k === 'KeyP') {
+      show(state === 'play' || (state === 'map' && fromPause) ? 'pause' : 'play');
+      return;
+    }
+    if (k === 'KeyM') {
+      if (state === 'map') {
+        show(fromPause ? 'pause' : 'play');
+        return;
+      }
+      fromPause = state === 'pause';
+      show('map');
+      return;
+    }
+    if (state !== 'play') return;
+    if (k === 'Space') player.jump();
+    if (k === 'KeyF' || k === 'KeyE') interact();
+    if (k === 'KeyV') {
+      view.first = !view.first;
+      view.reset(player.car?.yaw ?? input.yaw, !!player.car);
+    }
+    if (k === 'KeyL' && player.car) player.car.lights = !player.car.lights;
+    if (k === 'KeyH' && player.car) fx.horn();
+    if (k === 'KeyR') {
+      view.reset(player.target.yaw, !!player.car);
+    }
+  };
+  $('begin').onclick = () => start(false);
+  $('roam').onclick = () => start(true);
+  $('recover').onclick = () => {
+    recover('Returned to Via Marina');
+    show('play');
+  };
+  $('mode').onclick = () => {
+    story.toggle();
+    show('play');
+  };
+  $('save').onclick = () => {
+    const ok = save();
+    $('progress').textContent = ok ? 'Saved on this device.' : 'Finish the current movement, then try again.';
+    $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
+  };
+  $('loadSave').onclick = () => {
+    if (saves.slot) {
+      reload(saves.slot);
+      show('play');
+      message('Saved game loaded', story.name);
+    }
+  };
+  $('restart').onclick = () => {
+    if (!resetConfirm) {
+      resetConfirm = true;
+      $('restart').textContent = 'Confirm reset';
+      $('progress').textContent = 'This will replace your save. Select Confirm reset to continue.';
+      return;
+    }
+    reset(false);
+    show('play');
+    save();
+  };
+  $('audio').onclick = () => {
+    fx.enabled = !fx.enabled;
+    try {
+      localStorage.setItem('first-streets-mute', fx.enabled ? '0' : '1');
+    } catch {}
+    $('audio').textContent = 'Sound · ' + (fx.enabled ? 'On' : 'Off');
+  };
+  $('detail').onclick = () => {
+    quality = (quality + 1) % 3;
+    try {
+      localStorage.setItem('first-streets-quality', String(quality));
+    } catch {}
+    resize();
+    refresh();
+  };
+  $('screen').onclick = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else
+      document.documentElement.requestFullscreen?.().catch(() => {
+        $('progress').textContent = 'Full screen is unavailable in this browser.';
+      });
+  };
+  hud.onChange = () => {
+    hud.chartDraw(player.target);
+    save();
+  };
+  // Packed image bitmaps are released after upload. Recover the scene and its
+  // last save together if the browser discards the WebGL context.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    save();
+    show('pause');
+    $('progress').textContent = 'Graphics paused. Restoring the city…';
+  });
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+  document.addEventListener('visibilitychange', () => {
+    last = 0;
+    if (document.hidden && state === 'play') {
+      if (intro) arrive();
+      save();
+      show('pause');
+    }
+  });
+  addEventListener('pagehide', () => save());
+  document.addEventListener('pointerlockchange', () => {
+    if (state === 'play' && !document.pointerLockElement) {
+      if (intro) arrive();
+      show('pause');
+    }
+  });
+  function advance(dt: number) {
+    tick++;
+    const old = player.busy,
+      oldNight = story.night;
+    const { target: p, encounter, respawn, hit } = stepCity(w, port.tramPosition, player, life, story, dt);
+    patrol = encounter.copDistance;
+    if (hit) fx.knock(0.43);
+    if (respawn) recover(respawn);
+    if (story.night && (!oldNight || old) && p.car) p.car.lights = true;
+    if ((old && !player.busy) || story.clock - lastSave > 12) save();
+  }
+  function refresh(dt = 1 / 60) {
+    const title = state === 'title',
+      t = title ? titleTime : story.clock;
+    lamps(!title && story.night);
+    port.update(t);
+    if (title) w.tram.x = port.fleet[7].position.x;
+    const p = player.target,
+      pose = player.hero,
+      goal = story.goal(p);
+    for (const c of drives.cars) {
+      drives.draw(c, dt, c === p.car, view.first && player.seated, player.car === c ? pose.entry : 0, t);
+    }
+    life.draw(t);
+    contact(p, t, !title && story.active && story.chapter === 4 && story.part === 1 && !story.wanted);
+    if (title) {
+      view.title(t);
+      hero.draw({ ...pose, entry: 1 }, dt);
+    } else {
+      const close = view.set(p, pose, player.seated, drives.seat, dt);
+      pose.first = view.first || close;
+      hero.draw(pose, dt);
+      if (state === 'play') {
+        fx.update(t, p, pose.stride, pose.grounded, patrol);
+        hud.draw(p, input.yaw, view.cam, goal, action());
+      }
+    }
+    hud.marker(goal);
+    light.update(view.cam, view.focus, !title && story.night, dt);
+    renderer.render(w.scene, view.cam);
+  }
+  function loop(now: number) {
+    const dt = last ? clamp((now - last) / 1000, 0, 0.16) : 0;
+    last = now;
+    try {
+      if (!document.hidden && (state === 'play' || state === 'title')) {
+        if (intro) {
+          introduction(dt);
+          requestAnimationFrame(loop);
+          return;
+        }
+        if (state === 'play') {
+          accumulator += dt;
+          while (accumulator >= 1 / 60) {
+            advance(1 / 60);
+            accumulator -= 1 / 60;
+          }
+        } else if (dt > 0) {
+          titleTime += dt;
+          synchronizeTram(w, port.tramPosition, titleTime);
+          life.step(dt, titleTime, { ...port.start, car: null, speed: 0 }, 0);
+        }
+        refresh(dt);
+        counter += dt;
+        count++;
+        if (counter >= 1) {
+          fps = count / counter;
+          count = counter = 0;
+        }
+      }
+    } catch (e) {
+      if (!renderError) {
+        renderError = true;
+        fail(e);
+      }
+      return;
+    }
+    requestAnimationFrame(loop);
+  }
+  await opened;
+  load(0.97, 'Lighting the waterfront');
+  refresh();
+  await nextFrame();
+  if (saves.slot) {
+    $('begin').firstChild!.textContent = 'Continue ';
+    if (
+      saves.slot.story.wanted ||
+      saves.slot.story.free ||
+      saves.slot.story.seconds > 0 ||
+      saves.slot.story.chapter === 5
+    )
+      $('roam').hidden = true;
+  }
+  $('load').hidden = true;
+  $('playmenu').hidden = false;
+  const summary = () => ({
+    state,
+    intro,
+    tick,
+    fps,
+    quality,
+    first: view.first,
+    player: snapshot(),
+    goal: story.goal(player.target),
+    traffic: life.traffic.length,
+    area: w.solids.length,
+    calls: renderer.info.render.calls,
+    tris: renderer.info.render.triangles,
+    geometries: renderer.info.memory.geometries,
+    textures: renderer.info.memory.textures,
+  });
+  if (qa)
+    Object.assign(window, {
+      __streets: {
+        summary,
+        w,
+        port,
+        drives,
+        life,
+        player,
+        story,
+        view,
+        hud,
+        save,
+        reset,
+        reload,
+        advance,
+        input,
+        refresh,
+        show,
+        renderer,
+        start,
+      },
+    });
+  requestAnimationFrame(loop);
+}
+launch().catch(fail);

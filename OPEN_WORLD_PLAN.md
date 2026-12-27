@@ -9,9 +9,9 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Last verified release | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: planning complete. Phase 1 has not started.** |
+| Game progress | **27 December 2026: Phase 1 verified locally on `game/first-streets`. See the [implementation brief](PHASE_1_BUILD_PROMPT.md).** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | [Phase 1: The First Streets](#24-phase-1-the-first-streets) · 300 × 250 m waterfront, three controllable vehicles, five introductory missions. |
+| Next milestone | Phase 2: Living Waterfront · traffic, residents, public transport and vehicle interactions. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
 | Check before advancing | [Phase 1 acceptance criteria](#phase-1-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
@@ -1254,55 +1254,55 @@ The first release should establish how it feels to explore, drive and switch bet
 
 ### World
 
-- [ ] Expand the current 48 × 35 metre diorama to approximately **300 × 250 metres**.
-- [ ] Preserve all recognizable existing buildings and vehicles.
-- [ ] Remove the display plinth from gameplay.
-- [ ] Extend Via Marina in both directions.
-- [ ] Add approximately 15–20 interconnected city blocks.
-- [ ] Add residential side streets.
-- [ ] Add multiple intersections.
-- [ ] Add a coastal driving route.
-- [ ] Add functional pavements and alleyways.
-- [ ] Add a vehicle garage.
-- [ ] Add a petrol station.
-- [ ] Add a small police station.
-- [ ] Add a player apartment.
-- [ ] Extend the waterfront and ocean.
-- [ ] Add surrounding terrain and a distant skyline.
+- [x] Expand the current 48 × 35 metre diorama to approximately **300 × 250 metres**.
+- [x] Preserve all recognizable existing buildings and vehicles.
+- [x] Remove the display plinth from gameplay.
+- [x] Extend Via Marina in both directions.
+- [x] Add approximately 15–20 interconnected city blocks.
+- [x] Add residential side streets.
+- [x] Add multiple intersections.
+- [x] Add a coastal driving route.
+- [x] Add functional pavements and alleyways.
+- [x] Add a vehicle garage.
+- [x] Add a petrol station.
+- [x] Add a small police station.
+- [x] Add a player apartment.
+- [x] Extend the waterfront and ocean.
+- [x] Add surrounding terrain and a distant skyline.
 
 ### Player
 
-- [ ] Fully animated original character.
-- [ ] Walking, running, sprinting and jumping.
-- [ ] First-person mode.
-- [ ] Third-person mode.
-- [ ] Grounded collision physics.
-- [ ] Proper stairs and slopes.
-- [ ] Vehicle entry and exit animations.
+- [x] Fully animated original character.
+- [x] Walking, running, sprinting and jumping.
+- [x] First-person mode.
+- [x] Third-person mode.
+- [x] Grounded collision physics.
+- [x] Proper stairs and slopes.
+- [x] Vehicle entry and exit animations.
 
 ### Vehicles
 
 Three fully controllable starting vehicles:
 
-- [ ] Red R:TN hatchback.
-- [ ] Riva scooter.
-- [ ] Relay delivery truck.
+- [x] Red R:TN hatchback.
+- [x] Riva scooter.
+- [x] Relay delivery truck.
 
 Each needs steering, acceleration, braking, suspension, lights, engine sounds and a driver-seat camera.
 
 ### Initial gameplay
 
-- [ ] Free roam
-- [ ] Working minimap
-- [ ] GPS route guidance
-- [ ] Basic economy
-- [ ] Player health
-- [ ] Initial traffic and pedestrian reactions
-- [ ] Five introductory missions
-- [ ] Basic police pursuit
-- [ ] Garage and vehicle storage
-- [ ] Save and load
-- [ ] Desktop and mobile controls
+- [x] Free roam
+- [x] Working minimap
+- [x] GPS route guidance
+- [x] Basic economy
+- [x] Player health
+- [x] Initial traffic and pedestrian reactions
+- [x] Five introductory missions
+- [x] Basic police pursuit
+- [x] Garage and vehicle storage
+- [x] Save and load
+- [x] Desktop and mobile controls
 
 ### First five missions
 
@@ -1318,16 +1318,25 @@ Each needs steering, acceleration, braking, suspension, lights, engine sounds an
 
 Verify each item in the playable build before advancing to Phase 2:
 
-- [ ] You can walk from the station to the harbour without clipping through buildings.
-- [ ] Both camera perspectives work smoothly.
-- [ ] You can enter the red car and drive around the entire playable district.
-- [ ] The street network connects without visible teleportation.
-- [ ] Vehicles respond properly to steering, acceleration and braking.
-- [ ] Pedestrians react to approaching vehicles.
-- [ ] All five missions can be completed.
-- [ ] Saving and reloading preserves progress.
-- [ ] Desktop and mobile controls are functional.
-- [ ] The original Porto Lume showcase remains available.
+- [x] You can walk from the station to the harbour without clipping through buildings.
+- [x] Both camera perspectives work smoothly.
+- [x] You can enter the red car and drive around the entire playable district.
+- [x] The street network connects without visible teleportation.
+- [x] Vehicles respond properly to steering, acceleration and braking.
+- [x] Pedestrians react to approaching vehicles.
+- [x] All five missions can be completed.
+- [x] Saving and reloading preserves progress.
+- [x] Desktop and mobile controls are functional.
+- [x] The original Porto Lume showcase remains available.
+
+### Phase 1 verification · 27 December 2026
+
+- Local release `game/first-streets`. Build with `cd web && npm ci && npm test && npm run build`. The showcase remains at `/` and the game opens at `/game/`. The public release at the top of this document is tracked separately.
+- `web/test-game.mjs` starts on Platform 1, uses real pedestrian and bicycle-model controls, and completes the five missions consecutively with collisions, 25 traffic vehicles, the moving tram and pursuing patrol. It uses the same `stepCity` as the playable build. No position changes between jobs. The separate clear-road and failure-path tests reset fixtures after the story run.
+- The run finished all ten race gates in 84.90 s, evaded the patrol in 18.58 s, and reached Alba with €1,735. Real-time traffic can change a route; the test proves a complete route through the district. The playable world uses a 300 × 250 m footprint including water and 20 blocks. The pedestrian area ends at the sea wall.
+- `web/scripts/landmark-check.mjs` verified 20 apartment steps, 2.04 m minimum stair headroom, 2.65 m at the door, 55 furniture support points and 3.61 m minimum truck clearance. The station staircase has 26 treads and continuous sloped collision support. All three vehicle parking spaces clear the static colliders.
+- Chromium 147 on the GTX 1650 loaded the original 4096², 4096 × 2048 and 2048² atlases. Checked the train arrival, both perspectives, lights, dashboard, scooter and truck views, garage recall, lunch and healing, map waypoint, pause settings, real reload, simultaneous touch input and six portrait/landscape viewport sizes. No errors in the final game or showcase runs. The desktop station sample was 52.9 FPS on High. Phone testing used touch emulation.
+- Strict TypeScript, Vite production build, extracted ZIP (including both HTML entry points and local launcher), original showcase poses, in-browser camera change and pause passed. The root showcase still contains the 260,648-triangle original model. No changes to the packed `.blend` or the GLB.
 
 ---
 

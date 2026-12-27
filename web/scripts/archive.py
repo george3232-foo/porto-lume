@@ -7,7 +7,7 @@ for folder,name in [('three','Three'),('@fontsource/outfit','Outfit')]:
 with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for path in sorted(out.rglob('*')):
         if path==arc or not path.is_file():continue
-        if path.name=='index.html':
+        if path==out/'index.html':
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
@@ -15,6 +15,12 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
+To play Under the Sun, choose View settings > Play Under the Sun or add game/ to the address.
+WASD moves or drives; drag to look, V switches view and F enters/exits.
+Space jumps or brakes, Shift sprints, B walks, M opens the map and Esc pauses.
+L controls headlights, H sounds the horn and C looks back. R aligns the camera.
+Tap the minimap to place a waypoint. At Casa Limone, go upstairs to room 12.
+Save data is stored per browser and origin. The launcher prefers the same port for repeat visits.
 Alternatively host this folder on any ordinary static web server.
 All models, painted textures, lettering and fonts are included. No external services are required.
 

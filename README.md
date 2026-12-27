@@ -6,7 +6,30 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Explore
+## Under the Sun · The First Streets
+
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+
+The game is a second entry point at `game/` alongside the original waterfront. Both ship in the local build. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
+
+Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descend the steps and follow the map east to the bakery. Go upstairs to room 12. The red R:TN, a Riva scooter and a blue Relay truck all have working driver views. The five jobs take you through the garage, Levante petrol station, a ten-gate night race and a police pursuit. Break line of sight and stay clear for six seconds, then meet Alba on foot. **Free roam** starts next to the hatchback on a fresh save.
+
+| Game controls | Action |
+| --- | --- |
+| WASD or arrows | Move, steer, accelerate, brake and reverse |
+| Mouse or drag / V / R / hold C | Look / change perspective / centre camera / look back |
+| Hold B / hold Shift / Space | Walk / sprint / jump or handbrake |
+| F or E | Enter, exit, eat at Caffè Luna, rest at home or use the garage |
+| L / H | Lights / horn |
+| M / Esc or P | Set or clear a map waypoint / pause, save, load and settings |
+
+On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+**Saving:** one slot per browser and origin, mirrored in localStorage and IndexedDB. Use **Save game** while stationary or rely on checkpoints, vehicle transitions and periodic saves. Return to the same address and port to continue. A different host, a private window or deleted browser data can make the slot unavailable. **Return to road** resets the current objective. **New story** requires confirmation and replaces the slot.
+
+**Phase 1 verification:** `npm test` drives the real fixed-step simulation from the train through all five jobs with the moving tram, 25 civilian vehicles and live patrol enabled. The Phase 1 run walked 171.8 m to collect the car, finished Midnight Run in 84.90 s and escaped in 18.58 s. Separate tests cover a 226.7 m road loop, all three rigs, jump and stairs, a failed delivery, arrest, building clearance, saved checkpoints and invalid storage. In Chromium 147 on a GTX 1650, a short 840 × 546 station sample on High measured 52.9 FPS, 97 draw calls and 317,155 submitted triangles. This is one camera sample; performance varies with the scene. Browser tests exercised keyboard, simultaneous touch movement and look, and save restoration on reload. Mobile layout checks used emulated viewports in both orientations at 360 × 640, 390 × 844 and 412 × 915. Physical phone performance is unmeasured.
+
+## Explore the original showcase
 
 Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted textures. On slower devices, lower **Shadow detail** in the settings menu.
 

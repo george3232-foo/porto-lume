@@ -9,14 +9,18 @@ import {mod,wrap,delivery,routes,service} from './routes';
 import {makeCoaches} from './train';
 import {harbor} from './harbor';
 export {routes} from './routes';
-export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
+export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer,game?:{
+  service:typeof service;
+  tram:(t:number)=>number;
+  crowd:Parameters<typeof makeCrowd>[2];
+}){
   const mesh=(name:string)=>{const o=model.getObjectByName(name);if(!o)throw Error('Missing: '+name);return o as T.Mesh<T.BufferGeometry,T.MeshLambertMaterial>};
   const fleet=names.map((_,i)=>model.getObjectByName('fleet'+i) as T.Group);
-  const clip=[new T.Plane(new T.Vector3(1,0,0),23.963),new T.Plane(new T.Vector3(-1,0,0),23.963)];
+  const clip=game?[]:[new T.Plane(new T.Vector3(1,0,0),23.963),new T.Plane(new T.Vector3(-1,0,0),23.963)];
   const streetClip=[...clip,new T.Plane(new T.Vector3(0,0,1),17.47)];
   const materials=new Map<string,T.MeshLambertMaterial>();
   let sourceTris=0;
-  renderer.localClippingEnabled=true;
+  if(!game)renderer.localClippingEnabled=true;
   model.traverse(o=>{
     if(!(o instanceof T.Mesh))return;
     const name=o.name,vehicle=name.startsWith('v'),road=/^v[012678]_/.test(name);
@@ -29,7 +33,7 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
       // Atlas illumination is baked into the vehicle panels. Keep its contribution separate from dynamic sunlight.
       const fill=vehicle?.81:details?.53:human?.42:.295;
       material=new T.MeshLambertMaterial({map:tex,flatShading:true,color:new T.Color().setScalar(1-fill),emissiveMap:tex,emissive:new T.Color().setScalar(fill),toneMapped:false});
-      if(road){material.clippingPlanes=streetClip;material.clipShadows=true}
+      if(road&&!game){material.clippingPlanes=streetClip;material.clipShadows=true}
       materials.set(key,material);
     }
     o.material=material;geo.computeVertexNormals();o.receiveShadow=true;o.castShadow=!details&&!name.includes('bulbs');
@@ -37,7 +41,7 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
   if(sourceTris!==meta.triangles)throw Error('Geometry count mismatch');
   // Clip riders at the same cut edge while they are inside their coaches.
   mesh('people').material=mesh('people').material.clone();mesh('people').material.clippingPlanes=clip;mesh('people').material.clipShadows=true;
-  const updateCrowd=makeCrowd(mesh('people'),meta.actors);
+  const updateCrowd=makeCrowd(mesh('people'),meta.actors,game?.crowd);
   // All vertex data were captured in parent space. Translate precisely once to each functional pivot.
   function pivot(name:string,point:T.Vector3){
     const o=mesh(name);o.geometry.translate(-point.x,-point.y,-point.z);o.position.copy(point);return o;
@@ -56,7 +60,7 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
       }
     });
   }
-  for(const i of [3,4,8] as const)fleet[i].add(crew(i,clip));
+  for(const i of [3,4,8] as const)if(!game||i!==8)fleet[i].add(crew(i,clip));
   // Fold the stand against the underside of the footboard when the scooter is in service.
   const stand=mesh('v8_body').geometry.getAttribute('position') as T.BufferAttribute;
   for(let i=0;i<stand.count;i++){
@@ -65,7 +69,7 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
   }
   fleet[8].position.set(-2.48,.003,4.5);fleet[8].rotation.y=0;
   const updateCoaches=makeCoaches(fleet[6],clip);
-  const roadIds=[0,1,8,6,7];
+  const roadIds=game?[]:[0,1,8,6,7];
   const copies=roadIds.map(id=>{const f=fleet[id];const c=f.clone();c.name='seam'+id;model.add(c);return c});
   const flatten=(o:T.Object3D)=>{const a:T.Object3D[]=[];o.traverse(b=>{if(b!==o)a.push(b)});return a};
   const sourceParts=roadIds.map(i=>flatten(fleet[i])),copyParts=copies.map(flatten);
@@ -130,7 +134,8 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
   let previous=-1,prevWind=-1;
   function update(t:number,wind:number){
     if(previous===t&&wind===prevWind)return;previous=t;prevWind=wind;
-    const {u,hatch,bus,tram,train,scooter,rail}=routes(t);
+    const {u,hatch,bus,tram,train,scooter,rail:localRail}=routes(t);
+    const rail=game?game.service(t):localRail;
     const pos=[hatch,bus,0,0,0,0,train,tram,scooter];
     for(let j=0;j<roadIds.length;j++){
       const id=roadIds[j],o=fleet[id],c=copies[j],x=wrap(pos[id]);
@@ -141,10 +146,16 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
     }
     distance[0]=-6.24-hatch;distance[1]=4.32-bus;distance[8]=-2.48-scooter;
     distance[6]=rail.distance%48;distance[7]=14.23-tram;
-    const open=smooth((u-.27)/.76)-smooth((u-3.26)/.86);
-    doors[0].position.x=-.361*open;doors[1].position.x=.361*open;
-    doors[0].position.z=doors[1].position.z=.085*open;
-    const van=delivery(t);fleet[2].position.set(van.x,0,van.z);fleet[2].rotation.y=van.yaw;distance[2]=van.distance;
+    if(game){
+      fleet[6].position.x=rail.x;
+      fleet[7].position.x=game.tram(t);
+      distance[7]=14.23-fleet[7].position.x;
+    }else{
+      const open=smooth((u-.27)/.76)-smooth((u-3.26)/.86);
+      doors[0].position.x=-.361*open;doors[1].position.x=.361*open;
+      doors[0].position.z=doors[1].position.z=.085*open;
+      const van=delivery(t);fleet[2].position.set(van.x,0,van.z);fleet[2].rotation.y=van.yaw;distance[2]=van.distance;
+    }
     // Parked work machines have complete lift and discharge cycles. They stay within their work bays.
     const q=mod(t,12),rise=.874*(smooth(q/3.05)-smooth((q-7.11)/3.73));
     forks.position.y=rise;load.position.y=Math.max(0,rise-.032);
@@ -156,7 +167,7 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
       const length=id===2?vanLength:48;
       return distance[id]*TAU*Math.round(length/(TAU*r))/length;
     };
-    for(const {part,id,r} of wheels)part.rotation.z=roll(id,r);
+    for(const {part,id,r} of wheels)if(!game||id===6||id===7)part.rotation.z=roll(id,r);
     updateCoaches(rail.doors,rail.distance%48);
     const rotation=roll(6,meta.wheels[6][0][1]);
     for(const {pin,rod,link,x,z,phase} of rods){
@@ -181,10 +192,11 @@ export function animatePort(model:T.Group,meta:Meta,renderer:T.WebGLRenderer){
       for(let k=0;k<g.length;k++){g[k].position.copy(f[k].position);g[k].quaternion.copy(f[k].quaternion);g[k].scale.copy(f[k].scale)}
     }
     for(let i=0;i<smoke.count;i++){
-      const life=mod(t*.5+i/smoke.count,1),age=life*2.12,old=service(t-age);
+      const life=mod(t*.5+i/smoke.count,1),age=life*2.12,old=(game?.service??service)(t-age);
       const r=.378*Math.pow(sin(life*PI),.76);
       const drift=(rail.distance-old.distance)*.132;
-      smokePoint.position.set(wrap(old.x-1.753-drift+wind*.927*life+.109*sin(i*7.1)*life),8.14+2.14*life,-14.98+life*(.39*sin(i*2+t*TAU/48)+.23));
+      const puff=old.x-1.753-drift+wind*.927*life+.109*sin(i*7.1)*life;
+      smokePoint.position.set(game?puff:wrap(puff),8.14+2.14*life,-14.98+life*(.39*sin(i*2+t*TAU/48)+.23));
       smokePoint.rotation.set(i+t*TAU/12,life*2,life*3+i);smokePoint.scale.setScalar(r);smokePoint.updateMatrix();smoke.setMatrixAt(i,smokePoint.matrix);
     }
     smoke.instanceMatrix.needsUpdate=true;
