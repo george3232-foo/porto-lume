@@ -441,12 +441,12 @@ export function buildStreets(w: World) {
   signs.finish();
   const nightLamps = lampsAtNight(w.scene, lampPositions),
     signals = signalLenses(w.scene);
-  return (night: boolean, t: number) => {
+  return (night: boolean | number, t: number) => {
     nightLamps(night);
     signals(t);
   };
 }
-// A warm pool of light under each street lamp during Midnight Run. One shared
+// A warm pool of light under each street lamp at night. One shared
 // alpha texture keeps the race readable without a point light for every pole.
 export function lampsAtNight(scene: T.Scene, spots: { x: number; z: number }[]) {
   const n = 64,
@@ -471,11 +471,15 @@ export function lampsAtNight(scene: T.Scene, spots: { x: number; z: number }[]) 
   const m = new T.Matrix4();
   spots.forEach(({ x, z }, i) => {
     light.setMatrixAt(i, m.makeTranslation(x, 0.145, z));
-    bulbs.setMatrixAt(i, m.makeTranslation(x, 4.376, z));
+    bulbs.setMatrixAt(i, m.makeTranslation(x, 4.367, z));
   });
+  bulbs.name = 'Streetlight lenses';
   scene.add(light, bulbs);
   bulbs.visible = light.visible = false;
-  return (night: boolean) => {
-    bulbs.visible = light.visible = night;
+  return (night: boolean | number) => {
+    const power = +night;
+    warm.opacity = power;
+    panel.color.setRGB(0.98 * power + 0.015, 0.68 * power + 0.012, 0.21 * power + 0.009);
+    bulbs.visible = light.visible = power > 0.03;
   };
 }

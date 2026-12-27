@@ -1,3 +1,4 @@
+import { validAfter, type AfterRecord } from './skyState';
 import { validRecord, type Record5 } from './record';
 import { validDaily, type Daily } from './daily';
 import { inRegion } from './region';
@@ -7,6 +8,7 @@ export interface Save {
   version: 1;
   daily?: Daily;
   order?: Record5;
+  after?: AfterRecord;
   saved: number;
   hero: Pose;
   seat: number;
@@ -17,7 +19,8 @@ export interface Save {
 const key = 'portolume.firstStreets.v1';
 const required = ['version', 'saved', 'hero', 'seat', 'first', 'cars', 'story'];
 const extended = [...required, 'daily'];
-const latest = [...extended, 'order'];
+const lawFields = [...extended, 'order'];
+const latest = [...lawFields, 'after'];
 const poseFields = ['x', 'y', 'z', 'yaw'];
 const carFields = [...poseFields, 'id', 'lights', 'distance'];
 const lastPart = [1, 0, 2, 10, 1, 0];
@@ -85,7 +88,7 @@ function validStory(s: unknown): s is Save['story'] {
 }
 export function validGame(v: unknown): v is Save {
   if (
-    (!fields(v, required) && !fields(v, extended) && !fields(v, latest)) ||
+    (!fields(v, required) && !fields(v, extended) && !fields(v, lawFields) && !fields(v, latest)) ||
     v.version !== 1 ||
     !between(v.saved, 1, 8.64e15) ||
     !Number.isInteger(v.saved) ||
@@ -98,6 +101,7 @@ export function validGame(v: unknown): v is Save {
     Reflect.ownKeys(v.cars).length !== PARK.length + 1
   )
     return false;
+  if ('after' in v && !validAfter(v.after)) return false;
   if ('daily' in v) {
     if (!validDaily(v.daily)) return false;
     if (v.daily.shift !== null && ((!v.story.free && v.story.chapter !== 5) || v.story.manual !== null))

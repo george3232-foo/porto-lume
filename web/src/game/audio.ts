@@ -1,3 +1,6 @@
+import { createRadio } from './radio';
+import { createAmbience } from './ambience';
+import type { AfterDark } from './afterDark';
 import type { Stop } from './services';
 import type { Target } from './layout';
 import { clamp } from './spatial';
@@ -13,9 +16,15 @@ export class Soundscape {
   private filter?: BiquadFilterNode;
   private siren?: OscillatorNode;
   private sirenGain?: GainNode;
+  private radio?: ReturnType<typeof createRadio>;
+  private ambience?: ReturnType<typeof createAmbience>;
   private breeze?: GainNode;
   private lastStep = 0;
   private nextCall = 1;
+  private lastSpeed = 0;
+  private sampleTime = 0;
+  private lastVehicle = -1;
+  private nextSkid = 0;
   start() {
     if (this.ctx) {
       void this.ctx.resume();
@@ -30,6 +39,8 @@ export class Soundscape {
     const n = (this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)),
       data = n.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    this.radio = createRadio(c, this.master);
+    this.ambience = createAmbience(c, this.master, n);
     this.breeze = c.createGain();
     this.breeze.gain.value = 0.033;
     const src = c.createBufferSource(),
@@ -53,7 +64,19 @@ export class Soundscape {
     this.siren.connect(this.sirenGain).connect(this.master);
     this.siren.start();
   }
+  reset() {
+    this.radio?.stop();
+    this.ambience?.stop();
+    this.lastStep = 0;
+    this.nextCall = 1;
+    this.lastVehicle = -1;
+    this.nextSkid = 0;
+  }
   mute(pause: boolean) {
+    if (pause || !this.enabled) {
+      this.radio?.stop();
+      this.ambience?.stop();
+    }
     if (this.ctx && this.master)
       this.master.gain.setTargetAtTime(this.enabled && !pause ? 0.44 : 0, this.ctx.currentTime, 0.06);
   }
@@ -99,13 +122,40 @@ export class Soundscape {
     src.stop(t + 0.135);
     this.note(106, 0.09, 0.095, 61);
   }
-  update(t: number, p: Target, stride: number, ground: boolean, patrol: number, line: Stop['line'] | null) {
+  update(
+    t: number,
+    p: Target,
+    stride: number,
+    ground: boolean,
+    patrol: number,
+    line: Stop['line'] | null,
+    after: AfterDark,
+  ) {
     if (!this.ctx || !this.enabled) return;
+    const shelter = !!line || after.shelter(p);
+    this.radio?.update(after.r.station, after.r.volume, t, after.volumeAt(p), false);
+    this.ambience?.update(after.c, p, t, shelter, false);
     const now = this.ctx.currentTime;
     const speed = Math.abs(p.speed),
       car = p.car;
+    const perSecond = (speed - this.lastSpeed) / Math.max(0.008, t - this.sampleTime);
+    const sameVehicle = car && this.lastVehicle === car.id && t > this.sampleTime && t - this.sampleTime < 0.3;
+    if (sameVehicle && speed > 3.6 && t >= this.nextSkid) {
+      const strain = clamp((speed * Math.abs(car.steer) - 1.4) / 2.7 + after.c.wet * 0.17);
+      const braking = clamp((-perSecond - 4.4) / 7.4);
+      if (braking > 0.32 || strain > 0.36) {
+        this.nextSkid = t + 0.14;
+        const pitch = 560 + Math.min(speed, 32) * 11;
+        this.note(pitch, 0.19, 0.035 * Math.max(braking, strain), pitch * (0.85 + 0.075 * Math.sin(8 * t)));
+      }
+    }
+    this.lastVehicle = car?.id ?? -1;
+    this.lastSpeed = speed;
+    this.sampleTime = t;
+    if (stride < this.lastStep) this.lastStep = stride;
     this.breeze!.gain.setTargetAtTime(
-      0.027 + 0.011 * Math.sin(0.89 * t) + 0.08 * clamp((p.z + 4) / 20) + speed * 0.002,
+      (shelter ? 0.18 : 1) *
+        (0.017 + 0.008 * Math.sin(0.89 * t) + 0.061 * clamp((p.z + 4) / 20) + speed * 0.0016),
       now,
       0.15,
     );
@@ -137,10 +187,10 @@ export class Soundscape {
     this.sirenGain!.gain.setTargetAtTime(0.089 * clamp(1 - patrol / 65), now, 0.16);
     if (t > this.nextCall) {
       this.nextCall = t + 8 + Math.random() * 12;
-      if (p.z > -25) {
+      if (p.z > -25 && !shelter) {
         this.note(196, 1.35, 0.052, 182);
         this.note(294, 1.23, 0.034, 279, 0.1);
-      } else {
+      } else if (!shelter && after.c.night < 0.3 && after.c.rain < 0.2) {
         this.note(1570, 0.18, 0.031, 2093);
         this.note(2025, 0.21, 0.032, 1644, 0.21);
       }

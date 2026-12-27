@@ -1,3 +1,4 @@
+import type { Climate } from './skyState';
 import type { Motor, Resident } from './life';
 import type { Car, Pose, Spot, Target, Traffic } from './layout';
 import { NX, NZ, a1, A1_LENGTH, blocks, deckY, flare, highway, avenues } from './region';
@@ -84,6 +85,11 @@ export function regionalPatrol(p: Target, w: StreetsWorld): Pose | undefined {
   return spot;
 }
 
+// Exclude the slight maritime haze in clear, cloudy and windy forecasts.
+export function cruiseFactor(c?: Climate) {
+  return c ? 1 - max(0.29 * c.rain, 0.36 * (c.mist - 0.1)) : 1;
+}
+
 export function createRegionalLife(
   w: StreetsWorld,
   all: Motor[],
@@ -153,10 +159,11 @@ export function createRegionalLife(
       const ahead = (q.x - c.x) * sin(c.yaw) - (q.z - c.z) * cos(c.yaw);
       if (ahead < -7 || (ahead > 7 && c.speed < 0.1)) claims.delete(q);
     }
+    const caution = cruiseFactor(w.climate);
     for (const d of drivers) {
       const { c, lane, s, fast, cruise } = d;
       const onRamp = fast && s < A1_LENGTH;
-      let limit = onRamp ? min(cruise + 8, sqrt(100 + 9 * (A1_LENGTH - s))) : cruise;
+      let limit = onRamp ? min((cruise + 8) * caution, sqrt(100 + 9 * (A1_LENGTH - s))) : cruise * caution;
       if (lane.sample((s + 7) % lane.length).turn || lane.sample(s).turn) limit = min(limit, 5.2);
       const reach = 8 + (c.speed * c.speed) / 10;
       let room = Infinity;

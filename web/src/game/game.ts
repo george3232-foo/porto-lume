@@ -1,5 +1,13 @@
 import './game.css';
 import './combat.css';
+import './afterDark.css';
+import { createSky } from './sky';
+import { weatherArt } from './weatherArt';
+import { nightLights } from './nightLights';
+import { buildMiraggio } from './miraggio';
+import { AfterDark, beatsPerSet, inClub } from './afterDark';
+import { stationNames } from './skyState';
+import { cityDisplay } from './cityDisplay';
 import { Law } from './law';
 import { repairCost } from './support';
 import { combatHUD, wheel } from './combatHUD';
@@ -29,7 +37,7 @@ import { Input, $ } from './controls';
 import { Player } from './player';
 import { Journey, carSpawn, cash } from './journey';
 import { HUD } from './hud';
-import { atmosphere, View } from './view';
+import { View } from './view';
 import { Soundscape } from './audio';
 import { Saves, type Save } from './save';
 
@@ -72,7 +80,7 @@ async function launch() {
   });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.NoToneMapping;
-  const light = atmosphere(w, renderer),
+  const light = createSky(w, renderer),
     view = new View(w, input);
   function resize() {
     view.resize();
@@ -96,6 +104,7 @@ async function launch() {
   buildLandmarks(w);
   const interiors = buildRooms(w);
   buildClinic(w);
+  const miraggio = buildMiraggio(w);
   load(0.84, 'Opening the shops');
   await nextFrame();
   const life = createLife(w, port.fleet);
@@ -116,11 +125,28 @@ async function launch() {
   const law = new Law(w, story, player, life, input, fx, () => save());
   const fleet = responseArt(w),
     cast = peopleArt(w.scene);
+  const after = new AfterDark(w, story, save, fx.note.bind(fx));
+  const illuminate = nightLights(w, port.fleet),
+    weather = weatherArt(w);
+  // The hand-painted atlas has a built-in daylight fill. Scale that fill only
+  // in this game scene, including the fleet copies used by moving traffic.
+  const paint = new Set<T.MeshLambertMaterial>();
+  w.scene.traverse((o) => {
+    if (
+      o instanceof T.Mesh &&
+      o.material instanceof T.MeshLambertMaterial &&
+      o.material.emissiveMap === o.material.map &&
+      o.material.map
+    )
+      paint.add(o.material);
+  });
+  for (let i = 0; i < beatsPerSet; i++) $('markers').append(document.createElement('i'));
   const hud = new HUD(w, story, law);
   hud.show(false);
   let state: 'title' | 'play' | 'pause' | 'map' | 'phone' | 'wheel' = 'title',
     fromPause = false;
-  let tick = 0,
+  let visited = false,
+    tick = 0,
     accumulator = 0,
     last = 0,
     lastSave = 0,
@@ -156,13 +182,14 @@ async function launch() {
         y,
         z,
         yaw,
-        lights,
+        lights: after.savedLights(id, lights),
         id,
         distance,
       })),
       story: story.snapshot(),
       daily: structuredClone(story.daily),
       order: law.snapshot(),
+      after: after.snapshot(),
     };
   }
   function checkpoint() {
@@ -190,6 +217,9 @@ async function launch() {
     synchronizeTram(w, port.tramPosition, story.clock);
     life.reset(player.target);
     law.reset(slot.order);
+    after.reset(slot.after);
+    visited = inClub(player.target);
+    fx.reset();
     port.update(story.clock);
   }
   function park(c: Car) {
@@ -228,6 +258,9 @@ async function launch() {
     life.reset();
     player.reset(free ? { x: 11.43, z: 5.17, y: 0, yaw: 1.54 } : port.start);
     law.reset();
+    after.reset();
+    visited = false;
+    fx.reset();
     port.update(0);
     lastSave = 0;
   }
@@ -266,6 +299,18 @@ async function launch() {
     fx.mute(!play);
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  after.reduced = reducedMotion.matches;
+  function atmosphere(t: number, dt: number) {
+    const c = after.c,
+      eye = view.cam.position;
+    const fill = (1 - 0.855 * c.night) * (1 - 0.35 * c.rain - 0.18 * c.mist) + c.flash * 0.24;
+    for (const material of paint) material.emissiveIntensity = fill;
+    lamps(Math.max(c.night, c.mist * 0.4, c.rain * 0.25), t);
+    light.update(view.cam, view.focus, c, t, dt, after.reduced);
+    illuminate(c, eye, t, after.reduced);
+    weather(c, passage.target, view.cam, t, dt, after.reduced, quality);
+    miraggio(c, eye, t, after.reduced);
+  }
   function renderScene() {
     interiors.draw(view.cam.position, state === 'title' ? titleTime : story.clock);
     districts(view.cam.position.x, view.cam.position.z);
@@ -291,14 +336,14 @@ async function launch() {
     intro += dt;
     const t = 90.25 + Math.min(intro, 3.75) * (5.75 / 3.75) + Math.max(0, intro - 3.75);
     port.update(t);
-    lamps(false, t);
+
     synchronizeTram(w, port.tramPosition, t);
     if (dt > 0) life.step(dt, t, player.target, 0);
     life.draw(t);
     hero.draw({ ...player.hero, entry: 1 }, dt);
     const x = port.fleet[6].position.x;
     view.arrival(x, intro);
-    light.update(view.cam, view.focus, false, dt);
+    atmosphere(t, dt);
     renderScene();
     if (intro > 6.12) arrive();
   }
@@ -353,6 +398,7 @@ async function launch() {
   const phone = new Phone({
     story,
     law,
+    after,
     saves,
     save,
     checkpoint,
@@ -374,13 +420,14 @@ async function launch() {
       return canvas;
     },
   });
-  function openPhone(venue?: Parameters<Phone['open']>[0]) {
+  function openPhone(venue?: Parameters<Phone['open']>[0], nightPage = false) {
     if (player.busy || !player.hero.grounded) {
       message('Phone', 'Finish the current movement first.');
       return;
     }
     show('phone');
-    phone.open(venue);
+    if (nightPage) phone.openAfterDark();
+    else phone.open(venue);
   }
   function action() {
     if (passage.active) return passage.prompt();
@@ -388,6 +435,8 @@ async function launch() {
     if (player.hero.grounded) {
       const prompt = law.prompt(player.target);
       if (prompt) return prompt;
+      const club = after.prompt(player.target);
+      if (club) return club;
     }
     const work = story.workPrompt(player.target);
     if (work && player.hero.grounded) return work;
@@ -417,7 +466,10 @@ async function launch() {
       return;
     }
     if (player.busy) return;
-    if (player.hero.grounded && law.interact(player.target)) return;
+    if (player.hero.grounded && (law.interact(player.target) || after.interact(player.target))) {
+      if (after.mix) $('toast').hidden = true;
+      return;
+    }
     const nearest = !player.car && player.nearest();
     if (nearest && law.unavailable(nearest)) {
       message(nearest.name, law.unavailable(nearest));
@@ -520,7 +572,22 @@ async function launch() {
     }
     if (state === 'phone') {
       if (k === 'Escape' || k === 'Backspace') phone.back();
-      if (k === 'KeyP') show('play');
+      if (k === 'KeyP' || k === 'KeyN') show('play');
+      return;
+    }
+    if (after.mix && state === 'play' && !['Escape', 'KeyV', 'KeyN', 'KeyP', 'KeyR'].includes(k)) {
+      if (k === 'Space' || k === 'Mouse0') after.tap();
+      else if (k === 'KeyF' || k === 'KeyE') after.cancel();
+      return;
+    }
+    if (k === 'KeyN' && (state === 'play' || state === 'pause')) {
+      openPhone(undefined, true);
+      return;
+    }
+    if (state === 'play' && (k === 'KeyT' || k === 'KeyY')) {
+      const channel = k === 'KeyY' ? 0 : (after.r.station % 6) + 1;
+      after.tune(channel);
+      message(channel ? stationNames[channel] : 'Radio off', channel ? after.label : 'Press T to tune in.');
       return;
     }
     if (k === 'KeyP' && (state === 'play' || state === 'pause')) {
@@ -560,7 +627,10 @@ async function launch() {
       view.first = !view.first;
       view.reset(player.car?.yaw ?? input.yaw, !!player.car);
     }
-    if (k === 'KeyL' && player.car && !player.car.burning) player.car.lights = !player.car.lights;
+    if (k === 'KeyL' && player.car && !player.car.burning) {
+      after.manualLights();
+      player.car.lights = !player.car.lights;
+    }
     if (k === 'KeyH' && player.car) fx.horn();
     if (k === 'KeyR') {
       view.reset(passage.target.yaw, !!player.car);
@@ -659,8 +729,7 @@ async function launch() {
   });
   function advance(dt: number) {
     tick++;
-    const old = player.busy,
-      oldNight = story.night;
+    const old = player.busy;
     const {
       target: p,
       encounter,
@@ -668,15 +737,25 @@ async function launch() {
       hit,
     } = stepCity(w, port.tramPosition, player, life, story, dt, passage);
     patrol = Math.min(encounter.copDistance, law.siren);
+    const inside = inClub(p);
+    if (inside && !visited && !after.mix && !story.wanted && !story.active && !story.daily.shift) {
+      message(
+        'Club Miraggio',
+        after.c.open
+          ? 'The DJ booth is at the west end. Try the blood orange soda at the bar.'
+          : 'Open decks and bar · 18:00–04:00. Set the time in After Dark.',
+      );
+    }
+    visited = inside;
     if (hit) fx.knock(0.43);
     if (respawn) recover(respawn);
-    if (story.night && (!oldNight || old) && p.car) p.car.lights = true;
+
     if (!passage.aboard && ((old && !player.busy) || story.clock - lastSave > 12)) save();
   }
   function refresh(dt = 1 / 60) {
     const title = state === 'title',
       t = title ? titleTime : story.clock;
-    lamps(!title && story.night, t);
+
     port.update(t);
     if (title) w.tram.x = port.fleet[7].position.x;
     hero.wear(story.daily.jacket);
@@ -715,19 +794,23 @@ async function launch() {
       }
       hero.action(passage.aboard ? null : law.combat.pose, view.cam);
       if (state === 'play') {
-        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard);
+        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard, after);
+        cityDisplay(after, story, p, !fx.enabled);
         hud.draw(p, input.yaw, view.cam, goal, action(), ride?.title ?? '', !!passage.aboard);
-        combatHUD(law, story, p, view.cam, !p.car && !passage.active);
+        combatHUD(law, story, p, view.cam, !p.car && !passage.active && !after.mix);
       }
     }
     fleet(law.units, view.cam.position, t, reducedMotion.matches);
     cast(law.people, view.cam.position, t);
     interiors.loading(goal.kerbDepth && goal.point ? goal.point : undefined, p, t);
     hud.marker(goal);
-    light.update(view.cam, view.focus, !title && story.night, dt);
+    atmosphere(t, dt);
     renderScene();
   }
   function loop(now: number) {
+    // Some browsers update the live query before dispatching its change event.
+    after.reduced = reducedMotion.matches;
+    if (after.reduced) after.c.flash = 0;
     const dt = last ? clamp((now - last) / 1000, 0, 0.16) : 0;
     last = now;
     try {
@@ -818,6 +901,9 @@ async function launch() {
         law,
         view,
         hud,
+        after,
+        fx,
+        atmosphere,
         save,
         reset,
         reload,

@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · Law and Disorder
+## Under the Sun · After Dark
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 5 brief](PHASE_5_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 6 brief](PHASE_6_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -22,8 +22,19 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | F or E | Interact, collect, deliver, shop, board, eat or rest |
 | L / H | Lights / horn |
 | P / M / Esc | Phone / city and transit maps / back or pause |
+| N / T / Y | After Dark / next station / radio off |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### A night at Miraggio
+
+Start in **Free roam**. Press **N**, tap the clock or open **Phone → After Dark**. Choose **Club Miraggio → Set time to 22:00 tonight → GPS to Club Miraggio**. Follow the route west into Centro Storico. Park on Viale del Sole and walk through the north entrance beneath the pink sign. The club is open from **18:00 to 04:00**.
+
+- At the west booth, press **F** to start a 16-beat set. After the count-in, tap **Space**, click, or use the beat button as each dot crosses the centre line. A tight hit scores more, extra taps cost points. Earn **€50** at 45%, **€90** at 65% or **€150** at 90%. Press **F** again to stop early. You can replay a set. The phone shows your personal best and earnings.
+- At the east bar, **€8** buys a blood orange soda that restores 25 health up to 100. At full health the bartender leaves your balance alone.
+- **Clock & weather** offers eight time choices, **Hold**, **1×** (one city minute each second) and **4×**. Automatic forecasts follow a three-day sequence. You can also choose clear skies, clouds, rain, thunderstorms, fog, coastal mist or strong wind. Wet roads take time to dry. Start braking early. Headlights come on in darkness, rain or fog. **L** takes manual control. The Midnight Run story race sets its own lighting and forecast.
+- **Radio** works on foot and in vehicles. Choose Lume FM, Costa Radio, Midnight 88, Radio Ferrovia, Breeze Jazz or Porto News. **T** cycles stations and **Y** turns the receiver off. Close the phone to listen. The club plays Midnight 88 at 120 BPM. News is a live text bulletin over music. The volume slider controls the receiver; **Pause → Sound** controls all audio. The browser generates the music and effects locally.
+- Time, weather, station, volume and completed sets travel with your save. A new game or an older save starts at **10:30** with a dry street and the radio off. Pausing freezes the set. Loading a save returns you to the booth if you saved there; start a fresh set to play again.
 
 ### Dispatch and the five-star search
 
@@ -94,6 +105,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
+[After Dark checks](OPEN_WORLD_PLAN.md#phase-6-verification) cover local time, weather transitions, wet braking, the six stations, club geometry, the walk to the decks and the payment after reload. The station sample measured **60 FPS, 136 calls and 420,459 submitted triangles** on High at 840 × 546 on a GTX 1650. The thunderstorm sample on Via Marina measured 221 calls and 518,138 triangles. Touch and rotation checks used Chromium emulation. Run `npm run test:audio` in `web/` with local Chromium to exercise the offline audio renders.
+
 [Law and Disorder checks](OPEN_WORLD_PLAN.md#phase-5-verification) cover the three incidents, all five wanted levels, damage, service calls, recovery and saved consequences. The Red seal drive lasted 728 m and finished with 100 health. The clinic passed 129 support checks with 1 mm maximum gap. All 14 production Chromium checks passed. On the GTX 1650 at 840 × 546, High, the station sample measured 60.00 FPS with 135 draws and 420,433 submitted triangles. The five-star scene reached 181 draws and 510,804 triangles. Mobile tests used Chromium emulation.
 
 [Life in Porto Lume checks](OPEN_WORLD_PLAN.md#phase-4-verification) include all five new shifts, the original five jobs, [City Expansion](OPEN_WORLD_PLAN.md#phase-3-verification) and [Living Waterfront](OPEN_WORLD_PLAN.md#phase-2-verification). They cover shop geometry, moving doors, transfers, purchases, transit, old saves, manual slots, photos and backups. In Chromium 147 on the GTX 1650 at 840 × 546, High, the short station sample measured 58.16 FPS, 132 draw calls and 403,947 submitted triangles. Third-person samples at the six interiors measured 58.66–58.80 FPS and 80–172 draw calls. Frame rate varies with the device and view. The touch and phone checks used Chromium emulation.
@@ -121,7 +134,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For Law and Disorder, run these commands in the local `game/law-and-disorder` checkout. The public `main` branch contains the showcase.
+For After Dark, run these commands in the local `game/after-dark` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -141,7 +154,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 5 checklist](OPEN_WORLD_PLAN.md#phase-5-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 6 checklist](OPEN_WORLD_PLAN.md#phase-6-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

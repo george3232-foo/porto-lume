@@ -34,7 +34,7 @@ export class Input {
     };
     if (this.touch) touch();
     const keys =
-      'KeyW KeyS KeyA KeyD KeyV KeyF KeyM KeyH KeyJ KeyL KeyE KeyR KeyK KeyC KeyB KeyN KeyP KeyQ KeyG KeyX KeyU Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 ArrowUp ArrowDown ArrowLeft ArrowRight Space Escape ShiftLeft ShiftRight Enter Backspace Tab'.split(
+      'KeyW KeyS KeyA KeyD KeyV KeyF KeyM KeyH KeyJ KeyL KeyE KeyR KeyK KeyC KeyB KeyN KeyT KeyY KeyP KeyQ KeyG KeyX KeyU Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 ArrowUp ArrowDown ArrowLeft ArrowRight Space Escape ShiftLeft ShiftRight Enter Backspace Tab'.split(
         ' ',
       );
     addEventListener('keydown', (e) => {
@@ -139,7 +139,7 @@ export class Input {
       if (!k) return;
       this.held.delete(k);
       buttons.delete(e.pointerId);
-      document.querySelector(`[data-hold="${k}"]`)?.classList.remove('down');
+      document.querySelectorAll(`[data-hold="${k}"]`).forEach((el) => el.classList.remove('down'));
     };
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);

@@ -1,4 +1,7 @@
 import './phone.css';
+import type { AfterDark } from './afterDark';
+import { club, type Weather } from './skyState';
+import { nightPhone, nightTitles, type NightPage } from './nightPhone';
 import { Album } from './album';
 import { apps, coast, icon, type App } from './apps';
 import { $ } from './controls';
@@ -28,7 +31,7 @@ import { assignments, clinic, desk, garage, incidentGoal } from './incidents';
 import { repairCost } from './support';
 import { dist } from './spatial';
 
-const destinations = { clinic, desk, garage };
+const destinations = { clinic, desk, garage, club };
 const dispatchTitles = {
   dispatch: 'Dispatch',
   incidents: 'City incidents',
@@ -38,6 +41,7 @@ const dispatchTitles = {
 };
 type DispatchPage = keyof typeof dispatchTitles;
 interface Bridge {
+  after: AfterDark;
   law: Law;
   story: Journey;
   saves: Saves;
@@ -50,7 +54,7 @@ interface Bridge {
   riding(): boolean;
   capture(): HTMLCanvasElement;
 }
-type Screen = 'home' | 'counter' | 'confirm' | DispatchPage | App;
+type Screen = 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -100,6 +104,13 @@ export class Phone {
     $('handset').onclick = (e) => {
       if (e.target === $('handset')) bridge.play();
     };
+    page.addEventListener('input', (e) => {
+      const input = e.target;
+      if (input instanceof HTMLInputElement && input.id === 'radioVolume') {
+        bridge.after.setVolume(input.valueAsNumber / 100);
+        page.querySelector('output')!.value = input.value + '%';
+      }
+    });
     page.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<HTMLButtonElement>('[data-do]');
       if (el && page.contains(el)) this.action(el.dataset.do!);
@@ -120,12 +131,17 @@ export class Phone {
     this.shop = shop;
     this.render(shop ? 'counter' : 'home');
   }
+  openAfterDark(): void {
+    this.shop = undefined;
+    this.render('after');
+  }
   back() {
     if (this.pending) {
       this.render(this.pending.back);
       return;
     }
     if (this.screen === 'home' || this.screen === 'counter') this.bridge.play();
+    else if (this.screen in nightTitles && this.screen !== 'after') this.render('after');
     else if (this.screen in dispatchTitles && this.screen !== 'dispatch') this.render('dispatch');
     else this.render('home');
   }
@@ -134,7 +150,7 @@ export class Phone {
       d = s.daily,
       p = this.bridge.target();
     const title = d.shift ? offers[d.shift.job].name : placeName(p.x, p.z);
-    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
+    return `<section class="app-wallpaper">${coast}<div><small>${d.shift ? 'ON SHIFT' : 'PORTO LUME'}</small><b>${title}</b><span>${cash(s.money)} cash</span></div><nav class="phone-links"><button data-do="after" class="night-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3Z M18 3v6m-3-3h6"/></svg>After Dark</button><button data-do="dispatch" class="dispatch-link gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14M12 12l-3 9h6z"/></svg>Dispatch</button></nav></section><div class="app-grid">${(Object.keys(apps) as App[]).map((id) => `<button data-do="app:${id}">${icon(id)}<span>${apps[id][0]}</span></button>`).join('')}</div>`;
   }
   private dispatch() {
     const { law, story: s } = this.bridge,
@@ -442,6 +458,8 @@ export class Phone {
   private contents(screen: Screen) {
     const s = this.bridge.story,
       d = s.daily;
+    if (screen in nightTitles)
+      return nightPhone(screen as NightPage, this.bridge.after, Math.round(dist(this.bridge.target(), club)));
     switch (screen) {
       case 'dispatch':
         return this.dispatch();
@@ -542,9 +560,11 @@ export class Phone {
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : next in dispatchTitles
-            ? dispatchTitles[next as DispatchPage]
-            : apps[next as App][0];
+          : next in nightTitles
+            ? nightTitles[next as NightPage]
+            : next in dispatchTitles
+              ? dispatchTitles[next as DispatchPage]
+              : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -618,9 +638,29 @@ export class Phone {
   private action(action: string) {
     const [op, arg] = action.split(':'),
       i = Number(arg),
-      { story: s, saves, law } = this.bridge,
+      { story: s, saves, law, after } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'after':
+        this.render((arg || 'after') as NightPage);
+        break;
+      case 'hour':
+      case 'speed':
+      case 'weather':
+      case 'tune': {
+        if ((op === 'hour' || op === 'speed') && !after.canSetTime) break;
+        if (op === 'hour') after.setHour(i);
+        else if (op === 'speed') after.setSpeed(i as 0 | 1 | 4);
+        else if (op === 'weather') after.setWeather(arg as 'auto' | Weather);
+        else after.tune(i);
+        const top = page.scrollTop;
+        this.render(this.screen);
+        page.scrollTop = top;
+        const selected = page.querySelector<HTMLButtonElement>(`[data-do="${action}"]`);
+        selected?.focus({ preventScroll: true });
+        selected?.scrollIntoView({ block: 'nearest' });
+        break;
+      }
       case 'dispatch':
         this.render((arg || 'dispatch') as DispatchPage);
         break;

@@ -76,7 +76,26 @@ export function buildHarbor(w: World, renderer: T.WebGLRenderer, meta: Meta, mod
   w.scene.add(model);
   const start = stationExit(w);
   harborCollision(w);
-  const update = (time: number) => port.update(time, 0.78);
+  // The four clock faces were modelled at roughly 10:10. The separately
+  // pivoted long and short hands need their original angles subtracted.
+  const hands = Array.from({ length: 8 }, (_, i) => {
+    const face = i >> 1,
+      short = i % 2,
+      angle = (face * Math.PI) / 2;
+    return {
+      mesh: model.getObjectByName(`clock${face}_${short}`)!,
+      axis: new T.Vector3(Math.sin(angle), 0, Math.cos(angle)),
+      start: short ? Math.atan2(-0.411, 0.29) : Math.atan2(0.563, 0.314),
+      period: short ? 12 : 1,
+    };
+  });
+  const update = (time: number) => {
+    const c = w.climate;
+    port.update(time, c ? 0.58 + 1.43 * c.wind : 0.78);
+    if (c)
+      for (const hand of hands)
+        hand.mesh.quaternion.setFromAxisAngle(hand.axis, hand.start - (c.hour * 2 * Math.PI) / hand.period);
+  };
   update(0);
   return { fleet, update, start, tramPosition: tram, model };
 }

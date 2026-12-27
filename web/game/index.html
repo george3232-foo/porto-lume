@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · Law and Disorder</title>
+    <title>Under the Sun • Porto Lume · After Dark</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 05 &nbsp; / &nbsp; LAW AND DISORDER</div>
+        <div class="kicker"><b></b> 06 &nbsp; / &nbsp; AFTER DARK</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>Talk your way out. Outrun the patrol.<br />Find new calls in Phone → Dispatch.</p>
+        <p>Tune in as the sun goes down.<br />Find the midnight set in After Dark.</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -36,6 +36,15 @@
       <div id="objective" class="glass">
         <div><b id="chapter"></b><strong id="timer"></strong></div>
         <div id="direction"></div>
+        <button
+          id="weatherStrip"
+          data-key="KeyN"
+          aria-label="Open After Dark: clock, weather and radio"
+          title="After Dark (N)"
+        >
+          <svg id="weatherIcon" viewBox="0 0 24 24" aria-hidden="true"><path /></svg>
+          <b id="civilTime"></b><span id="weatherType"></span><em id="frequency" hidden></em>
+        </button>
         <div id="dispatchInfo" hidden></div>
         <i id="capture" hidden><b id="captureBar"></b></i>
       </div>
@@ -76,6 +85,15 @@
       <div id="toast" role="status" hidden><strong></strong><span></span></div>
       <div id="hints" class="glass"></div>
       <button id="use" class="gold" data-key="KeyF" hidden></button>
+      <section id="dj" class="glass" hidden aria-label="DJ set">
+        <header>
+          <div><b>Miraggio</b> <span>120 BPM</span></div>
+          <strong id="mixScore">0%</strong>
+        </header>
+        <div id="beatTrack"><div id="markers"></div></div>
+        <div id="beatInfo"><span id="combo"></span><span id="mixStatus"></span></div>
+        <button data-hold="Space" id="tapBeat">Tap on the centre line <kbd>Space</kbd></button>
+      </section>
       <div class="mobile">
         <button id="loadout" class="glass" data-key="Tab" hidden>Gear</button>
         <div id="fight" hidden>
@@ -123,7 +141,7 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 05</div>
+        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 06</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div id="list">
@@ -138,11 +156,11 @@
           ><span><b>Space</b> Jump / handbrake</span><span><b>V</b> View</span
           ><span><b>F</b> Enter / exit / ride</span><span><b>M</b> Map</span><span><b>L</b> Lights</span
           ><span><b>H</b> Horn</span><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span
-          ><span><b>P</b> Phone &amp; Dispatch</span><span><b>Tab</b> Gear · 0 stow</span>
+          ><span><b>P</b> Phone · <b>N</b> After Dark</span><span><b>Tab</b> Gear · 0 stow</span>
         </div>
         <div id="touchGuide">
           Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for routes or the
-          phone for Dispatch. In free roam tap Gear, then Lock and Strike.
+          clock for After Dark. In free roam tap Gear, then Lock and Strike.
         </div>
       </section>
       <section id="atlas" class="sheet" hidden>

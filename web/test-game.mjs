@@ -1,3 +1,6 @@
+import { buildMiraggio } from './src/game/miraggio';
+import { checkMiraggio } from './scripts/miraggio-check.mjs';
+import { checkAfter } from './scripts/after-check.mjs';
 import { checkLaw } from './scripts/law-check.mjs';
 import { checkClinic } from './scripts/clinic-check.mjs';
 import { checkDamage } from './scripts/damage-check.mjs';
@@ -55,6 +58,8 @@ const updateDistricts = buildCity(w);
 buildLandmarks(w);
 const interiors = buildRooms(w);
 buildClinic(w);
+buildMiraggio(w);
+checkMiraggio(w);
 checkClinic(w);
 checkLandmarks(w);
 checkExpansion(w, updateDistricts);
@@ -848,3 +853,16 @@ driveShift(2, [
 console.log('Life in Porto Lume verification complete.');
 checkLaw({ w, drive, journey, law, resetForWork, player, controls, ticks, walk, driveTowards, brake });
 console.log('Law and Disorder verification complete.');
+
+resetForWork();
+checkAfter(w, {
+  version: 1,
+  saved: 1,
+  seat: -1,
+  first: false,
+  hero: { x: 11.43, z: 5.17, y: 0, yaw: 1.54 },
+  story: journey.snapshot(),
+  daily: structuredClone(journey.daily),
+  order: law.snapshot(),
+  cars: drive.cars.map(({ x, y, z, yaw, id, lights, distance }) => ({ x, y, z, yaw, id, lights, distance })),
+});

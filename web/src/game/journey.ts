@@ -1,3 +1,5 @@
+import { club } from './skyState';
+import type { AfterDark } from './afterDark';
 import type { Law } from './law';
 import { newDay, post } from './daily';
 import { offers, nextShift, workAction, workGoal } from './work';
@@ -34,6 +36,7 @@ export const cash = (n: number) => '€' + Math.round(n).toLocaleString('en-GB')
 export const duration = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export class Journey {
   law?: Law;
+  after?: AfterDark;
   daily = newDay();
   chapter = 0;
   part = 0;
@@ -85,6 +88,8 @@ export class Journey {
     const assignment = this.law?.goal(p);
     if (assignment) return assignment;
     if (this.manual && !this.wanted) {
+      if (dist(this.manual, club) < 0.1)
+        return go(this.manual, 'Club Miraggio · Enter from the north on foot.', 1.85);
       const place = serviceAt(this.manual);
       if (place) return go(this.manual, locations[place].name + ' · Walk in through the south door.', 1.6);
       const stop = platforms[platformIndex(this.manual)];
@@ -99,7 +104,7 @@ export class Journey {
           : 'Lose the patrol. Break their line of sight.',
       );
     if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
-    if (!this.active) return go(null, 'Open your phone for Dispatch, jobs and places.');
+    if (!this.active) return go(null, this.after?.tip(p) || 'Open your phone for Dispatch, jobs and places.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -266,9 +271,10 @@ export class Journey {
     }
     const platform = platformIndex(this.manual);
     const service = this.manual && serviceAt(this.manual);
+    const miraggio = this.manual && dist(this.manual, club) < 0.1;
     if (
       this.manual &&
-      (service
+      (service || miraggio
         ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
         : platform < 0
           ? dist(p, this.manual) < 4.5
@@ -276,7 +282,7 @@ export class Journey {
     ) {
       this.manual = null;
       if (service) this.say({ title: locations[service].name, body: 'Use the action button to look around.' });
-      else if (platform < 0)
+      else if (!miraggio && platform < 0)
         this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
     }
     if (!this.active) return '';

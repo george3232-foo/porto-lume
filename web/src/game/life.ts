@@ -8,7 +8,7 @@ import { buildStopArt } from './stopArt';
 import { createResidents } from './residents';
 import { tramDoors } from './serviceDoors';
 import { BusSchedule, tramPosition, tramService, platforms } from './services';
-import { createRegionalLife, regionalPatrol } from './regionalLife';
+import { createRegionalLife, cruiseFactor, regionalPatrol } from './regionalLife';
 import { route as directions } from './navigation';
 import { makeStreetCast } from './lifeArt';
 
@@ -153,7 +153,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     nextPlan = 0,
     visible = false,
     cool = 0;
-  const art = makeStreetCast(w.scene, fleet[1]);
+  const art = makeStreetCast(w.scene, fleet[1], w);
   const atStop = buildStopArt(w, platforms),
     locals = createResidents(w),
     doors = tramDoors(fleet[7]);
@@ -282,7 +282,9 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       p.pause = 0.36;
     }
     p.pause = max(0, p.pause - dt);
-    let forward = p.pause ? 0 : p.dir * p.pace,
+    const weather = w.climate;
+    const hurry = weather ? 1 + 0.24 * weather.rain - 0.14 * max(0, weather.wind - 0.5) : 1;
+    let forward = p.pause ? 0 : p.dir * p.pace * hurry,
       lateral = clamp((p.lane - v) * 2, 1);
     if (p.alarm > 0.68) {
       const escape = Math.sign(side) || 1;
@@ -320,7 +322,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   // doesn't stop the queue. One driver at a time reserves a conflicting crossing.
   function drive(d: (typeof drivers)[number], dt: number, player: Target, t: number) {
     const { car: c, route } = d;
-    let limit = d.cruise,
+    let limit = c.id === 0 ? d.cruise : d.cruise * cruiseFactor(w.climate),
       room = 30;
     const untilStop = c.id === 0 ? bus.step(d.s, route.length, dt) : Infinity;
     c.waiting = undefined;

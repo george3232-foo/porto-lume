@@ -20,6 +20,7 @@ export function stepCity(
   dt: number,
   passage?: Passage,
 ) {
+  story.after?.step(dt, passage?.target ?? player.target);
   if (passage?.aboard) {
     // Keep the courier at the last safe kerb for saves. Simulate traffic
     // around the moving camera without making the rider a road obstacle.

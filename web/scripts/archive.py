@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Law and Disorder
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  After Dark
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,6 +27,24 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
+
+After Dark  /  Phase 06
+Press N or tap the clock for After Dark. At 1x, one city minute passes per
+second. Hold the clock, speed it up to 4x, or jump to a different time.
+Choose Auto for changing conditions, or select any of the seven forecasts.
+Rain reduces grip. Headlights come on automatically at night and in poor
+visibility. Press L to take control. Midnight Run sets its own conditions.
+
+Pick a station in After Dark > Radio or press T to tune and Y for off.
+Close the phone to listen. Music, weather and city sounds are synthesized
+locally. The pause menu controls all sound. Porto News uses text bulletins.
+
+In Free roam, choose After Dark > Club Miraggio. Set the time to 22:00,
+then choose GPS. Go in through the north entrance on foot. From 18:00 until
+04:00, the east bar serves a blood orange soda for EUR 8 (+25 health). At the
+west booth, press F to start. Tap Space, click, or tap the gold button when
+a bead reaches the centre of the track. Play 16 beats at 120 BPM. Score at
+least 45%, 65% or 90% to earn EUR 50, 90 or 150. F ends a set early.
 
 Law and Disorder  /  Phase 05
 In Free roam, open Phone (P) > Dispatch > City incidents. Start The harbour
@@ -59,7 +77,8 @@ Phone > Saves gives you three manual slots and JSON export/import in addition
 to the usual automatic progress and pause-menu save. Save data belongs to
 this browser at this address. Export a file before changing devices, browser,
 host or port. Download photos separately as JPEGs. The launcher uses port
-5210 when available. Older saves load with an empty bag and the original coat.
+5210 when available. Older saves keep existing possessions and default to
+a clear morning with the radio off when time and radio data are absent.
 
 Alternatively host this folder on any ordinary static web server.
 All models, painted textures, lettering and fonts are included. No external services are required.

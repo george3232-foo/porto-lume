@@ -9,11 +9,11 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified on `game/law-and-disorder`.** |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified on `game/after-dark`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | **Phase 6: After Dark** · dynamic time, weather, nightlife, sound and radio. |
+| Next milestone | Phase 7: Beyond the City · countryside, airport, mountains, farms and forests. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 5 acceptance criteria](#phase-5-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 6 acceptance criteria](#phase-6-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
@@ -64,7 +64,9 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [25. Phase 2: Living Waterfront](#25-phase-2-living-waterfront)
 - [26. Phase 3: City Expansion](#26-phase-3-city-expansion)
 - [27. Phase 4: Life in Porto Lume](#27-phase-4-life-in-porto-lume)
-- [28. Preserving our current work](#28-preserving-our-current-work)
+- [28. Phase 5: Law and Disorder](#28-phase-5-law-and-disorder)
+- [29. Phase 6: After Dark](#29-phase-6-after-dark)
+- [30. Preserving our current work](#30-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -992,7 +994,7 @@ We'll create a polished, original game interface using the same navy, cream and 
 
 ## 19. Sound design
 
-The existing prototype is silent. Audio will make a huge difference to immersion.
+The original showcase is silent. The playable game uses local Web Audio. See [After Dark](#29-phase-6-after-dark) for implemented sounds and remaining limits.
 
 ### Environmental sounds
 
@@ -1480,7 +1482,41 @@ Independent release on `game/law-and-disorder` from `9d2d598`. [Technical brief]
 
 ---
 
-## 29. Preserving our current work
+## 29. Phase 6: After Dark
+
+[Technical brief](PHASE_6_BUILD_PROMPT.md) · local branch `game/after-dark`, based on `b019245`. Press **N**, tap the clock or choose **Phone → After Dark**. In free roam, select **Club Miraggio**, set 22:00 and start GPS. Enter from the north, visit the east bar and play the west booth.
+
+### Phase 6 acceptance criteria
+
+- [x] Run a 24-minute day with 1×, 4× and Hold. Change the clock independently of the service timetable and mission timers. Preserve Midnight Run's night override.
+- [x] Light the original buildings, station, city windows, apartments, traffic, ships and lighthouse. Animate a sun, moon, stars and cloud banks with sunrise, sunset and blue hour.
+- [x] Make all seven forecasts playable, with wet grip and braking, gradual drying, puddles and spray, slower traffic, umbrellas, blowing leaves, weather shelter, thunder and a reduced-motion setting that suppresses lightning.
+- [x] Synthesize six original stations and changing local sounds on the existing Web Audio master. Keep the title silent, support radio on foot and in vehicles, fade to silence on pause and restore the selection on load.
+- [x] Open Club Miraggio nightly 18:00–04:00. Walk in, buy an €8 soda, play a 16-beat set at 120 BPM, cancel, replay and collect the correct fee once.
+- [x] Save weather, volume, time, station and results alongside the earlier fields. Accept older saves, preserve the previous releases and verify both pages in the extracted ZIP.
+
+### Phase 6 verification
+
+**Gameplay.** Chromium followed the waypoint on foot from the approach pavement, through the entrance to both counters. The first drink took health from 59 to 84 and cash from €120 to €112. A cancelled set paid nothing. Sixteen timed Space presses earned 100% and €150. After a full page reload, the player had €262, 84 health, one completed set, Breeze Jazz at 37%, a held clock at 22:00 and a thunderstorm. The closed booth rejected a daytime attempt. From 14 m/s, dry versus storm braking distances were 6.42/8.83 m for the hatchback and scooter and 8.79/12.09 m for the truck.
+
+**Geometry and sound.** The entrance measures 3.60 × 3.259 m. The fixture checked 724 support contacts (maximum gap 1.60 mm), 13 collider edges and 258 walking samples, with no scenery clashes. All 13 offline audio scenarios passed at 48 kHz stereo. The station peaks ranged from 0.240 to 0.329. Rapid tuning and pause created 1,869 sources over the test, peaked at 105 live or scheduled and finished with zero. Live Chromium playback used one 48 kHz context. The pause meter fell below 0.001 RMS.
+
+**Production.** All 18 Chromium exercises passed across desktop and emulated touch, including three portrait sizes and their landscape rotations, the original showcase, prior releases' gameplay, reload, reduced motion and capture review. The legacy fixture removes `after` as well as `daily` and `order` to recreate the actual early save envelope. A v1 record with just the newest extension and both intervening extensions missing remains invalid. `npm test`, `npm run test:audio`, `npm run build`, strict TypeScript, Prettier and diff checks passed. Vite still reports the shared Three.js chunk above 500 kB. Evidence: `dist/qa/after-dark/`.
+
+| High, GTX 1650, Chromium 147, 840 × 546 | Sample FPS | Draw calls | Submitted triangles |
+| --- | ---: | ---: | ---: |
+| Centrale, 10:30, clear | 60.00 | 136 | 420,459 |
+| Via Marina, 22:00, thunderstorm | 60.00 | 221 | 518,138 |
+| Market, midday rain | 60.00 | 245 | 604,932 |
+| Miraggio dance floor, 22:00 | 60.00 | 73 | 180,982 |
+
+These are short samples. Four seven-weather cycles held steady at 237 geometries, 16 textures and 40 programs. Physical mobile performance remains unmeasured. Reflections and beams are stylized shader effects. News uses text over synthesized cues, and street voices are distant murmurs. The three-day forecast repeats. Player-controlled aircraft and boats remain in Phase 8.
+
+**Package:** `dist/releases/Porto-Lume-After-Dark.zip` · 20,436,483 bytes · SHA-256 `817c77a3c08fde1ec5f063750d9978762e0366bcf8d4af8ab5dbb71d6c0e9adb`. The extracted launcher served both pages and all nine built assets on loopback 5210. The LAN and loopback previews on 5208 matched the build. The original GLB, editable fleet and public showcase are unchanged.
+
+---
+
+## 30. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1488,7 +1524,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/law-and-disorder` · previous versions on `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/after-dark` · previous versions on `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.

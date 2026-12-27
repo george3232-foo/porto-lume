@@ -173,24 +173,128 @@
 }
 .app-wallpaper > div {
   padding: 14px 16px;
-  max-width: 68%;
+  max-width: calc(100% - 131px);
   min-width: 0;
   overflow-wrap: anywhere;
   display: grid;
   gap: 4px;
 }
-#apps .dispatch-link {
-  flex: none;
+.phone-links {
+  position: absolute;
+  bottom: clamp(3px, calc(8.5dvh - 47px), 12px);
+  right: 9px;
+  display: grid;
+  gap: 5px;
+}
+#apps .phone-links button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  margin: auto 10px 10px auto;
-  padding: 8px 10px;
+  padding: 6px 9px;
+  min-height: clamp(40px, 7dvh, 44px);
   font-size: 14px;
   border-radius: 14px;
   box-shadow:
     0 3px 9px #06243c66,
     inset 0 1px #fff6;
+}
+#apps .night-launch {
+  background: linear-gradient(120deg, #402767, #222045);
+  color: #fff1d8;
+  border-color: #d3b5ff;
+}
+#apps .night-launch svg {
+  color: #ffc089;
+}
+#apps .night-launch:hover {
+  background: #604194;
+}
+#apps .night-poster {
+  background:
+    radial-gradient(circle at 92% 17%, #fffbd4 1px, transparent 2px),
+    radial-gradient(circle at 69% 23%, #ffe2ac 1px, transparent 2px),
+    radial-gradient(circle at 82% 31%, #453068 13px, transparent 14px),
+    radial-gradient(circle at 80% 35%, #ffdc9b 14px, transparent 15px),
+    radial-gradient(ellipse at 80% 35%, #523571, transparent 52%),
+    linear-gradient(135deg, #161e42, #342759 75%, #aa5068);
+  border-color: #ccaaff54;
+}
+.night-poster > b {
+  max-width: 74%;
+  font-size: 24px;
+}
+.night-poster small {
+  color: #f0e8ff;
+  text-shadow: 0 1px 4px #24133b;
+}
+#apps .night-link {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 17px;
+  padding: 15px 12px;
+}
+.night-link svg {
+  color: var(--gold);
+  width: 26px;
+  height: 26px;
+}
+.night-link strong {
+  font-size: 24px;
+  color: var(--mint);
+}
+.night-link small,
+.night-options small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 3px;
+  color: #d2e4ee;
+}
+.night-options {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 6px;
+}
+#apps .night-options button {
+  padding: 7px 3px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.night-options [aria-pressed='true'] {
+  background: #ffe4ad;
+  color: #152d40;
+  border-color: #ffcc75;
+}
+.night-options [aria-pressed='true'] small {
+  color: #364567;
+}
+.night-options [data-do='tune:0'] {
+  grid-column: 1/-1;
+}
+.night-volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 4px;
+  font-weight: 600;
+}
+.night-volume output {
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+#radioVolume {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--mint);
+  touch-action: pan-y;
+  cursor: pointer;
+  pointer-events: auto;
 }
 .app-wallpaper small,
 .app-lead span,
@@ -427,6 +531,14 @@
   .app-wallpaper {
     min-height: 78px;
   }
+  #apps .phone-links button {
+    min-height: 35px;
+    padding-block: 4px;
+  }
+  .phone-links {
+    bottom: 4px;
+    gap: 3px;
+  }
   .app-wallpaper > div {
     padding: 8px 13px;
   }
@@ -454,14 +566,18 @@
     min-height: 100%;
   }
   #device.home .app-wallpaper {
-    height: min(58dvh, 236px);
+    min-height: min(58dvh, 236px);
     align-items: flex-start;
     flex-direction: column;
   }
-  #apps .dispatch-link {
-    margin-inline: 10px;
+  .phone-links {
+    position: static;
+    margin: auto 10px 8px;
     align-self: stretch;
-    justify-content: center;
+    gap: 5px;
+  }
+  #apps .phone-links button {
+    min-height: 40px;
   }
   .app-wallpaper .coast-art {
     height: 70%;

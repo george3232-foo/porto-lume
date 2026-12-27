@@ -1,3 +1,4 @@
+import type { Climate } from './skyState';
 import * as T from 'three';
 import { deckY, onAvenue } from './region';
 import {
@@ -61,6 +62,7 @@ export function terrain(x: number, z: number) {
 
 // Uniform bins bound query work to the handful of buildings near the active body.
 export class StreetsWorld implements World {
+  climate?: Climate;
   scene = new T.Scene();
   parked: Car[] = [];
   player?: Spot;

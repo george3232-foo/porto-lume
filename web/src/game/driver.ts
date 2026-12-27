@@ -140,20 +140,29 @@ export function createDrive(w: World, fleet: T.Group[]) {
     const r = rigs.get(car)!,
       v = car.speed,
       s = abs(v);
+    const wet = w.climate?.wet ?? 0,
+      traction = 1 - 0.27 * wet;
     const damage = car.damage ?? 0,
       loss = damage < 25 ? 0 : Math.min(1, damage / 100),
       disabled = damage >= 100;
     r.brake = handbrake || v * axis < 0;
     r.gas = r.brake || disabled ? 0 : abs(axis);
     const cap = (axis < 0 ? (r.truck ? 4.5 : r.bike ? 3.5 : 7) : r.limit) * (1 - 0.68 * loss);
-    if (r.brake) car.speed = slow(v, dt * (handbrake ? (r.truck ? 8 : 11) : (r.truck ? 11 : 15) * abs(axis)));
+    if (r.brake)
+      car.speed = slow(v, dt * traction * (handbrake ? (r.truck ? 8 : 11) : (r.truck ? 11 : 15) * abs(axis)));
     else if (axis && !disabled && (!loss || s <= cap))
       car.speed =
         Math.sign(axis) *
         min(
           cap,
           s +
-            dt * r.power * (1 - 0.76 * loss) * abs(axis) * (axis < 0 ? 0.63 : 1) * (1 - 0.82 * (s / cap) ** 2),
+            dt *
+              r.power *
+              (1 - 0.125 * wet) *
+              (1 - 0.76 * loss) *
+              abs(axis) *
+              (axis < 0 ? 0.63 : 1) *
+              (1 - 0.82 * (s / cap) ** 2),
         );
     else car.speed = slow(v, dt * (1.15 + 0.053 * s + 0.003 * s * s));
     // Bound yaw rate as speed rises; low-speed lock remains tight enough for alleys.
@@ -163,7 +172,12 @@ export function createDrive(w: World, fleet: T.Group[]) {
       turn * (1 - 0.35 * loss) * Math.atan(tan(lock) / Math.hypot(1, (s * tan(lock)) / (r.base * maxRate)));
     car.steer = damp(car.steer, target, !turn ? 14 : r.truck ? 6.6 : 10, dt);
     const curvature = tan(car.steer) / r.base;
-    r.slip = damp(r.slip, handbrake && s > 3 ? -turn * 0.43 : 0, handbrake ? 7 : 5, dt);
+    r.slip = damp(
+      r.slip,
+      handbrake && s > 3 ? -turn * (0.43 + 0.145 * wet) : -turn * 0.097 * wet * min(1, s / 16),
+      handbrake ? 7 : 5 - 1.5 * wet,
+      dt,
+    );
     const beta = Math.atan(curvature * r.base * 0.5) + r.slip;
     const yawChange = car.speed * curvature * cos(beta) * dt;
     const course = car.yaw + yawChange * 0.5 + beta,

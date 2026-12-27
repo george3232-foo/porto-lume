@@ -1,3 +1,4 @@
+import type { Climate } from './skyState';
 import type * as T from 'three';
 
 // World coordinates in metres. North is -Z, heading measured clockwise from north.
@@ -49,6 +50,7 @@ export type HeroPose = Pose & {
 export type Move = Spot & { hit: boolean; impact: number };
 export type Mover = 'player' | 'vehicle' | 'traffic';
 export interface World {
+  climate?: Climate;
   scene: T.Scene;
   parked: Car[];
   // solid axis-aligned collider centred at x,z; width along x, depth along z; optional bottom,top Y, absolute (defaults 0..4).
