@@ -1,4 +1,6 @@
 import './game.css';
+import { Passage } from './passage';
+import { passengerSaloon } from './saloon';
 import { stepCity, synchronizeTram } from './simulation';
 import * as T from 'three';
 import { PARK, PLACES, type Car, type Pose, type Spot } from './layout';
@@ -113,6 +115,16 @@ async function launch() {
     patrol = Infinity,
     renderError = false;
   const message = (title: string, body: string) => hud.toast({ title, body });
+  const passage = new Passage(
+    w,
+    life,
+    player,
+    story,
+    message,
+    () => fx.bell(),
+    () => save(),
+  );
+  const saloon = passengerSaloon(w.scene);
   function snapshot(): Save {
     const { x, z, y, yaw } = player.hero;
     return {
@@ -139,6 +151,8 @@ async function launch() {
     return saves.write(snapshot());
   }
   function reload(slot: Save) {
+    $('toast').hidden = true;
+    passage.reset();
     for (const c of drives.cars) {
       const row = slot.cars.find((a) => a.id === c.id);
       if (row) Object.assign(c, row, { speed: 0, steer: 0 });
@@ -165,6 +179,8 @@ async function launch() {
     });
   }
   function reset(free: boolean) {
+    $('toast').hidden = true;
+    passage.reset();
     for (const car of drives.cars) park(car);
     story.restore({
       chapter: 0,
@@ -198,7 +214,7 @@ async function launch() {
     $('modal').hidden = next !== 'pause' && next !== 'map';
     $('menu').hidden = next !== 'pause';
     $('atlas').hidden = next !== 'map';
-    if (next === 'map') hud.chartDraw(player.target);
+    if (next === 'map') hud.chartDraw(passage.target);
     if (next === 'pause') {
       $('progress').textContent = `${story.name}   ·   ${cash(story.money)}   ·   ${story.chapter}/5 jobs`;
       $('mode').textContent = story.free ? 'Resume story' : 'Free roam';
@@ -234,6 +250,7 @@ async function launch() {
     intro += dt;
     const t = 90.25 + Math.min(intro, 3.75) * (5.75 / 3.75) + Math.max(0, intro - 3.75);
     port.update(t);
+    lamps(false, t);
     synchronizeTram(w, port.tramPosition, t);
     if (dt > 0) life.step(dt, t, player.target, 0);
     life.draw(t);
@@ -270,6 +287,7 @@ async function launch() {
     }
   }
   function recover(reason: string) {
+    passage.reset();
     const c = player.car;
     if (c) {
       park(c);
@@ -291,6 +309,7 @@ async function launch() {
     return !p.car && p.x > 50 && p.x < 64 && p.z < -24 && p.z > -36 && p.y > 3;
   }
   function action() {
+    if (passage.active) return passage.prompt();
     if (player.busy) return '';
     if (player.car) {
       if (Math.abs(player.car.speed) > 2) return '';
@@ -301,9 +320,13 @@ async function launch() {
     if (room()) return 'Rest & save';
     if (garage()) return 'Call vehicle · €15';
     if (diner()) return 'Lunch · €5';
-    return '';
+    return passage.prompt();
   }
   function interact() {
+    if (passage.active) {
+      passage.interact();
+      return;
+    }
     if (!player.car && !player.nearest()) {
       if (diner()) {
         if (story.health >= 100) {
@@ -348,6 +371,7 @@ async function launch() {
         return;
       }
     }
+    if (!player.car && !player.nearest() && passage.interact()) return;
     const putting = player.car && garage(),
       err = player.interact();
     if (err) message('Via Marina', err);
@@ -376,7 +400,7 @@ async function launch() {
       return;
     }
     if (state !== 'play') return;
-    if (k === 'Space') player.jump();
+    if (k === 'Space' && !passage.aboard) player.jump();
     if (k === 'KeyF' || k === 'KeyE') interact();
     if (k === 'KeyV') {
       view.first = !view.first;
@@ -385,7 +409,7 @@ async function launch() {
     if (k === 'KeyL' && player.car) player.car.lights = !player.car.lights;
     if (k === 'KeyH' && player.car) fx.horn();
     if (k === 'KeyR') {
-      view.reset(player.target.yaw, !!player.car);
+      view.reset(passage.target.yaw, !!player.car);
     }
   };
   $('begin').onclick = () => start(false);
@@ -400,7 +424,11 @@ async function launch() {
   };
   $('save').onclick = () => {
     const ok = save();
-    $('progress').textContent = ok ? 'Saved on this device.' : 'Finish the current movement, then try again.';
+    $('progress').textContent = ok
+      ? passage.aboard
+        ? 'Saved. Continue from the last clear stop.'
+        : 'Saved on this device.'
+      : 'Finish the current movement, then try again.';
     $<HTMLButtonElement>('loadSave').disabled = !saves.slot;
   };
   $('loadSave').onclick = () => {
@@ -443,8 +471,11 @@ async function launch() {
         $('progress').textContent = 'Full screen is unavailable in this browser.';
       });
   };
+  addEventListener('resize', () => {
+    if (state === 'map') hud.chartDraw(passage.target);
+  });
   hud.onChange = () => {
-    hud.chartDraw(player.target);
+    hud.chartDraw(passage.target);
     save();
   };
   // Packed image bitmaps are released after upload. Recover the scene and its
@@ -475,37 +506,51 @@ async function launch() {
     tick++;
     const old = player.busy,
       oldNight = story.night;
-    const { target: p, encounter, respawn, hit } = stepCity(w, port.tramPosition, player, life, story, dt);
+    const {
+      target: p,
+      encounter,
+      respawn,
+      hit,
+    } = stepCity(w, port.tramPosition, player, life, story, dt, passage);
     patrol = encounter.copDistance;
     if (hit) fx.knock(0.43);
     if (respawn) recover(respawn);
     if (story.night && (!oldNight || old) && p.car) p.car.lights = true;
-    if ((old && !player.busy) || story.clock - lastSave > 12) save();
+    if (!passage.aboard && ((old && !player.busy) || story.clock - lastSave > 12)) save();
   }
   function refresh(dt = 1 / 60) {
     const title = state === 'title',
       t = title ? titleTime : story.clock;
-    lamps(!title && story.night);
+    lamps(!title && story.night, t);
     port.update(t);
     if (title) w.tram.x = port.fleet[7].position.x;
-    const p = player.target,
+    const p = passage.target,
       pose = player.hero,
-      goal = story.goal(p);
+      ride = passage.info();
+    const goal = ride ? { task: ride.message, point: null, radius: 0 } : story.goal(p);
+    const cabin = view.first ? passage.aboard : null;
+    saloon(cabin, p, cabin ? passage.service!.next : -1);
+    port.fleet[7].visible = cabin !== '03';
     for (const c of drives.cars) {
       drives.draw(c, dt, c === p.car, view.first && player.seated, player.car === c ? pose.entry : 0, t);
     }
-    life.draw(t);
+    life.draw(t, cabin === '08');
     contact(p, t, !title && story.active && story.chapter === 4 && story.part === 1 && !story.wanted);
     if (title) {
       view.title(t);
       hero.draw({ ...pose, entry: 1 }, dt);
     } else {
-      const close = view.set(p, pose, player.seated, drives.seat, dt);
-      pose.first = view.first || close;
-      hero.draw(pose, dt);
+      if (passage.aboard) {
+        view.ride(p, dt);
+        hero.draw({ ...pose, entry: 1 }, dt);
+      } else {
+        const close = view.set(p, pose, player.seated, drives.seat, dt);
+        pose.first = view.first || close;
+        hero.draw(pose, dt);
+      }
       if (state === 'play') {
-        fx.update(t, p, pose.stride, pose.grounded, patrol);
-        hud.draw(p, input.yaw, view.cam, goal, action());
+        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard);
+        hud.draw(p, input.yaw, view.cam, goal, action(), ride?.title ?? '', !!passage.aboard);
       }
     }
     hud.marker(goal);
@@ -525,7 +570,11 @@ async function launch() {
         if (state === 'play') {
           accumulator += dt;
           while (accumulator >= 1 / 60) {
-            advance(1 / 60);
+            const steps = passage.waiting >= 0 && !input.forward && !input.right ? 10 : 1;
+            for (let i = 0; i < steps; i++) {
+              advance(1 / 60);
+              if (passage.waiting < 0) break;
+            }
             accumulator -= 1 / 60;
           }
         } else if (dt > 0) {
@@ -574,7 +623,8 @@ async function launch() {
     quality,
     first: view.first,
     player: snapshot(),
-    goal: story.goal(player.target),
+    goal: story.goal(passage.target),
+    transit: passage.info(),
     traffic: life.traffic.length,
     area: w.solids.length,
     calls: renderer.info.render.calls,
@@ -588,6 +638,7 @@ async function launch() {
         summary,
         w,
         port,
+        passage,
         drives,
         life,
         player,

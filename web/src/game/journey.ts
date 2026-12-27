@@ -1,3 +1,4 @@
+import { canBoardAt, platformIndex, platforms, routeName } from './services';
 import { PARK, PLACES, type Car, type Encounter, type Spot, type Target } from './layout';
 import { dist, clamp } from './spatial';
 
@@ -73,7 +74,11 @@ export class Journey {
   }
   goal(p: Target): Goal {
     const go = (point: Spot | null, task: string, radius = 3) => ({ point, task, radius });
-    if (this.manual && !this.wanted) return go(this.manual, 'Follow your waypoint · M to clear', 5);
+    if (this.manual && !this.wanted) {
+      const stop = platforms[platformIndex(this.manual)];
+      if (stop) return go(this.manual, `${routeName(stop.line)} · ${stop.name} · Board on foot`, 1.85);
+      return go(this.manual, 'Follow your waypoint · M to clear', 5);
+    }
     if (this.wanted)
       return go(
         null,
@@ -205,9 +210,10 @@ export class Journey {
       }
       return '';
     }
-    if (this.manual && dist(p, this.manual) < 4.5) {
+    const platform = platformIndex(this.manual);
+    if (this.manual && (platform < 0 ? dist(p, this.manual) < 4.5 : !p.car && canBoardAt(platform, p))) {
       this.manual = null;
-      this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
+      if (platform < 0) this.say({ title: 'Waypoint reached', body: 'Choose a new destination on the map.' });
     }
     if (!this.active) return '';
     if (this.seconds > 0) {

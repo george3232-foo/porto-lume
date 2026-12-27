@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { platformPoint, platforms, platformIndex, routeName } from './services';
 import { $ } from './controls';
 import { clamp, dist, turnBy, StreetsWorld } from './spatial';
 import { placeName, roads, route, snap, stops } from './navigation';
@@ -59,6 +60,9 @@ export class HUD {
   private tick = 0;
   private hideAt = 0;
   private oldDrive = false;
+  private transit = false;
+  private chartZ = -87;
+  private stopLabels: { x: number; z: number; w: number; h: number }[] = [];
   private pin = new T.Vector3();
   private path: Spot[] = [];
   private visible = true;
@@ -105,11 +109,36 @@ export class HUD {
         s = b.width / 320;
       const pos = {
         x: (e.clientX - b.left - b.width * 0.5) / s,
-        z: (e.clientY - b.top - b.height * 0.5) / s - 87,
+        z: (e.clientY - b.top - b.height * 0.5) / s + this.chartZ,
       };
-      story.manual = snap(pos).q;
+      if (this.transit) {
+        // The two Centrale platforms are only eleven metres apart. Their
+        // labels are additional, deliberately separated touch targets.
+        const x = ((e.clientX - b.left) * this.chart.width) / b.width;
+        const z = ((e.clientY - b.top) * this.chart.height) / b.height;
+        const hit = this.stopLabels.findIndex(
+          (box) => Math.abs(x - box.x) < box.w && Math.abs(z - box.z) < box.h,
+        );
+        if (hit >= 0) story.manual = platformPoint(hit);
+        else {
+          const nearest = platforms
+            .map((_, i) => platformPoint(i))
+            .sort((a, b) => dist(pos, a) - dist(pos, b))[0];
+          if (dist(pos, nearest) > Math.max(12, 18 / s)) return;
+          story.manual = nearest;
+        }
+      } else story.manual = snap(pos).q;
       this.onChange();
     });
+    $('transit').onclick = () => {
+      this.transit = !this.transit;
+      $('transit').setAttribute('aria-pressed', String(this.transit));
+      label($('transit'), this.transit ? 'Streets' : 'Transit');
+      label($('mapname'), this.transit ? 'Transit' : 'Street map');
+      $('legend').hidden = this.transit;
+      $('linekey').hidden = !this.transit;
+      this.onChange();
+    };
     $('clear').onclick = () => {
       story.manual = null;
       this.onChange();
@@ -143,7 +172,7 @@ export class HUD {
       n = c.height / 2;
     const s = c.width / (wide ? 320 : p.car ? 141 : 86),
       a = wide ? 0 : angle,
-      origin = wide ? { x: 0, z: -87 } : p;
+      origin = wide ? { x: 0, z: this.chartZ } : p;
     const point = (q: Spot) => {
       const r = at(q, origin, a);
       return { x: r.x * s + m, z: r.z * s + n };
@@ -186,7 +215,7 @@ export class HUD {
       stroke(ctx, line, '#402b2b', 12);
       stroke(ctx, line, gold, 7);
     }
-    if (wide) {
+    if (wide && !this.transit) {
       ctx.font = '600 23px Outfit';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#d2e0df';
@@ -202,13 +231,78 @@ export class HUD {
         ctx.fillText(name, a.x, a.z);
       }
     }
-    for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
-    for (const c of this.w.parked)
-      if (c !== p.car) mark(c, wide ? 14 : 11, mint, c.id === 0 ? 'R' : c.id === 8 ? 'S' : 'T');
+    const teal = '#70f2d1',
+      coral = '#ff987e';
+    if (this.transit && wide) {
+      const points = (pairs: number[][]) => pairs.map(([x, z]) => point({ x, z }));
+      stroke(
+        ctx,
+        points([
+          [-129, 2.03],
+          [129, 2.03],
+          [136, -4],
+          [136, -92],
+          [129, -98.25],
+          [-129, -98.25],
+          [-136, -92],
+          [-136, -4],
+          [-129, 2.03],
+        ]),
+        teal,
+        6,
+      );
+      stroke(
+        ctx,
+        points([
+          [-128, -1.02],
+          [128, -1.02],
+        ]),
+        coral,
+        6,
+      );
+      const pixels = clamp((13 * c.width) / c.clientWidth, 26, 42);
+      ctx.font = `600 ${pixels}px Outfit`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      this.stopLabels.length = 0;
+      for (const [i, stop] of platforms.entries()) {
+        const q = platformPoint(i),
+          pos = point(q),
+          tram = stop.line === '03';
+        const side = q.z < 0 ? -1 : 1;
+        const selected = i === platformIndex(this.story.manual);
+        const color = selected ? gold : tram ? coral : teal;
+        const half = ctx.measureText(stop.name).width / 2 + pixels * 0.44;
+        const height = pixels * 0.8;
+        const x = clamp(pos.x, half + 15, c.width - half - 15),
+          z = pos.z + side * (height + 29);
+        this.stopLabels.push({ x, z, w: half + 8, h: height + 8 });
+        stroke(ctx, [pos, { x, z }], color, 5);
+        ctx.beginPath();
+        ctx.roundRect(x - half, z - height, 2 * half, 2 * height, 14);
+        ctx.fillStyle = selected ? color : ink;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.fillStyle = selected ? ink : color;
+        ctx.fillText(stop.name, x, z);
+        mark(q, 14, color);
+      }
+    } else {
+      for (const t of stops) mark(t.p, wide ? 17 : 15, paper, t.id);
+      for (const c of this.w.parked)
+        if (c !== p.car) mark(c, wide ? 14 : 11, mint, c.id === 0 ? 'R' : c.id === 8 ? 'S' : 'T');
+      if (!wide)
+        for (const [i, s] of platforms.entries())
+          mark(platformPoint(i), 13, s.line === '03' ? coral : teal, s.line === '03' ? 'T' : 'B');
+    }
     for (const q of this.w.traffic) {
       if (q.police) mark(q, 17, '#fc654e', '!', paper);
+      else if (q.length > 6 && (this.transit || !wide)) mark(q, wide ? 15 : 8, teal, wide ? 'B' : '');
       else if (!wide) mark(q, 3, '#ffeed0');
     }
+    if (this.transit || !wide) mark(this.w.tram, wide ? 15 : 8, coral, wide ? 'T' : '');
     if (goal.point) mark(goal.point, wide ? 15 : 13, gold, '•');
     const arrow = point(p);
     ctx.save();
@@ -232,8 +326,25 @@ export class HUD {
     ctx.fillText('N', wide ? c.width - 31 : m - 164 * Math.sin(a), wide ? 31 : n - 164 * Math.cos(a));
   }
   chartDraw(p: Target) {
+    // Frame the lines with enough space for badges at the termini. Keep the
+    // wider district visible for a player navigating from the north.
+    const coast = this.transit && p.z >= -127;
+    this.chartZ = coast ? -48 : -87;
+    $('atlas').classList.toggle('coast', coast);
+    const height = coast ? 620 : 885;
+    if (this.chart.height !== height) this.chart.height = height;
     this.map(this.chart, p, 0, this.story.goal(p), true);
-    label($('maptip'), this.story.manual ? 'Waypoint set. Tap to move it.' : 'Tap a street to set a waypoint.');
+    const stop = platforms[platformIndex(this.story.manual)];
+    label(
+      $('maptip'),
+      stop
+        ? `${routeName(stop.line)} · ${stop.name}`
+        : this.story.manual
+          ? 'Waypoint set. Tap to move it.'
+          : this.transit
+            ? 'Select a stop for directions.'
+            : 'Tap a street to set a waypoint.',
+    );
   }
   marker(goal: Goal) {
     const q = goal.point,
@@ -258,13 +369,22 @@ export class HUD {
     $('hud').hidden = !on;
     if (!on) this.gate.visible = this.ring.visible = false;
   }
-  draw(p: Target, angle: number, cam: T.Camera, goal: Goal, prompt: string) {
+  draw(
+    p: Target,
+    angle: number,
+    cam: T.Camera,
+    goal: Goal,
+    prompt: string,
+    serviceTitle: string,
+    aboard: boolean,
+  ) {
     const t = performance.now();
     if (t > this.hideAt) $('toast').hidden = true;
     const s = this.story,
       car = p.car;
     if (!!car !== this.oldDrive) this.hints(!!car);
-    label($('chapter'), s.wanted ? 'Police pursuit' : s.name);
+    document.body.classList.toggle('riding', aboard);
+    label($('chapter'), serviceTitle || (s.wanted ? 'Police pursuit' : s.name));
     label($('timer'), s.timer);
     label($('direction'), goal.task);
     label($('money'), cash(s.money));

@@ -1,5 +1,7 @@
 import * as T from 'three';
+import { busDoors } from './serviceDoors';
 import type { Motor, Resident } from './life';
+import type { Local } from './residents';
 import type { Spot } from './layout';
 
 const paints = [0xd6553b, 0xf6bc3c, 0x72b9b2, 0x355077, 0xffecc7, 0x8aa56a, 0x81394a, 0x4586a7];
@@ -30,6 +32,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     if (o.name.startsWith('v1_door')) o.position.set(0, 0, 0);
   });
   scene.add(bus);
+  const board = busDoors(bus);
   const mat = new T.MeshLambertMaterial({ flatShading: true });
   function batch(g: T.BufferGeometry, n: number, m: T.Material = mat) {
     const b = new T.InstancedMesh(g, m, n);
@@ -72,6 +75,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
   function vehicle(c: Motor, t: number, near: boolean) {
     if (c.id === 0) {
       bus.visible = true;
+      board(c.doors ?? 0);
       bus.position.set(c.x, 0.008, c.z);
       bus.rotation.y = -Math.PI / 2 - c.yaw;
       for (const w of wheels) w.rotation.z = c.roll / 0.444;
@@ -127,16 +131,20 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
     }
     if (patrol) part(black, 0, 1.516, 0.08, 1.36, 0.073, 0.297);
   }
-  function person(p: Resident, near: boolean) {
+  function person(p: Local, near: boolean) {
     const i = p.id,
       skin = [0xb97149, 0xedac78, 0x935537, 0xf6be89][i % 4],
       hair = [0x442a23, 0x30242a, 0xa66740][i % 3];
-    const top = shirts[i % 7],
+    const seated = p.activity === 'seated',
+      shopping = p.activity === 'shopping',
+      phone = p.phone ?? 0,
+      top = shirts[i % 7],
       pants = i % 3 ? navy : 0xa77352,
-      scale = 0.92 + 0.02 * (i % 8);
+      scale = seated ? 1 : 0.92 + 0.02 * (i % 8);
     const swing = Math.sin(p.phase) * p.walk,
       panic = Math.min(1, p.alarm * 2);
-    root.position.set(p.x, p.y + 0.027 * Math.abs(swing), p.z);
+    // Thigh underside at 0.630 on the timber; shoes touch the quay at 0.120.
+    root.position.set(p.x, seated ? -0.181 : p.y + 0.027 * Math.abs(swing), p.z);
     root.rotation.y = -p.yaw;
     root.scale.setScalar(scale);
     root.updateMatrix();
@@ -148,37 +156,69 @@ export function makeStreetCast(scene: T.Scene, source: T.Group) {
       part(skin, 0, 1.563, -0.159, 0.065, 0.073, 0.057);
       part(ivory, 0, 1.373, 0, 0.283, 0.044, 0.29);
       if (i % 4 === 1) part(top, 0, 1.713, -0.096, 0.324, 0.049, 0.33);
-      if (i % 5 === 2) part(0x734430, 0.132, 1.097, 0.164, 0.323, 0.394, 0.133);
+      if (i % 5 === 2 && !seated) part(0x734430, 0, 1.097, 0.195, 0.323, 0.394, 0.133);
+      if (i % 6 === 0) {
+        part(0xe0a84f, 0, 1.704, 0, 0.49, 0.036, 0.48);
+        part(0xffdc88, 0, 1.766, 0, 0.31, 0.116, 0.319);
+      }
+      if (i % 4 === 3) part(ivory, 0, 1.164, -0.134, 0.419, 0.079, 0.012);
     }
     for (const s of [-1, 1]) {
-      const hip = s * swing * (0.466 + 0.223 * panic),
-        arm = panic * 1.22 - hip;
+      const hip = seated ? Math.PI / 2 : s * swing * (0.466 + 0.223 * panic),
+        bag = shopping && s === -1,
+        lift = s === 1 ? Math.max(phone, p.gesture ?? 0) : 0,
+        arm = bag ? 0.12 - hip * 0.24 : seated ? 0.79 : panic * 1.22 - hip + lift * 0.76;
       const x = s * 0.115,
         kneeY = 0.9 - 0.407 * Math.cos(hip),
         kneeZ = -0.407 * Math.sin(hip);
-      const shin = hip - 0.46 * Math.max(0, -s * Math.cos(p.phase)) * p.walk;
+      const shin = seated ? 0 : hip - 0.46 * Math.max(0, -s * Math.cos(p.phase)) * p.walk;
       part(pants, x, (0.9 + kneeY) * 0.5, kneeZ * 0.5, 0.166, 0.443, 0.178, hip);
-      part(pants, x, kneeY - 0.196 * Math.cos(shin), kneeZ - 0.196 * Math.sin(shin), 0.144, 0.42, 0.149, shin);
+      if (seated) part(pants, x, 0.65, kneeZ, 0.144, 0.51, 0.149);
+      else
+        part(
+          pants,
+          x,
+          kneeY - 0.196 * Math.cos(shin),
+          kneeZ - 0.196 * Math.sin(shin),
+          0.144,
+          0.42,
+          0.149,
+          shin,
+        );
       part(
         black,
         x,
-        kneeY - 0.431 * Math.cos(shin),
+        seated ? 0.3625 : kneeY - 0.431 * Math.cos(shin),
         kneeZ - 0.431 * Math.sin(shin) - 0.053,
         0.164,
         0.123,
         0.268,
       );
       part(top, s * 0.257, 1.324 - 0.131 * Math.cos(arm), -0.131 * Math.sin(arm), 0.129, 0.316, 0.18, arm);
-      part(skin, s * 0.257, 1.324 - 0.452 * Math.cos(arm), -0.452 * Math.sin(arm), 0.111, 0.367, 0.129, arm);
+      const bend = arm + (seated ? 0.76 : 0) + lift * (seated ? 0.94 : 1.76);
+      const elbowY = 1.324 - 0.27 * Math.cos(arm),
+        elbowZ = -0.27 * Math.sin(arm);
+      const handY = elbowY - 0.34 * Math.cos(bend),
+        handZ = elbowZ - 0.34 * Math.sin(bend);
+      part(skin, s * 0.257, (elbowY + handY) / 2, (elbowZ + handZ) / 2, 0.111, 0.367, 0.129, bend);
+      if (bag) {
+        part(i % 2 ? 0xe4aa51 : 0x268776, -0.343, handY - 0.295, handZ, 0.208, 0.35, 0.33);
+        part(ivory, -0.302, handY - 0.06, handZ, 0.037, 0.158, 0.104);
+        if (near) part(0x6c9545, -0.357, handY - 0.101, handZ + 0.082, 0.103, 0.12, 0.112, 0.27);
+      }
+      if (near && s === 1 && phone > 0.05) {
+        part(black, 0.221, handY + 0.061, handZ - 0.04, 0.092, 0.18, 0.021, -0.35);
+        part(0x88e2ea, 0.221, handY + 0.081, handZ - 0.034, 0.075, 0.121, 0.008, -0.35);
+      }
       if (near) part(black, s * 0.061, 1.605, -0.149, 0.027, 0.028, 0.012);
     }
   }
-  return (cars: Motor[], people: Resident[], eye: Spot, t: number) => {
+  return (cars: Motor[], people: Resident[], eye: Spot, t: number, hideBus = false) => {
     bus.visible = false;
     for (const b of groups) b.count = 0;
     for (const c of cars) {
       const d = Math.hypot(c.x - eye.x, c.z - eye.z);
-      if (d < 112 || c.police) vehicle(c, t, d < 48);
+      if ((!hideBus || c.id !== 0) && (d < 112 || c.police)) vehicle(c, t, d < 48);
     }
     for (const p of people) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z);

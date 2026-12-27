@@ -94,6 +94,8 @@ function rig(car: Car) {
     wheels,
     rider,
     hinge,
+    swing: -1.08,
+    openAt: 0.3,
     gauges,
     lights,
     base: bike ? 1.41 : truck ? 3.38 : 2.34,
@@ -182,6 +184,14 @@ export function createDrive(w: World, fleet: T.Group[]) {
     r.accel = max(-17, min(12, (car.speed - v) / max(0.001, dt)));
     return impact;
   }
+  function setDoor(car: Car, side: number, angle: number, openAt: number) {
+    const r = rigs.get(car)!;
+    if (!r.hinge) return;
+    r.hinge.position.z = -side * abs(r.hinge.position.z);
+    r.hinge.scale.z = -side;
+    r.swing = side * angle;
+    r.openAt = openAt;
+  }
   function draw(car: Car, dt: number, occupied: boolean, first: boolean, entry: number, time: number) {
     const r = rigs.get(car)!,
       { root, steer, speed, yaw } = car;
@@ -192,10 +202,11 @@ export function createDrive(w: World, fleet: T.Group[]) {
     r.body.visible = r.bike || !inside;
     r.eye.visible = inside;
     if (r.hinge) {
-      r.hinge.visible = !inside && entry > 0.015 && entry < 0.985;
-      r.hinge.rotation.y = -1.08 * sin(entry * PI);
+      const amount = max(0, min(1, (entry - r.openAt) / 0.21, (1 - entry) / 0.22));
+      r.hinge.visible = occupied && !inside && amount > 0.001;
+      r.hinge.rotation.y = r.swing * amount * amount * (3 - 2 * amount);
     }
-    r.rider?.(occupied && entry > 0.8, inside);
+    r.rider?.(occupied && entry >= 0.999, inside);
     r.headset.rotation.y = -steer * 0.77;
     if (!occupied) {
       r.brake = false;
@@ -243,5 +254,5 @@ export function createDrive(w: World, fleet: T.Group[]) {
     return rigs.get(car)!.eye.getWorldPosition(new T.Vector3());
   }
   for (const car of cars) draw(car, 0, false, false, 0, 0);
-  return { cars, step, draw, seat };
+  return { cars, step, draw, seat, setDoor };
 }

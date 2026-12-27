@@ -8,19 +8,19 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 
 | Checkpoint | State |
 | --- | --- |
-| Last verified release | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified locally on `game/first-streets`. See the [implementation brief](PHASE_1_BUILD_PROMPT.md).** |
+| Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
+| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified locally on `game/living-waterfront`.** |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | Phase 2: Living Waterfront · traffic, residents, public transport and vehicle interactions. |
+| Next milestone | [Phase 3: City Expansion](#23-development-roadmap) · old town, suburbs, downtown, highway and a larger road network. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 1 acceptance criteria](#phase-1-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Check before advancing | [Phase 2 acceptance criteria](#phase-2-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
 
 ### What already exists
 
 - [The editable Blender project](R-TN%20Fleet.blend) contains the city, eleven vehicles, packed paint and studio cameras. Keep this single project file and the red car’s original reference pose.
-- [The Three.js showcase](web/) adds 70 pedestrians, two passenger coaches, boarding and alighting, responsive water, animated machinery and twelve camera views. Its 48-second transport cycle uses matching copies at the cut edges of the model. The game will need connected streets, collision and player control.
+- [The Three.js showcase](web/) adds 70 pedestrians, two passenger coaches, boarding and alighting, responsive water, animated machinery and twelve camera views. Its 48-second transport cycle uses matching copies at the cut edges of the model. The local game uses connected streets, live traffic and collision detection.
 - [README](README.md) covers the running prototype, tests and deployment. [BUILD_PROMPT.md](BUILD_PROMPT.md) records the modelling and export work. The [authoring scripts](source/) and [viewer code](web/src/) are the starting materials.
-- Keep the public showcase available at its current URL. Develop the game on a separate branch. The proposed game path is `/porto-lume/game/`. Section 21 describes a possible future layout; the current viewer is in `web/`.
+- Keep the public showcase available at its current URL. Develop the game on a separate branch. The game runs locally at `/game/`. Section 21 describes a possible future layout; the current viewer is in `web/`.
 
 ### Scope
 
@@ -29,7 +29,7 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Genre | Open-world action-adventure and life simulation |
 | Setting | Fictional Mediterranean coastal metropolis |
 | Art | Handcrafted low-poly geometry, painted textures, colourful vehicles and original signage |
-| Technology | Three.js and TypeScript; Rapier Physics proposed for the game |
+| Technology | Three.js and TypeScript; custom 60 Hz collision and vehicle simulation |
 | Platforms | Desktop and mobile browsers |
 | Mode | Single-player first. Multiplayer is a possible future expansion. |
 
@@ -61,7 +61,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [22. Save and progression system](#22-save-and-progression-system)
 - [23. Development roadmap](#23-development-roadmap)
 - [24. Phase 1: The First Streets](#24-phase-1-the-first-streets)
-- [25. Preserving our current work](#25-preserving-our-current-work)
+- [25. Phase 2: Living Waterfront](#25-phase-2-living-waterfront)
+- [26. Preserving our current work](#26-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -1340,7 +1341,46 @@ Verify each item in the playable build before advancing to Phase 2:
 
 ---
 
-## 25. Preserving our current work
+## 25. Phase 2: Living Waterfront
+
+**Local release · 27 December 2026 · `game/living-waterfront`**
+
+[Technical brief](PHASE_2_BUILD_PROMPT.md) · [Game](http://127.0.0.1:5208/game/) · [Local download](http://127.0.0.1:5208/Porto-Lume-ThreeJS.zip)
+
+### Phase 2 acceptance criteria
+
+- [x] Coordinate lights and civilian driving at 18 intersections. Give each direction 10 seconds of green, 1.8 seconds of amber and 1.2 seconds of all-red clearance. Restore the phase from game time.
+- [x] Vary speed, acceleration and following distance. Yield on occupied crossings, reserve turns across the tramway and pass a stationary vehicle on a clear, wide straight.
+- [x] Keep the 70 original people and 86 pavement walkers. Add eight people who wait and cross at zebras, 18 waterfront residents who shop, converse or read, and a passenger exchange at each stop.
+- [x] Run Bus 08 through Ponente, Centrale, Molo Tre, Monte Alto and Borgo Ovest. Shuttle Tram 03 between Lido and Costa Bella via Centrale.
+- [x] Let the player choose a platform on the map, wait or cancel, pay €2 at boarding, look around, change perspective, request or cancel the next stop and get off through open doors. Prevent boarding during timed runs and pursuits.
+- [x] Keep a safe checkpoint at the most recent clear platform. If a landing is blocked, carry the request to the next stop without a second fare. Accept existing Phase 1 saves.
+- [x] Approach an accessible side of each personal vehicle, animate the car and truck doors within the available space, and refuse unsafe exits. Keep three working driver views.
+- [x] Complete the five introductory jobs with live traffic and a separate continuous journey on foot, by bus, by tram and into the R:TN. Preserve the showcase and both local releases.
+
+### Phase 2 verification
+
+Run `npm test && npm run build` in `web/`. All simulations use the game’s 60 Hz step. The two route tests start independently at Centrale.
+
+| Check | Observed result |
+| --- | --- |
+| [Five jobs](web/test-game.mjs) | Walked 172.5 m to the car. Finished the ten gates in 91.13 s, escaped in 18.60 s and reached Alba with €1,735. The failure tests cover arrest and the delivery deadline. |
+| [Interchange](web/test-game.mjs) | Platform 1 → Bus 08 → Molo Tre → walk to Costa Bella → Tram 03 → Centrale → R:TN. Two fares cost €4. No resets or manual repositioning during the journey. |
+| [Traffic and passengers](web/scripts/waterfront-check.mjs) | Two starting times, 475 stop lines crossed without running a red, all 25 drivers stopped and restarted, longest wait 14.70 s. All eight zebras used; minimum distance from a crossing pedestrian’s centre to a vehicle footprint 1.43 m. All eight stops served and passenger paths clear of static obstructions. |
+| Extended traffic run | Ten different start times across 3,210 simulated seconds. Observed 4,618 approaches crossing stop lines, zero crossings on red, zero car/tram overlaps. Longest stationary wait 21.30 s; minimum pedestrian centre-to-vehicle distance 1.08 m. This was an additional local stress run. |
+| [Service doors](web/scripts/service-doors-check.mjs) | 40 poses at eight platforms. The moving bus leaves open to 0.798 m. Each tram door clears its original 0.624 m panel width. Maximum error between the door centre and painted stop was 6.4 mm. |
+| [Passenger views](web/scripts/ride-view-check.mjs) | 57,600 exterior follow and orbit samples, eight stops, viaduct, corners and five tram reversals. No detected camera collisions. Largest automatic-follow movement in one step: 0.80 m. |
+| [Personal vehicles](web/scripts/door-check.mjs) | 72 entry/exit sequences, 1,424 open-door poses, three wall spacings. |
+
+**Browser and package.** A short station sample in Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.1 FPS, 98 draw calls and 320,895 submitted triangles. Frame rate varies by view and device. The original 4096², 4096 × 2048 and 2048² atlases loaded at full resolution. Tested both perspectives, settings, desktop input, simultaneous touch steering and look, all stop labels, fare and cancellation, 10× waiting and real save reload after leaving Lido. The player returned on foot to Lido with €118 and first-person view intact. Both maps fit without scrolling at 360 × 640, 390 × 844, 412 × 915 and their landscape rotations, plus 840 × 546 and 1366 × 768. The game, transit and showcase Chromium runs logged no errors.
+
+Strict TypeScript, Vite, original 48 s loop, archive integrity and both extracted entry points on launcher port 5210 passed. Local archives: `dist/releases/Porto-Lume-First-Streets.zip` and `dist/releases/Porto-Lume-Living-Waterfront.zip`. The latter contains 20,297,750 bytes, SHA-256 `616fba6b406b937fff8786f73136a8d715f7d0f1deb3777d08181e01478c929f`. The preview serves a copy at `/Porto-Lume-ThreeJS.zip`. The packed Blender file, the original GLB and public Pages deployment are unchanged.
+
+**Limits.** This release serves one district. The train at Centrale remains part of the station scene. Public transport is passenger-only; traffic can delay the bus. Citywide schedules, railway expansion, driving jobs and the other districts remain future work. Mobile checks use Chromium emulation. Physical phone performance is unmeasured.
+
+---
+
+## 26. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1348,7 +1388,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Proposed `/porto-lume/game/` deployment |
+| **Open-world game** | Local `/game/` on `game/living-waterfront` · Phase 1 retained on `game/first-streets` |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1365,4 +1405,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. Phase 1 will establish the playable foundation, and every subsequent expansion will build on it.
+The complete game is a substantial, multi-release undertaking. The first two local releases establish the playable waterfront.

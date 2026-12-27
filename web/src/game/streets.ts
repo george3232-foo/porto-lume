@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { signalised, signalLenses } from './signals';
 import { HALF as H, X, Z, type World } from './layout';
 
 // Same sRGB swatches as source/citykit.py. All mesh heights here are absolute.
@@ -240,8 +241,6 @@ export function buildStreets(w: World) {
     box(x, 2.14, z, 0.46, 1.19, 0.46, 0x243544);
     for (let k = 0; k < 3; k++) {
       const y = 2.32 + k * 0.38;
-      box(x, y - 0.11, z - s * 0.24, 0.22, 0.22, 0.04, [0x2ee4ad, 0x795b34, 0x722e34][k]);
-      box(x - s * 0.24, y - 0.11, z, 0.04, 0.22, 0.22, [0x2c564d, 0x795b34, 0xff5140][k]);
       box(x, y + 0.13, z - s * 0.31, 0.32, 0.048, 0.18, iron);
       box(x - s * 0.31, y + 0.13, z, 0.18, 0.048, 0.32, iron);
     }
@@ -300,8 +299,7 @@ export function buildStreets(w: World) {
   for (let j = 0; j < Z.length; j++) {
     const z = Z[j];
     X.forEach((x, i) => {
-      for (const s of sides)
-        if (j === 0 || j === 2 || i === 2 || i === 3) signal(x + s * 6.08, z + s * 6.08, s);
+      for (const s of sides) if (signalised(i, j)) signal(x + s * 6.08, z + s * 6.08, s);
       if (j < 4) {
         const mid = (z + Z[j + 1]) / 2,
           s = (i + j) % 2 ? 1 : -1;
@@ -470,7 +468,12 @@ export function buildStreets(w: World) {
     for (let y = 4; y < h - 1; y += 3.4) box(x, y, z, sx + 0.05, 0.89, 10.05, 0x647c83);
   }
   flush(false);
-  return lampsAtNight(w.scene, lampPositions);
+  const nightLamps = lampsAtNight(w.scene, lampPositions),
+    signals = signalLenses(w.scene);
+  return (night: boolean, t: number) => {
+    nightLamps(night);
+    signals(t);
+  };
 }
 // A warm pool of light under each street lamp during Midnight Run. One shared
 // alpha texture keeps the race readable without a point light for every pole.

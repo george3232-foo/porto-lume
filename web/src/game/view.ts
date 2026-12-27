@@ -97,6 +97,7 @@ export class View {
     this.input.pitch = this.first ? -0.065 : car ? -0.22 : -0.16;
     this.distance = -1;
     this.eyeY = 0;
+    this.previousRide = null;
   }
   resize() {
     this.cam.aspect = innerWidth / innerHeight;
@@ -106,6 +107,107 @@ export class View {
     if (Math.abs(this.fov - next) < 0.001) return;
     this.fov = this.cam.fov = next;
     this.cam.updateProjectionMatrix();
+  }
+  private previousRide: number | null = null;
+  private candidate = new T.Vector3();
+  private orbit = 0;
+  private elevation = 0;
+
+  // The street boom tests static geometry. Check the lens against painted
+  // vehicle bodies too, especially when the two services pass each other.
+  private inVehicle(v: Car | StreetsWorld['tram'], height: number) {
+    const p = this.candidate;
+    if (p.y > v.y + height) return false;
+    const x = p.x - v.x,
+      z = p.z - v.z,
+      c = Math.cos(v.yaw),
+      s = Math.sin(v.yaw);
+    return Math.abs(x * s - z * c) < v.length / 2 + 0.3 && Math.abs(x * c + z * s) < v.width / 2 + 0.3;
+  }
+  private rideBoom(yaw: number, lift: number, dt: number, retract = false) {
+    const reach = this.cam.aspect < 1 ? 11.6 : 10.1;
+    this.desired.set(-Math.sin(yaw) * Math.cos(lift), Math.sin(lift), Math.cos(yaw) * Math.cos(lift));
+    const p = this.candidate;
+    const wanted = this.distance < 0 ? reach : ease(this.distance, reach, 6, dt);
+    p.copy(this.focus).addScaledVector(this.desired, wanted);
+    const limit = this.w.boomLength(this.focus, p);
+    if (limit < 4.25 || (!retract && limit < this.distance - 0.25)) return false;
+    const d = limit;
+    p.copy(this.focus).addScaledVector(this.desired, d);
+    if (limit < wanted - 0.001 && this.w.boomLength(this.focus, p) < d - 0.001) return false;
+    if (this.inVehicle(this.w.tram, 4.2)) return false;
+    for (const v of this.w.traffic) if (this.inVehicle(v, v.length > 6 ? 3.4 : 2)) return false;
+    for (const v of this.w.parked) if (this.inVehicle(v, 3.5)) return false;
+    this.cam.position.copy(p);
+    this.distance = d;
+    this.orbit = yaw;
+    this.elevation = lift;
+    return true;
+  }
+  ride(t: Target, dt: number) {
+    const i = this.input,
+      angle = t.yaw,
+      active = performance.now() - i.aimed < 3000;
+    if (this.previousRide === null) {
+      i.yaw = this.first ? angle : angle - 0.36;
+      i.pitch = this.first ? -0.03 : -0.26;
+      this.distance = -1;
+    } else {
+      // A reversing tram changes its leading end without turning the cabin.
+      const turn = turnBy(angle - this.previousRide);
+      if (Math.abs(turn) < Math.PI / 2) i.yaw += turn;
+    }
+    this.previousRide = angle;
+    if (!active && !this.first) {
+      i.yaw = easeAngle(i.yaw, angle - 0.36, 2.4, dt);
+      i.pitch = ease(i.pitch, -0.26, 2.4, dt);
+    }
+    const yaw = i.yaw + (i.down('KeyC') ? Math.PI : 0);
+    this.focus.set(t.x, t.y + 1.83, t.z);
+    this.lens(ease(this.fov, (this.first ? 76 : 62) + (this.cam.aspect < 1 ? 8 : 0), 10, dt));
+    if (this.first) {
+      this.distance = -1;
+      this.cam.position.copy(this.focus);
+      this.cam.rotation.set(clamp(i.pitch, -1.24, 1.25), -yaw, 0, 'YXZ');
+    } else {
+      const lift = clamp(0.085 - i.pitch, 0.17, 0.9);
+      const orbit = this.distance < 0 ? yaw : easeAngle(this.orbit, yaw, 12, dt);
+      const pitch = this.distance < 0 ? lift : ease(this.elevation, lift, 10, dt);
+      // Slide around posts or tuck beneath an arch before looking along the road.
+      const side = turnBy(angle - orbit) < 0 ? -1 : 1;
+      let clear = this.rideBoom(orbit, pitch, dt);
+      if (!clear) {
+        for (const step of [0.055, 0.12, 0.22]) {
+          if (
+            this.rideBoom(orbit + side * step, pitch, dt) ||
+            this.rideBoom(orbit - side * step, pitch, dt) ||
+            this.rideBoom(orbit, Math.max(0.16, pitch - step), dt) ||
+            this.rideBoom(orbit, Math.min(1.28, pitch + step), dt)
+          ) {
+            clear = true;
+            break;
+          }
+        }
+      }
+      if (
+        !clear &&
+        !this.rideBoom(orbit, pitch, dt, true) &&
+        !this.rideBoom(orbit, 0.65, dt, true) &&
+        !this.rideBoom(orbit, 1.05, dt, true) &&
+        !this.rideBoom(orbit, 0.17, dt, true) &&
+        !this.rideBoom(angle, 0.17, dt, true) &&
+        !this.rideBoom(angle + Math.PI, 0.17, dt, true)
+      ) {
+        // Confined streets: search both sides for another unobstructed boom.
+        for (let k = 1; k <= 12; k++) {
+          const offset = (k * Math.PI) / 12;
+          if (this.rideBoom(orbit + offset, 0.32, dt, true) || this.rideBoom(orbit - offset, 0.32, dt, true))
+            break;
+        }
+      }
+      this.cam.lookAt(this.focus);
+    }
+    this.cam.updateMatrixWorld();
   }
   arrival(x: number, t: number) {
     if (t < 3.75) {

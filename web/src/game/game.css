@@ -522,10 +522,6 @@ h2 {
   margin-right: 5px;
   font-weight: 600;
 }
-#atlas {
-  width: min(95vw, 75vh + 110px);
-  padding: 18px 22px;
-}
 #chart {
   border-radius: 11px;
   background: #194157;
@@ -756,9 +752,6 @@ h2 {
   #toast span {
     font-size: 13px;
   }
-  #atlas {
-    padding: 14px;
-  }
   #maptip {
     font-size: 13px;
   }
@@ -883,9 +876,6 @@ h2 {
   #objective {
     max-width: min(340px, 49vw);
   }
-  #atlas {
-    width: min(90vw, 86vh + 50px);
-  }
   .sheet {
     max-height: 95dvh;
   }
@@ -929,12 +919,6 @@ body:not(.touch).driving #use {
     padding-top: 12px;
     row-gap: 5px;
   }
-  #atlas {
-    width: min(92vw, 89vh);
-  }
-  #atlas h2 {
-    font-size: 28px;
-  }
 }
 @media (max-height: 520px) {
   #menu {
@@ -968,16 +952,6 @@ body:not(.touch).driving #use {
   }
   #guide {
     grid-template-columns: repeat(4, 1fr);
-  }
-  #atlas {
-    width: min(97vw, 88dvh);
-    padding: 10px 14px;
-  }
-  #atlas .kicker {
-    display: none;
-  }
-  #atlas h2 {
-    font-size: 20px;
   }
   #legend {
     font-size: 10px;
@@ -1071,14 +1045,147 @@ body:not(.touch).driving #use {
   }
 }
 
-/* Size the map from its available height, with a little room for the key. */
+/* Reserve space for both rows of controls and the line key. Transit can
+   show a wider stretch of coast when the player is in the southern wards. */
 #atlas {
-  width: min(94vw, calc((94dvh - 161px) * 1.243 + 42px));
-  min-width: min(310px, 94vw);
+  --map-ratio: 1.243;
+  --controls: 178px;
+  width: min(94vw, calc((94dvh - var(--controls)) * var(--map-ratio) + 38px));
+  min-width: min(288px, 94vw);
+  padding: 16px 18px;
 }
-@media (max-height: 520px) {
+#atlas.coast {
+  --map-ratio: 1.774;
+}
+#atlas .row:first-child {
+  gap: 6px;
+}
+#atlas .row:first-child > div {
+  margin-right: auto;
+}
+#atlas h2 {
+  margin: 5px 0 7px;
+  font-size: clamp(24px, 4.2vh, 38px);
+}
+#transit {
+  color: var(--mint);
+  border: 1px solid #86dfcf83;
+}
+#transit[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--mint);
+}
+#maptip {
+  line-height: 1.2;
+}
+#linekey {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 24px);
+  margin-top: 10px;
+  font-size: clamp(12px, 1.75vh, 15px);
+  white-space: nowrap;
+}
+#linekey span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#linekey b {
+  background: #70f2d1;
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+#linekey span + span b {
+  background: #ff987e;
+}
+#linekey strong {
+  color: var(--gold);
+  margin-left: auto;
+  font-weight: 600;
+}
+.riding #hints,
+.riding .mobile {
+  display: none;
+}
+.riding #use {
+  bottom: calc(var(--bottom) + 4px);
+  right: var(--right);
+  left: auto;
+  transform: none;
+}
+.riding #readout {
+  left: calc(var(--left) + var(--r) + 10px);
+  bottom: calc(var(--bottom) + 16px);
+}
+.riding #mapdial {
+  bottom: var(--bottom);
+}
+@media (max-width: 590px) {
+  .riding #readout {
+    bottom: calc(var(--bottom) + 121px);
+    left: var(--left);
+  }
+  .riding #use {
+    font-size: 14px;
+    max-width: 52vw;
+    padding: 8px 12px;
+    white-space: normal;
+  }
   #atlas {
-    width: min(94vw, calc((94dvh - 130px) * 1.243 + 26px));
-    min-width: min(260px, 94vw);
+    padding: 14px;
+  }
+  #atlas .row:first-child button {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  #atlas .row h2 {
+    font-size: 22px;
+  }
+  #linekey {
+    gap: 9px;
+    font-size: 11px;
+  }
+  #linekey b {
+    padding: 2px 4px;
+  }
+}
+@media (max-height: 560px) {
+  #atlas {
+    --controls: 128px;
+    width: min(94vw, calc((94dvh - var(--controls)) * var(--map-ratio) + 26px));
+    padding: 9px 12px;
+  }
+  #atlas h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  #atlas .kicker {
+    display: none;
+  }
+  #atlas .row {
+    gap: 6px;
+  }
+  #atlas .row button {
+    font-size: 13px;
+    min-height: 32px;
+    padding: 5px 10px;
+  }
+  #linekey {
+    margin-top: 6px;
+    font-size: 11px;
+    gap: 8px;
+  }
+  #linekey b {
+    padding: 1px 4px;
+  }
+  #maptip {
+    margin: 0;
+    font-size: 12px;
+  }
+  #legend {
+    padding-top: 4px;
+    font-size: 10px;
   }
 }

@@ -1,3 +1,9 @@
+import { Passage } from './src/game/passage';
+import { platformPoint } from './src/game/services';
+import { checkWaterfront } from './scripts/waterfront-check.mjs';
+import { checkServiceDoors } from './scripts/service-doors-check.mjs';
+import { checkRideView } from './scripts/ride-view-check.mjs';
+import { checkDoors } from './scripts/door-check.mjs';
 // Integrated simulation checks use the real GLB and the same collisions as the game.
 import assert from 'node:assert/strict';
 import { stepCity, synchronizeTram } from './src/game/simulation';
@@ -467,3 +473,80 @@ for (let i = 0; i < 50; i++) drive.step(van, dt, 1, 0, false);
 assert(van.x > 25.5 && van.speed > 3.5);
 console.log('Platform, courtyard, parking, walk, run, sprint, jump and side-contact recovery OK.');
 console.log('5 mission transitions, 3 vehicle rigs, deadline, save, pursuit, clearance and arrest OK.');
+
+for (const [i, c] of drive.cars.entries()) Object.assign(c, spawns[i], { speed: 0, steer: 0, distance: 0 });
+checkWaterfront(w, life, dock, player, journey);
+checkServiceDoors(w, life, dock);
+checkRideView(w, life, dock);
+// Second continuous run: approach each platform from the street, take both
+// services and walk off at Centrale to reclaim the red hatchback.
+function checkInterchange() {
+  const ride = new Passage(
+    w,
+    life,
+    player,
+    journey,
+    () => {},
+    () => {},
+    () => {},
+  );
+  journey.restore({
+    chapter: 0,
+    part: 0,
+    clock: 2.37,
+    free: false,
+    money: 120,
+    health: 100,
+    seconds: 0,
+    wanted: 0,
+    best: 0,
+    manual: null,
+    night: false,
+  });
+  player.reset(dock.start);
+  controls.forward = controls.right = 0;
+  controls.down = (k) => k === 'ShiftLeft';
+  life.reset();
+  w.traffic = life.traffic;
+  synchronizeTram(w, dock.tramPosition, journey.clock);
+  function take(line, stop) {
+    assert(ride.interact());
+    let requested = false;
+    for (let f = 0; ride.active && f < 60 * 400; f++) {
+      const { respawn } = stepCity(w, dock.tramPosition, player, life, journey, dt, ride);
+      assert.equal(respawn, '');
+      if (ride.aboard && ride.service.at < 0 && ride.service.next === stop && !requested) {
+        assert.equal(ride.aboard, line);
+        ride.interact();
+        requested = true;
+      }
+    }
+    assert(requested && !ride.active);
+    assert(dist(player.hero, platformPoint(stop)) < 0.02);
+  }
+  walk(2.48, -11.46);
+  walk(2.48, -3.32);
+  walk(2.48, 6.62);
+  walk(5.56, 6.34);
+  take('08', 2);
+  walk(101.3, 8.43);
+  walk(101.3, 6.13);
+  walk(101.3, -4.46);
+  walk(122, -4.9);
+  walk(125.544, -5.04);
+  walk(125.544, -4.32);
+  take('03', 6);
+  walk(10.855, -2.45);
+  walk(10.855, 4.73);
+  walk(11.43, 5.17);
+  assert.equal(player.nearest(), red);
+  assert.equal(player.interact(), '');
+  ticks(50);
+  assert(player.seated);
+  assert.equal(journey.money, 116);
+  assert.equal(journey.chapter, 0);
+  console.log('Platform 1 → Bus 08 → Molo Tre → Costa Bella → Tram 03 → Centrale → R:TN; €4 paid.');
+}
+checkInterchange();
+checkDoors(drive);
+console.log('Living Waterfront verification complete.');

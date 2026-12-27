@@ -1,3 +1,4 @@
+import type { Stop } from './services';
 import type { Target } from './layout';
 import { clamp } from './spatial';
 
@@ -98,7 +99,7 @@ export class Soundscape {
     src.stop(t + 0.135);
     this.note(106, 0.09, 0.095, 61);
   }
-  update(t: number, p: Target, stride: number, ground: boolean, patrol: number) {
+  update(t: number, p: Target, stride: number, ground: boolean, patrol: number, line: Stop['line'] | null) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
     const speed = Math.abs(p.speed),
@@ -108,15 +109,30 @@ export class Soundscape {
       now,
       0.15,
     );
-    if (!car && ground && stride - this.lastStep > (speed > 4 ? 1.17 : 0.78)) {
+    if (!car && !line && ground && stride - this.lastStep > (speed > 4 ? 1.17 : 0.78)) {
       this.lastStep = stride;
       this.step(p.z > 8);
     }
     const base = car?.id === 2 ? 32 : car?.id === 8 ? 67 : 45;
     const rpm = base + Math.min(speed, 24) * 2.5 + ((speed + 1.5) % 7) * 6;
-    this.engine!.frequency.setTargetAtTime(rpm + 0.75 * Math.sin(t * 34), now, 0.045);
-    this.filter!.frequency.setTargetAtTime(130 + Math.min(475, speed * 22), now, 0.06);
-    this.engineGain!.gain.setTargetAtTime(car ? 0.1 + Math.min(speed * 0.005, 0.1) : 0, now, 0.075);
+    // Low diesel idle on the 08. The traction whine on the 03 falls
+    // silent during dwell. Reuse the engine voice, including pause fades.
+    const tram = line === '03';
+    const frequency = tram ? 105 + speed * 12 : line ? 32 + speed * 4 : rpm;
+    const gain = tram
+      ? Math.min(0.051, speed * 0.009)
+      : line
+        ? 0.075
+        : car
+          ? 0.1 + Math.min(speed * 0.005, 0.1)
+          : 0;
+    this.engine!.frequency.setTargetAtTime(frequency + 0.75 * Math.sin(t * 34), now, 0.045);
+    this.filter!.frequency.setTargetAtTime(
+      line ? frequency * 1.95 : 130 + Math.min(475, speed * 22),
+      now,
+      0.06,
+    );
+    this.engineGain!.gain.setTargetAtTime(gain, now, 0.075);
     this.siren!.frequency.setTargetAtTime(670 + 193 * Math.sin(t * 6), now, 0.035);
     this.sirenGain!.gain.setTargetAtTime(0.089 * clamp(1 - patrol / 65), now, 0.16);
     if (t > this.nextCall) {

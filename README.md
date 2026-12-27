@@ -6,11 +6,11 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · The First Streets
+## Under the Sun · Living Waterfront
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 2 brief](PHASE_2_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
-The game is a second entry point at `game/` alongside the original waterfront. Both ship in the local build. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
+The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
 Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descend the steps and follow the map east to the bakery. Go upstairs to room 12. The red R:TN, a Riva scooter and a blue Relay truck all have working driver views. The five jobs take you through the garage, Levante petrol station, a ten-gate night race and a police pursuit. Break line of sight and stay clear for six seconds, then meet Alba on foot. **Free roam** starts next to the hatchback on a fresh save.
 
@@ -19,15 +19,30 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | WASD or arrows | Move, steer, accelerate, brake and reverse |
 | Mouse or drag / V / R / hold C | Look / change perspective / centre camera / look back |
 | Hold B / hold Shift / Space | Walk / sprint / jump or handbrake |
-| F or E | Enter, exit, eat at Caffè Luna, rest at home or use the garage |
+| F or E | Enter, exit, ride transit, eat at Caffè Luna, rest at home or use the garage |
 | L / H | Lights / horn |
-| M / Esc or P | Set or clear a map waypoint / pause, save, load and settings |
+| M / Esc or P | Street map and transit routes / pause, save, load and settings |
 
 On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
 
 **Saving:** one slot per browser and origin, mirrored in localStorage and IndexedDB. Use **Save game** while stationary or rely on checkpoints, vehicle transitions and periodic saves. Return to the same address and port to continue. A different host, a private window or deleted browser data can make the slot unavailable. **Return to road** resets the current objective. **New story** requires confirmation and replaces the slot.
 
-**Phase 1 verification:** `npm test` drives the real fixed-step simulation from the train through all five jobs with the moving tram, 25 civilian vehicles and live patrol enabled. The Phase 1 run walked 171.8 m to collect the car, finished Midnight Run in 84.90 s and escaped in 18.58 s. Separate tests cover a 226.7 m road loop, all three rigs, jump and stairs, a failed delivery, arrest, building clearance, saved checkpoints and invalid storage. In Chromium 147 on a GTX 1650, a short 840 × 546 station sample on High measured 52.9 FPS, 97 draw calls and 317,155 submitted triangles. This is one camera sample; performance varies with the scene. Browser tests exercised keyboard, simultaneous touch movement and look, and save restoration on reload. Mobile layout checks used emulated viewports in both orientations at 360 × 640, 390 × 844 and 412 × 915. Physical phone performance is unmeasured.
+### Riding the waterfront
+
+Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop name to guide the player to that kerb. At Centrale, the turquoise **08** stop is by the harbour shelter. The coral **03** stop is across Via Marina by the tram tracks.
+
+| Service | Route |
+| --- | --- |
+| **08 · Harbour bus** | Ponente → Centrale → Molo Tre → Monte Alto → Borgo Ovest → Ponente |
+| **03 · Old Town tram** | Lido ↔ Centrale ↔ Costa Bella |
+
+- At a stop, use **F**, **E** or the gold action button to board. If the vehicle is away, this starts a 10× wait. Use the button again or leave the stop to cancel. You pay **€2** when the doors open and you board.
+- During the ride, use **V** for the cabin or exterior view. Use the action button to request the next stop, cancel a request or get off while the doors are open. If the pavement is blocked, the request carries over to the next clear stop.
+- An onboard save resumes on foot at the last clear platform with the fare already paid. Timed deliveries, races and active pursuits disable boarding. Both services are passenger-only.
+
+### Verification
+
+[Living Waterfront checks](OPEN_WORLD_PLAN.md#phase-2-verification) cover the five jobs, street traffic, crossings, moving doors, platform clearance and passenger cameras. A second journey starts on Platform 1, rides both services, then walks back to the red R:TN. Earlier [Phase 1 results](OPEN_WORLD_PLAN.md#24-phase-1-the-first-streets) remain available. A short station sample in Chromium 147 on the GTX 1650 at 840 × 546, High, measured 58.1 FPS, 98 draw calls and 320,895 submitted triangles. Frame rate varies by view and device. Touch and layout checks used Chromium emulation. See the [full release record](OPEN_WORLD_PLAN.md#phase-2-verification) for the archive checksum and test conditions.
 
 ## Explore the original showcase
 
@@ -44,7 +59,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 ## Downloads
 
-- **[Animated city ZIP](https://george3232-foo.github.io/porto-lume/Porto-Lume-ThreeJS.zip)** — extract and run `python3 start.py` (Windows: `py start.py`) to open a local copy. All assets and fonts are included. Press Ctrl+C in the terminal to stop the server.
+- **[Public showcase ZIP](https://george3232-foo.github.io/porto-lume/Porto-Lume-ThreeJS.zip)** — extract and run `python3 start.py` (Windows: `py start.py`) to open a local copy. All assets and fonts are included. Press Ctrl+C in the terminal to stop the server.
 - **[Editable Blender scene](https://github.com/george3232-foo/porto-lume/raw/refs/heads/main/R-TN%20Fleet.blend)** — the static city, all eleven vehicles, four packed textures and the studio cameras. Created with Angelo / Blender 5.3.1. [Full-size Cycles render](Porto%20Lume.png) (3400 × 2500).
 - **[Base model (GLB)](https://george3232-foo.github.io/porto-lume/Porto-Lume.glb)** — Y-up, metres, with the paint embedded. The web app adds the coaches, moving passengers, drivers, traffic and water effects at runtime.
 
@@ -52,9 +67,10 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
+For Living Waterfront, run these commands in the local `game/living-waterfront` checkout. The public `main` branch contains the showcase.
+
 ```sh
-git clone https://github.com/george3232-foo/porto-lume.git
-cd porto-lume/web
+cd web
 npm ci
 npm run dev
 ```
@@ -71,7 +87,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 1 checklist](OPEN_WORLD_PLAN.md#24-phase-1-the-first-streets). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 2 checklist](OPEN_WORLD_PLAN.md#phase-2-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

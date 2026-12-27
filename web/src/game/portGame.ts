@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { cityLoader } from '../cityLoader';
 import { animatePort, type Meta } from '../port';
-import { mod, service, smooth, STOP, traveller, coaches } from '../routes';
+import { mod, service, STOP, traveller, coaches } from '../routes';
+import { tramPosition as tram } from './services';
 import type { World, Car, Traffic } from './layout';
 import type { StreetsWorld } from './spatial';
 import { stationExit } from './portGameStation';
@@ -23,13 +24,6 @@ function passenger(i: number, t: number) {
     p = traveller(i, clock);
   if (!p.leaving && mod(clock, 24) > 9.15) p.x = train(t).x + coaches[p.coach];
   return p;
-}
-// Double-ended Linea 3 shuttles between the outer stops, pausing at Centrale.
-function tram(t: number) {
-  const u = mod(t, 96),
-    s = mod(u, 48),
-    end = u < 48 ? -128 : 128;
-  return 14.23 + (end - 14.23) * (smooth((s - 3) / 19) - smooth((s - 26) / 19));
 }
 function removeBase(model: T.Group) {
   // Enamel, brass, backing and plaque are batched with the streets. The

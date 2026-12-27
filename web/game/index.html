@@ -27,7 +27,7 @@
         </div>
       </div>
       <div class="foot">
-        <a href="../">↖ &nbsp; Waterfront showcase</a><span>01 &nbsp; — &nbsp; VIA MARINA</span>
+        <a href="../">↖ &nbsp; Waterfront showcase</a><span>02 &nbsp; — &nbsp; LIVING WATERFRONT</span>
       </div>
     </div>
     <div id="arrival" hidden>
@@ -74,7 +74,7 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 01</div>
+        <div class="kicker">PORTO LUME &nbsp; / &nbsp; 02</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div id="list">
@@ -86,26 +86,31 @@
         </div>
         <div id="guide">
           <span><b>WASD</b> Move or drive</span><span><b>Shift</b> Sprint · <b>B</b> Walk</span
-          ><span><b>Space</b> Jump / handbrake</span><span><b>V</b> View</span><span><b>F</b> Enter / exit</span
-          ><span><b>M</b> Map</span><span><b>L</b> Lights</span><span><b>H</b> Horn</span
-          ><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span>
+          ><span><b>Space</b> Jump / handbrake</span><span><b>V</b> View</span
+          ><span><b>F</b> Enter / exit / ride</span><span><b>M</b> Map</span><span><b>L</b> Lights</span
+          ><span><b>H</b> Horn</span><span><b>C</b> Look back</span><span><b>Mouse</b> Look</span>
         </div>
         <div id="touchGuide">
-          Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for directions.
+          Use the left stick to move or steer. Drag the scene to look around. Tap the minimap for streets or
+          transit.
         </div>
       </section>
       <section id="atlas" class="sheet" hidden>
         <div class="row">
           <div>
             <div class="kicker">PORTO LUME</div>
-            <h2>Street map</h2>
+            <h2 id="mapname">Street map</h2>
           </div>
+          <button id="transit" aria-pressed="false">Transit</button>
           <button data-key="KeyM" class="gold">Back</button>
         </div>
-        <canvas id="chart" width="1100" height="885"></canvas>
+        <canvas id="chart" width="1100" height="885" aria-label="City map and waypoint selector"></canvas>
         <div class="row">
           <p id="maptip">Tap a street to set a waypoint.</p>
           <button id="clear">Clear route</button>
+        </div>
+        <div id="linekey" hidden>
+          <span><b>08</b> Harbour bus</span><span><b>03</b> Old Town tram</span><strong>€2 per ride</strong>
         </div>
         <div id="legend">
           A · Home &nbsp; G · Garage &nbsp; F · Fuel &nbsp; P · Police &nbsp; S · Station &nbsp; M · Marina

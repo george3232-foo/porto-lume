@@ -20,6 +20,11 @@ WASD moves or drives; drag to look, V switches view and F enters/exits.
 Space jumps or brakes, Shift sprints, B walks, M opens the map and Esc pauses.
 L controls headlights, H sounds the horn and C looks back. R aligns the camera.
 Tap the minimap to place a waypoint. At Casa Limone, go upstairs to room 12.
+Living Waterfront: choose Transit on the map and select a stop label.
+F / E or the gold action button waits for or boards a bus or tram. A ticket
+costs EUR 2. Use the action again to cancel a wait, request the next stop
+or step off when the doors open. V switches between the cabin and exterior.
+An onboard save resumes on the most recent clear platform.
 Save data is stored per browser and origin. The launcher prefers the same port for repeat visits.
 Alternatively host this folder on any ordinary static web server.
 All models, painted textures, lettering and fonts are included. No external services are required.

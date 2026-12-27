@@ -1,3 +1,4 @@
+import type { Passage } from './passage';
 import type { Player } from './player';
 import type { Journey } from './journey';
 import type { createLife } from './life';
@@ -17,7 +18,17 @@ export function stepCity(
   life: ReturnType<typeof createLife>,
   story: Journey,
   dt: number,
+  passage?: Passage,
 ) {
+  if (passage?.aboard) {
+    // Keep the courier at the last safe kerb for saves. Simulate traffic
+    // around the moving camera without making the rider a road obstacle.
+    story.clock += dt;
+    synchronizeTram(w, tram, story.clock);
+    const encounter = life.step(dt, story.clock, { ...passage.target, y: 5 }, 0);
+    passage.step();
+    return { target: passage.target, encounter, respawn: '', hit: false };
+  }
   const t = story.clock;
   synchronizeTram(w, tram, t);
   const impact = player.step(dt, t),
@@ -25,5 +36,6 @@ export function stepCity(
   const encounter = life.step(dt, t, target, story.wanted);
   const hit = impact > 3.6 && story.collisionDelay <= 0;
   const respawn = story.step(dt, target, encounter, impact);
+  passage?.step();
   return { target, encounter, respawn, hit };
 }

@@ -176,16 +176,27 @@ export function courier(parent: T.Group, headset: T.Group) {
   };
 }
 
+// Distances from the vehicle origin in metres. The model faces local -X;
+// +Z is the driver's side. The clearance sweep uses these same pivots.
+export function doorSpec(truck: boolean) {
+  return truck
+    ? { front: 2.72, side: 1.035, bottom: 0.99, length: 1.43, glass: 0.79 }
+    : { front: 0.814, side: 1.035, bottom: 0.39, length: 1.37, glass: 0.46 };
+}
+
 export function door(parent: T.Group, truck: boolean) {
   const hinge = new T.Group(),
     p = new Parts(),
-    size = truck ? 1.43 : 1.37;
-  hinge.position.set(truck ? -2.72 : -0.814, truck ? 0.99 : 0.39, truck ? 1.021 : 1.035);
+    { front, side, bottom, length: size, glass } = doorSpec(truck);
+  hinge.name = 'Cab door';
+  hinge.position.set(-front, bottom, side);
   parent.add(hinge);
   p.box(truck ? 0x253d83 : 0x9b2123, size / 2, 0.316, 0, size, 0.629, 0.066);
   p.box(slate, size / 2, 0.309, -0.039, size - 0.034, 0.565, 0.021);
   p.box(ink, size / 2, 0.589, 0, size, 0.046, 0.084);
-  p.box(0x30313d, size * 0.56, 0.858, 0, size * 0.837, 0.46, 0.031);
+  p.box(0x30313d, size * 0.56, 0.626 + glass / 2, 0, size * 0.837, glass, 0.031);
+  p.box(ink, size * 0.56, 0.626 + glass, 0, size * 0.85, 0.038, 0.044);
+  p.box(ink, size - 0.035, 0.626 + glass / 2, 0, 0.042, glass, 0.046);
   p.box(alloy, size - 0.19, 0.49, 0.043, 0.19, 0.035, 0.026);
   p.box(ink, size / 2, 0.276, -0.082, 0.43, 0.058, 0.083);
   p.mesh(hinge);

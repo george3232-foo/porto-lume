@@ -1,6 +1,12 @@
 import * as T from 'three';
 import type { StreetsWorld } from './spatial';
 import { X, Z, PARK, type Spot, type Target, type Traffic, type Encounter } from './layout';
+import { createDetour, shift, type Detour } from './detour';
+import { signalAt, signalised } from './signals';
+import { buildStopArt } from './stopArt';
+import { createResidents } from './residents';
+import { tramDoors } from './serviceDoors';
+import { BusSchedule, tramPosition, tramService, platforms } from './services';
 import { makeStreetCast } from './lifeArt';
 
 const { sin, cos, PI, abs, min, max, hypot, sqrt } = Math;
@@ -56,7 +62,15 @@ function circuit(left: number, right: number, south: number, north: number, reve
     }
     return { x, z, yaw: reverse ? yaw + PI : yaw, turn };
   }
-  return { length: 2 * half, sample };
+  // Each turn to or from the coastal lane crosses the rails once. The
+  // reservation starts before the front bumper can foul either track.
+  const tracks = south
+    ? []
+    : [
+        { entry: width - 2.25, west: x1 - r, east: x1 },
+        { entry: 2 * half - arc - 3.45, west: x0, east: x0 + r },
+      ];
+  return { length: 2 * half, sample, tracks };
 }
 
 type Body = Spot & { yaw: number; width: number; length: number };
@@ -76,12 +90,19 @@ export type Resident = Spot & {
   walk: number;
   id: number;
 };
-export type Motor = Traffic & { id: number; braking: boolean; roll: number };
+export type Motor = Traffic & {
+  id: number;
+  braking: boolean;
+  roll: number;
+  doors?: number;
+  waiting?: 'signal' | 'stop';
+};
 
 export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   const traffic: Motor[] = [],
     walkers: ReturnType<typeof makeWalker>[] = [];
-  const tram = w.tram;
+  const tram = w.tram,
+    bus = new BusSchedule();
   const routes = [
     circuit(0, 5, 0, 2),
     circuit(1, 4, 0, 1),
@@ -92,8 +113,16 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     circuit(2, 4, 1, 4),
     circuit(0, 4, 2, 3, true),
   ];
-  const drivers: { car: Motor; route: ReturnType<typeof circuit>; s: number; cruise: number; wait: number }[] =
-    [];
+  const drivers: {
+    car: Motor;
+    route: ReturnType<typeof circuit>;
+    s: number;
+    cruise: number;
+    acceleration: number;
+    headway: number;
+    wait: number;
+    detour?: Detour;
+  }[] = [];
   const claims = new Map<(typeof nodes)[number], Motor>();
   let previousSpeed = 0;
   let cop: Motor | undefined,
@@ -104,6 +133,10 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     visible = false,
     cool = 0;
   const art = makeStreetCast(w.scene, fleet[1]);
+  const atStop = buildStopArt(w, platforms),
+    locals = createResidents(w),
+    doors = tramDoors(fleet[7]);
+  const cast: Resident[] = [];
   function motor(id: number, x: number, z: number, yaw: number): Motor {
     return {
       id,
@@ -143,6 +176,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
   function reset() {
     drivers.length = walkers.length = traffic.length = 0;
     claims.clear();
+    locals.reset();
     cop = goal = lastSeen = eye = undefined;
     visible = false;
     nextPlan = cool = previousSpeed = 0;
@@ -150,7 +184,10 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     for (let n = 0; n < 25; n++) {
       const route = routes[n % routes.length];
       for (let k = 0; k < 36; k++) {
-        const s = route.length * ((0.096 + n * 0.381966 + k * 0.069) % 1),
+        const s =
+            n === 0 && k === 0
+              ? -18.5 - route.sample(0).x
+              : route.length * ((0.096 + n * 0.381966 + k * 0.069) % 1),
           p = route.sample(s);
         if (
           nodes.some((q) => distance(q, p) < 10) ||
@@ -161,8 +198,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
           continue;
         const car = motor(n, p.x, p.z, p.yaw),
           cruise = n ? 6.7 + ((n * 17) % 37) * 0.13 : 7.6;
+        if (!n) bus.reset(route.length, route.sample(0).x, s);
         car.speed = cruise * 0.69;
-        drivers.push({ car, route, s, cruise, wait: 0 });
+        // Stable driving styles survive a reload. The full-size bus pulls
+        // away gently and keeps extra room for standing passengers.
+        const acceleration = n ? 2.05 + ((n * 7) % 13) * 0.075 : 1.82;
+        const headway = n ? 0.82 + ((n * 5) % 11) * 0.047 : 1.42;
+        drivers.push({ car, route, s, cruise, acceleration, headway, wait: 0 });
         traffic.push(car);
         break;
       }
@@ -258,42 +300,102 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
 
   // Sample ahead along the actual bend, so a parked vehicle in the next lane
   // doesn't stop the queue. One driver at a time reserves a conflicting crossing.
-  function drive(d: (typeof drivers)[number], dt: number, player: Target) {
+  function drive(d: (typeof drivers)[number], dt: number, player: Target, t: number) {
     const { car: c, route } = d;
     let limit = d.cruise,
       room = 30;
-    const reach = 7 + (c.speed * c.speed) / 10;
+    const untilStop = c.id === 0 ? bus.step(d.s, route.length, dt) : Infinity;
+    c.waiting = undefined;
+    if (c.id === 0) {
+      c.doors = bus.doors;
+      if (bus.at >= 0) {
+        c.waiting = 'stop';
+        c.speed = 0;
+        c.braking = true;
+        return;
+      }
+      limit = min(limit, sqrt(6 * untilStop));
+    }
+    if (!d.detour && d.wait < 0.1 && c.z < -16) {
+      d.detour = createDetour(c, w.parked, traffic, d.s);
+    }
+    if (d.detour) {
+      if (d.s >= d.detour.start + 2 * d.detour.out + d.detour.hold) d.detour = undefined;
+      else limit = min(limit, 5.4);
+    }
+    const predict = (s: number) => {
+      const point = route.sample(s % route.length);
+      return d.detour ? shift(point, d.detour, s) : point;
+    };
+    const reach = max(7 + (c.speed * c.speed) / 10, 3 + c.speed * d.headway);
+    // Reserve the entire rail crossing, including southbound turns. Sample
+    // the shuttle timetable rather than extrapolating its speed at a stop.
+    // A slow start from rest takes ~4 s to clear both bumpers. The two
+    // outlying bends are beyond the rail ends and turn outside the tram.
+    for (const crossing of route.tracks) {
+      const ahead = crossing.entry - d.s;
+      if (ahead < 0 || ahead > reach || crossing.west < -133 || crossing.east > 133) continue;
+      const end = tramPosition(t + 4.8);
+      const margin = tram.length * 0.5 + c.width * 0.5 + 0.5;
+      if (min(tram.x, end) < crossing.east + margin && max(tram.x, end) > crossing.west - margin)
+        room = min(room, ahead);
+    }
     const near = traffic.filter((b) => b !== c && abs(c.x - b.x) < reach + 6 && abs(c.z - b.z) < reach + 6);
+    // Follow a moving vehicle at a time gap. Only apply this to the same
+    // lane; the swept samples below also catch crossing cars and turns.
+    const ux = sin(c.yaw),
+      uz = -cos(c.yaw);
+    for (const b of near) {
+      const dx = b.x - c.x,
+        dz = b.z - c.z;
+      const align = cos(c.yaw - b.yaw);
+      if (align < 0.94 || abs(dx * uz - dz * ux) > (c.width + b.width) * 0.46) continue;
+      const lead = dx * ux + dz * uz;
+      if (lead <= 0) continue;
+      const gap = lead - (c.length + b.length) * 0.5;
+      const free = max(0, gap - 1.1);
+      limit = min(limit, free / d.headway, sqrt(10 * free + (b.speed * align) ** 2));
+    }
     const parked = w.parked.filter(
       (b) => b.y < 1.75 && abs(c.x - b.x) < reach + 6 && abs(c.z - b.z) < reach + 6,
     );
     for (let h = c.length * 0.5; h < reach + 1; h += 0.82) {
-      const p = route.sample((d.s + h) % route.length);
+      const p = predict(d.s + h);
       if (p.turn && h < 8) limit = min(limit, c.id === 0 ? 4 : 5.7);
       const r = c.width / 2 + 0.14;
-      // Check the moving rail corridor before committing to a turn across it.
-      if (
-        c.z > 1.3 &&
-        p.z < 1.3 &&
-        p.z > -4 &&
-        abs(p.x - tram.x - (tram.speed * h) / max(4, c.speed)) < 6 + abs(tram.speed) * 0.53
-      ) {
-        room = h - c.length * 0.5;
-        break;
-      }
       if (
         near.some((b) => gap(p, b) < r) ||
         parked.some((b) => gap(p, b) < r) ||
+        locals.crossings.some((walker) => {
+          const dx = abs(p.x - walker.x),
+            dz = abs(p.z - walker.z);
+          if (dx + dz > 14) return false;
+          // Reserve the whole zebra for a walker, including the portion they
+          // have yet to cross. This covers cars turning onto the exit road.
+          return abs(sin(walker.yaw)) > 0.7 ? dx < 11 && dz < r + 0.7 : dz < 11 && dx < r + 0.7;
+        }) ||
         (!player.car && player.y < 1.8 && distance(p, player) < r + 0.39) ||
         gap(p, tram) < r
       ) {
-        room = h - c.length * 0.5;
+        room = min(room, h - c.length * 0.5);
         break;
       }
     }
     for (const q of nodes) {
       const dist = distance(q, c);
       if (dist > 26 || dist < 4 || (q.x - c.x) * sin(c.yaw) - (q.z - c.z) * cos(c.yaw) < 1) continue;
+      const horizontal = abs(sin(c.yaw)) > 0.707;
+      const toLine = (horizontal ? abs(q.x - c.x) : abs(Z[q.j] - c.z)) - c.length / 2 - 8.08;
+      // Brake before the zebra. Keep a driver who has already crossed the
+      // line moving, so a change of phase cannot strand it on the crossing.
+      if (signalised(q.i, q.j) && toLine >= 0) {
+        const state = signalAt(q.i, q.j, horizontal, t);
+        if (state === 'red' || (state === 'amber' && toLine >= (c.speed * c.speed) / 12)) {
+          room = min(room, toLine + 0.12);
+          if (c.speed < 0.12) c.waiting = 'signal';
+          continue;
+        }
+      }
       const owner = claims.get(q);
       // Leave the box clear for a player approaching on a conflicting road.
       // Once committed the turning vehicle must finish the turn, even if the
@@ -317,10 +419,13 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     }
     limit = min(limit, sqrt(max(0, 10 * (room - 0.68))));
     c.braking = c.speed > limit + 0.3 || limit === 0;
-    c.speed = max(0, min(c.speed + 2.45 * dt, max(limit, c.speed - 7 * dt), max(0, room - 0.26) / dt));
-    const ds = c.speed * dt,
+    c.speed = max(
+      0,
+      min(c.speed + d.acceleration * dt, max(limit, c.speed - 7 * dt), max(0, room - 0.26) / dt),
+    );
+    const ds = min(c.speed * dt, untilStop),
       s = (d.s + ds) % route.length,
-      p = route.sample(s);
+      p = predict(s);
     if (ds) {
       const move = w.move(c.x, c.z, p.x - c.x, p.z - c.z, c.width / 2, 0, 'traffic', p.yaw, c.length);
       // A following vehicle can touch our rear bumper after its turn. Let
@@ -478,8 +583,9 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
       cool = 1.25;
     }
   }
-  function step(dt: number, _t: number, player: Target, wanted: number): Encounter {
+  function step(dt: number, t: number, player: Target, wanted: number): Encounter {
     eye = player;
+    locals.step(dt, t, player);
     cool -= dt;
     const out = { copDistance: Infinity, seen: false, impact: 0, nearMiss: false };
 
@@ -506,18 +612,34 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
         }
     }
     previousSpeed = car ? player.speed : 0;
-    for (const d of drivers) drive(d, dt, player);
+    for (const d of drivers) drive(d, dt, player, t);
     pursuit(dt, player, wanted, out);
     return out;
+  }
+  function commuters(t: number, tramState = tramService(tram, t)) {
+    return atStop(t, bus.at, bus.elapsed, tramState.at, tramState.elapsed);
   }
   reset();
   return {
     step,
     traffic,
     residents: walkers,
+    commuters,
+    bus,
+    locals,
+    service(line: string, t: number) {
+      return line === '03'
+        ? tramService(tram, t)
+        : { vehicle: traffic[0], at: bus.at, next: bus.next, doors: bus.doors, elapsed: bus.elapsed };
+    },
     reset,
-    draw(t: number) {
-      art(traffic, walkers, eye ?? PARK[0], t);
+    draw(t: number, hideBus = false) {
+      const service = tramService(w.tram, t);
+      doors(service.doors);
+
+      cast.length = 0;
+      cast.push(...walkers, ...locals.people, ...commuters(t, service));
+      art(traffic, cast, eye ?? PARK[0], t, hideBus);
     },
   };
 }
