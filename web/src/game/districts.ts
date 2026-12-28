@@ -23,6 +23,7 @@ export function buildDistricts(w: World, paint: T.Material, m: Masonry, fine: Ma
     const shell = m.mesh(paint),
       detail = fine.mesh(paint);
     shell.castShadow = detail.castShadow = true;
+    shell.userData.staticFaces = detail.userData.staticFaces = true;
     shell.name = 'Facade';
     detail.name = 'Joinery';
     block.add(shell, detail);

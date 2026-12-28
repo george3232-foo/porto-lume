@@ -495,6 +495,7 @@ export function buildCity(w: World) {
       block.name = `Porto Lume · ${i},${j}`;
       block.position.set(cx, 0, cz);
       const shell = m.mesh(paint);
+      shell.userData.staticFaces = true;
       shell.castShadow = true;
       const detail = new T.LOD();
       detail.addLevel(fine.mesh(paint), 0);

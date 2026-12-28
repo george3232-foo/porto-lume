@@ -1,0 +1,262 @@
+#device #quickApps #pLeisure {
+  background: #8be2cd;
+  color: #092e42;
+}
+#device.home #quickApps button {
+  padding: 5px 10px;
+  font-size: 14px;
+}
+#device.home #quickApps svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 379px) {
+  #device.home #quickApps button {
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+}
+/* Reflect the entire control area, then restore the glyphs in each child.
+   Pointer coordinates are measured from its final viewport rectangle. */
+.touch.southpaw .mobile,
+.touch.southpaw #lowerHud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: scaleX(-1);
+}
+.touch.southpaw .mobile > *,
+.touch.southpaw #lowerHud > * {
+  scale: -1 1;
+}
+.touch.southpaw #nub {
+  scale: 1 1;
+}
+.touch.southpaw #lowerHud #use {
+  transform: none;
+}
+.awardBand,
+.medalRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #0b2b3e;
+  border-radius: 15px;
+}
+.awardBand {
+  border: 1px solid #eab95d66;
+  background: linear-gradient(110deg, #58343d, #102b44 82%);
+}
+.awardBand svg,
+.medalRow svg {
+  width: 36px;
+  flex-shrink: 0;
+}
+.medalRow svg {
+  width: 29px;
+}
+.awardBand small,
+.padIntro small,
+.sportCard small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: #ffcc7b;
+  font-size: 11px;
+}
+.awardBand b,
+.padIntro > b,
+.sportCard b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.awardBand strong,
+.medalRow small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #ffe198;
+}
+.medalRow:not(.earned) svg {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.medalRow:not(.earned) small {
+  color: #acd1db;
+}
+.medalRow.earned {
+  background: #14504f;
+}
+.medalRow span,
+.sportCard span {
+  display: block;
+  font-size: 13px;
+  color: #bde3e9;
+  line-height: 1.26;
+}
+.playTabs {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.sportCard,
+.padIntro {
+  display: grid;
+  gap: 10px;
+  background: #0b293b;
+  border-radius: 17px;
+  padding: 14px;
+}
+.sportCard {
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+}
+.sportArt {
+  background: #175669;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.sportArt svg {
+  display: block;
+  width: 100%;
+}
+.sportCard p,
+.sportCard button,
+.padIntro p {
+  grid-column: 1/-1;
+  line-height: 1.28;
+  margin: 0;
+}
+.trophyTop {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffdb92;
+}
+#leisure {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #041d31a6;
+  z-index: 8;
+  overflow: auto;
+  padding: max(9px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(9px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+#sportPanel {
+  border: 1px solid #98c7d161;
+  background: #0b293b;
+  border-radius: 24px;
+  width: min(95vw, 465px);
+  max-width: 100%;
+  padding: clamp(12px, 3vh, 21px);
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 28px 80px #01172670;
+}
+#sportScene {
+  max-width: 100%;
+  width: min(100%, 55dvh);
+  justify-self: center;
+  align-self: center;
+  border-radius: 15px;
+  background: #0f3949;
+  aspect-ratio: 600/460;
+}
+#sportInfo {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+  align-content: center;
+  min-width: 0;
+}
+#sportName {
+  font-size: 25px;
+  letter-spacing: -0.04em;
+  margin: 0;
+  line-height: 1.08;
+}
+#sportPlace {
+  color: var(--mint);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 12px;
+  font-weight: 700;
+}
+#sportNote {
+  font-weight: 600;
+  font-size: 17px;
+  color: #fff1d3;
+  line-height: 1.24;
+  min-height: 42px;
+  display: grid;
+  align-content: center;
+}
+#sportAction {
+  font-size: 18px;
+  min-height: 54px;
+  touch-action: none;
+  user-select: none;
+}
+#sportAction.bite {
+  background: #87f5c9;
+}
+#sportGuide {
+  color: #afd7e0;
+  font-size: 13px;
+}
+#sportLeave {
+  min-height: 39px;
+  font-size: 14px;
+}
+@media (max-height: 525px) and (min-width: 501px) {
+  #sportPanel {
+    width: min(94vw, 766px);
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+  }
+  #sportScene {
+    width: min(100%, 104dvh);
+  }
+  #sportName {
+    font-size: 21px;
+  }
+  #sportInfo {
+    gap: 7px;
+  }
+  #sportAction {
+    min-height: 45px;
+  }
+  #sportNote {
+    font-size: 15px;
+    min-height: 38px;
+  }
+  #sportGuide {
+    font-size: 12px;
+  }
+}
+body.using-pad :is(button, input):focus {
+  outline: 3px solid #ffca64;
+  outline-offset: -3px;
+  box-shadow:
+    0 0 0 2px #103043,
+    0 0 0 4px #fff3c8;
+}
+#padStatus {
+  position: fixed;
+  z-index: 12;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b293b;
+  background: #92e2ca;
+  border-radius: 12px;
+  padding: 9px 15px;
+  pointer-events: none;
+}

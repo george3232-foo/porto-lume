@@ -9,17 +9,17 @@ Arrive at Centrale by train, walk through the market, collect the red R:TN and d
 | Checkpoint | State |
 | --- | --- |
 | Public showcase | [Waterfront showcase](https://george3232-foo.github.io/porto-lume/) · [`f3889d8`](https://github.com/george3232-foo/porto-lume/commit/f3889d810ea2917da858df4398d26a388a257268) |
-| Game progress | **27 December 2026: Phase 1 verified at `2bf5247` on `game/first-streets`; [Phase 2](#25-phase-2-living-waterfront) verified at `1ea402f` on `game/living-waterfront`. [Phase 3](#26-phase-3-city-expansion) verified at `6c03303` on `game/city-expansion`. [Phase 4](#27-phase-4-life-in-porto-lume) verified at `9d2d598` on `game/life-in-porto-lume`. [Phase 5](#28-phase-5-law-and-disorder) verified at `b019245` on `game/law-and-disorder`. [Phase 6](#29-phase-6-after-dark) verified at `520e1f8` on `game/after-dark`. On 28 December 2026, [Phase 7](#30-phase-7-beyond-the-city) was verified at `9d46e85` on `game/beyond-the-city`. [Phase 8](#31-phase-8-land-sea-and-air) was verified at `170b583` on `game/land-sea-and-air`. [Phase 9](#32-phase-9-under-the-sun) was verified on `game/under-the-sun`.** |
+| Game progress | **10 of 10 local releases verified, 28 December 2026.** [Complete Edition](#33-phase-10-complete-edition) on `game/complete-edition` includes all prior phases. [Play locally](http://localhost:5208/game/) · [Controls](README.md#complete-edition-controls-and-activities). |
 | Player choices | Switch between **first and third person** on foot and in vehicles. Combine **crime and city life**: story, combat, pursuits, honest work, exploration and ownership. |
-| Next milestone | **Phase 10: Complete Edition** · optimization, controller support, mobile refinement, achievements and additional activities. Start from the verified Phase 9 release. |
+| Follow-up checks | Physical gamepad input and vibration, sustained phone performance, battery use, heat and integrated GPU frame rates remain unverified. No further phase is scheduled. |
 | First playable route | Walk from Centrale to the harbour, enter the red hatchback, drive a connected street circuit, exit and continue on foot. Test both perspectives. |
-| Check before advancing | [Phase 9 acceptance criteria](#phase-9-acceptance-criteria) · [Ten-phase roadmap](#23-development-roadmap) |
+| Release evidence | [Phase 10 acceptance criteria](#phase-10-acceptance-criteria) · [Ten-phase roadmap and revisions](#23-development-roadmap) · `dist/qa/complete-edition/release.json` |
 
 ### What already exists
 
 - [The editable Blender project](R-TN%20Fleet.blend) contains the city, eleven vehicles, packed paint and studio cameras. Keep this single project file and the red car’s original reference pose.
 - [The Three.js showcase](web/) adds 70 pedestrians, two passenger coaches, boarding and alighting, responsive water, animated machinery and twelve camera views. Its 48-second transport cycle uses matching copies at the cut edges of the model. The local game uses connected streets, live traffic and collision detection.
-- [README](README.md) covers the running prototype, tests and deployment. [BUILD_PROMPT.md](BUILD_PROMPT.md) records the modelling and export work. The [authoring scripts](source/) and [viewer code](web/src/) are the starting materials.
+- [README](README.md) covers the local game, tests and deployment. [BUILD_PROMPT.md](BUILD_PROMPT.md) records the modelling and export work. The [authoring scripts](source/) and [viewer code](web/src/) are the starting materials.
 - Keep the public showcase available at its current URL. Develop the game on a separate branch. The game runs locally at `/game/`. Section 21 describes a possible future layout; the current viewer is in `web/`.
 
 ### Scope
@@ -69,7 +69,8 @@ World size, content counts and frame rates below are targets. Phase 1 includes b
 - [30. Phase 7: Beyond the City](#30-phase-7-beyond-the-city)
 - [31. Phase 8: Land, Sea and Air](#31-phase-8-land-sea-and-air)
 - [32. Phase 9: Under the Sun](#32-phase-9-under-the-sun)
-- [33. Preserving our current work](#33-preserving-our-current-work)
+- [33. Phase 10: Complete Edition](#33-phase-10-complete-edition)
+- [34. Preserving our current work](#34-preserving-our-current-work)
 
 ## 1. Game inspiration
 
@@ -108,7 +109,7 @@ The published waterfront sets the scale for the expansion.
 | Missions | None | 30+ story missions and repeatable activities |
 | Police | None | Five-level wanted system |
 
-These are proposed full-game targets. We'll expand district by district and measure performance throughout development.
+These figures describe the original expansion targets. For the features delivered and tested in each local release, see the [roadmap](#23-development-roadmap).
 
 ### Proposed world map
 
@@ -1237,22 +1238,22 @@ GitHub Pages can continue hosting the single-player game. Online multiplayer and
 
 ## 23. Development roadmap
 
-Build the game as a sequence of playable releases.
+All ten local releases passed their phase checks. The links lead to scope, measurements and remaining test limits for each release. The broader size and content figures in §2 are design targets.
 
-| Phase | Release | What becomes playable |
-|---|---|---|
-| **1** | **The First Streets** | Character movement, both camera perspectives, collision, red car driving, expanded waterfront |
-| **2** | **Living Waterfront** | Traffic AI, pedestrians, public transport, vehicle entry and exit |
-| **3** | **City Expansion** | Old town, suburbs, downtown, highway and larger road network |
-| **4** | **Life in Porto Lume** | Interiors, shops, money, employment, phone and saving |
-| **5** | **Law and Disorder** | Police, wanted system, combat, vehicle damage and emergency services |
-| **6** | **After Dark** | Dynamic time, weather, nightlife, sound and radio |
-| **7** | **Beyond the City** | Countryside, airport, mountains, farms and forests |
-| **8** | **Land, Sea and Air** | Boats, planes, helicopters, trains and heavy machinery |
-| **9** | **Under the Sun** | Story campaign, factions, heists, progression and multiple endings |
-| **10** | **Complete Edition** | Optimization, controller support, mobile refinement, achievements and additional activities |
+| Phase | Release | Playable scope | Local branch and revision |
+|---|---|---|---|
+| **1** | [The First Streets](#24-phase-1-the-first-streets) | Character movement, both camera perspectives, collision, red car driving, expanded waterfront | `game/first-streets` · `2bf5247` |
+| **2** | [Living Waterfront](#25-phase-2-living-waterfront) | Traffic AI, pedestrians, public transport, vehicle entry and exit | `game/living-waterfront` · `1ea402f` |
+| **3** | [City Expansion](#26-phase-3-city-expansion) | Old town, suburbs, downtown, highway and larger road network | `game/city-expansion` · `6c03303` |
+| **4** | [Life in Porto Lume](#27-phase-4-life-in-porto-lume) | Interiors, shops, money, employment, phone and saving | `game/life-in-porto-lume` · `9d2d598` |
+| **5** | [Law and Disorder](#28-phase-5-law-and-disorder) | Police, wanted system, combat, vehicle damage and emergency services | `game/law-and-disorder` · `b019245` |
+| **6** | [After Dark](#29-phase-6-after-dark) | Dynamic time, weather, nightlife, sound and radio | `game/after-dark` · `520e1f8` |
+| **7** | [Beyond the City](#30-phase-7-beyond-the-city) | Countryside, airport, mountains, farms and forests | `game/beyond-the-city` · `9d46e85` |
+| **8** | [Land, Sea and Air](#31-phase-8-land-sea-and-air) | Boats, planes, helicopters, trains and heavy machinery | `game/land-sea-and-air` · `170b583` |
+| **9** | [Under the Sun](#32-phase-9-under-the-sun) | Story campaign, factions, heists, progression and multiple endings | `game/under-the-sun` · `3c39782` |
+| **10** | [Complete Edition](#33-phase-10-complete-edition) | Optimization, controller support, mobile refinement, achievements and additional activities | `game/complete-edition` |
 
-Each release will be independently playable and testable.
+Each release has an independent offline ZIP under `dist/releases/`. The first six were verified on 27 December 2026 and the final four on 28 December 2026.
 
 ---
 
@@ -1645,7 +1646,48 @@ The 29 earlier Chromium exercises and two campaign exercises passed. The seven f
 
 ---
 
-## 33. Preserving our current work
+## 33. Phase 10: Complete Edition
+
+[Technical brief](PHASE_10_BUILD_PROMPT.md) · [Playing and controls](README.md#complete-edition-controls-and-activities) · local branch `game/complete-edition` from `3c39782`.
+
+### Phase 10 acceptance criteria
+
+- [x] Use the standard Gamepad mapping for driving, flight, looking, actions and menus. Check dead zones, held buttons, disconnect, reconnect and optional rumble with injected inputs.
+- [x] Save touch handedness and vibration preferences. Check both orientations, live rotation, simultaneous gestures and cancelled touches.
+- [x] Derive 22 achievements from permanent records. Check old saves, campaign replay, portable saves and browser reloads.
+- [x] Walk to the east quay and through Miraggio’s north door. Test fishing and five darts, failed attempts, scores, payouts, retries, interrupted play and wallet limits.
+- [x] Reduce triangle submissions without changing mesh detail, textures, camera, lighting or shadow geometry. Compare both paths within the same frame.
+- [x] Verify earlier modes, the production build, audio, both pages of the extracted package, preview downloads and all ten ZIPs. Preserve the public showcase and the original Blender and GLB files.
+
+### Phase 10 verification
+
+**Activities and saves.** The 60 Hz simulation walked both approaches against the world collision geometry. Play sets a route to the east rail (66, 15.6) or Club Miraggio (−254, −183). The world pauses while the activity runs. Fishing gives a 1.05-second bite window followed by a 12-second fight. The darts guides speed up with each throw. In Chromium, a 2.823 kg catch and five inner bulls took the wallet from €120 to €249. A reload during a round restored the venue without a payout.
+
+The v1 save adds `edition` after `campaign`: fish landed, best weight in grams, completed rounds, best score and inner bulls. The game derives awards from permanent progress including previous endings. Earlier save formats remain readable. Touch and vibration preferences stay in local browser storage.
+
+**Input.** The controller checks exercised the standard Xbox and PlayStation button layout, analogue triggers, stick dead zones, menus, driving, helicopter controls, activities, unplugging, held buttons on reconnect and unavailable or rejected vibration. Touch tests covered 360 × 640, 390 × 844, 412 × 915, all three landscape rotations, 840 × 546 and 1366 × 768. They included simultaneous steering and lift, pointer cancellation, a live rotation and a complete darts round. Chromium simulated gamepad input and touch. Physical controllers, rumble motors, integrated GPUs and phone frame rate, battery use and heat remain unverified.
+
+**Rendering.** The city checks scenery against both the camera and the light’s shadow volume. Large opaque, single-sided walls use two index ranges: a full list for shadows and a camera list that skips faces turned away from every eye position in the current cell. Cells span 12 m at the waterfront and 16 m in the city, with a 20 cm guard band. The extra index and plane data cost memory. The simulation verified 125,179 skipped back faces across four town views. The table compares the same frame with the optimization disabled and enabled at 840 × 546 on High.
+
+| View | Triangles before | Triangles after | Reduction | Draw calls after | Changed pixels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Centrale | 435,149 | 360,488 | 17.2% | 136 | 0 |
+| Helicopter over the city | 635,625 | 539,639 | 15.1% | 255 | 0 |
+| Bank | 242,058 | 223,575 | 7.6% | 119 | 0 |
+| Waterfront at night | 193,355 | 149,675 | 22.6% | 75 | 0 |
+| Bakery | 398,435 | 339,576 | 14.8% | 161 | 0 |
+| Valle Verde | 174,790 | 173,522 | 0.7% | 76 | 0 |
+| Bay from above | 148,370 | 98,052 | 33.9% | 37 | 0 |
+
+All 3,210,480 RGB pixels matched across the seven pairs. The separate Phase 9 captures used identical camera matrices, but four of those older frames differed (night 24,681 pixels, bakery 4,172, Valle 2,877 and bay 604). Only the paired renders within the same frame isolate the optimization from changes in the running world. A separate series of 16 short samples on the GTX 1650 measured about 60 FPS at 840 × 546 on High. These desktop measurements do not establish a frame rate on other devices.
+
+**Release.** All 35 production Chromium exercises passed, including the 31 from Phase 9. The full simulation, 30 stereo audio checks, strict TypeScript build, formatting and whitespace checks passed. Vite warns about the two chunks over 500 kB. The extracted `start.py` served the showcase, Fleet, campaign, achievements and fishing on loopback with no external resource requests. Both preview downloads matched the archive. All ten ZIPs passed integrity checks. The original GLB in every archive and the editable Blender file matched their recorded hashes.
+
+**Package:** `dist/releases/Porto-Lume-Complete-Edition.zip` · 20,533,628 bytes · SHA-256 `eb092835d312ece58c234ff387a05a5ccc7b30a7c1e5b5a916fb96ebf74347e3`. Evidence: `dist/qa/complete-edition/`.
+
+---
+
+## 34. Preserving our current work
 
 We'll keep the existing project accessible throughout development.
 
@@ -1653,7 +1695,7 @@ We'll keep the existing project accessible throughout development.
 |---|---|
 | **Original interactive showcase** | [Existing Porto Lume demo](https://george3232-foo.github.io/porto-lume/) |
 | **Source repository** | [GitHub — Porto Lume](https://github.com/george3232-foo/porto-lume) |
-| **Open-world game** | Local `/game/` on `game/under-the-sun` · previous versions on `game/land-sea-and-air`, `game/beyond-the-city`, `game/after-dark`, `game/law-and-disorder`, `game/life-in-porto-lume`, `game/city-expansion`, `game/living-waterfront` and `game/first-streets` |
+| **Open-world game** | Local `/game/` on `game/complete-edition` · [earlier branches](#23-development-roadmap) |
 | **Editable Blender project** | Existing `R-TN Fleet.blend` |
 
 Use a separate development branch for the game. Keep the current showcase as a stable release.
@@ -1670,4 +1712,4 @@ Imagine walking out of Hotel Aurora in first person during heavy rain, seeing th
 
 That is the experience I want us to build.
 
-The complete game is a substantial, multi-release undertaking. The local releases connect the waterfront to three inland neighbourhoods, a mountain pass, forest, farms and the international airport. They bring paid work, shopping, home ownership, pursuits, nightlife and vehicle duties to the same world. Pilots can now leave the airport, cross downtown and return by air.
+The ten local releases connect the waterfront to three inland neighbourhoods, a mountain pass, forest, farms and the international airport. They bring paid work, shopping, home ownership, pursuits, nightlife and vehicle duties to the same world. Pilots can now leave the airport, cross downtown and return by air.

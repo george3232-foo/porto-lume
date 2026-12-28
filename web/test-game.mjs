@@ -1,3 +1,4 @@
+import { checkEdition } from './scripts/edition-check.mjs';
 import { checkCampaign } from './scripts/campaign-check.mjs';
 import { checkFleet } from './scripts/fleet-check.mjs';
 import { checkTour, checkCountry, checkRuralCalls, checkCountryRigs } from './scripts/country-check.mjs';
@@ -887,3 +888,5 @@ checkTour({ w, red, drive, journey, law, resetForWork, player, ticks, walk, driv
 
 checkFleet({ w, dock, drive, journey, law, player, resetForWork, walk, ticks, driveTowards, brake, red });
 checkCampaign({ w, journey, law, player, drive, red, resetForWork, ticks, walk, driveTowards });
+
+checkEdition({ w, dock, journey, player, resetForWork, drive, law, walk });

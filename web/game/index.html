@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#102c3c" />
     <link rel="icon" href="../harbor.svg" />
-    <title>Under the Sun • Porto Lume · Phase 09 · The Harbour Campaign</title>
+    <title>Under the Sun • Porto Lume · Phase 10 · Complete Edition</title>
   </head>
   <body>
     <canvas id="playfield" tabindex="0" aria-label="Porto Lume game world"></canvas>
     <div id="splash">
       <div id="signature"><img src="../harbor.svg" alt="" /><span>PORTO LUME</span></div>
       <div class="titleblock">
-        <div class="kicker"><b></b> 09 &nbsp; / &nbsp; HARBOUR CAMPAIGN</div>
+        <div class="kicker"><b></b> 10 &nbsp; / &nbsp; COMPLETE EDITION</div>
         <h1>Under<br />the <em>Sun</em></h1>
-        <p>Who owns the waterfront?<br />Free roam · Phone &gt; Story</p>
+        <p>Eight chapters. Four endings.<br />Phone · Story &amp; Play</p>
         <div id="load">
           <div><i></i></div>
           <span>Opening Porto Lume</span>
@@ -75,10 +75,13 @@
           <svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="3" /></svg>
         </button>
       </div>
-      <button class="glass" id="mapdial" data-key="KeyM" aria-label="Open street map">
-        <canvas id="radar" width="384" height="384"></canvas>
-      </button>
-      <div id="readout"><b id="area"></b><span id="range"></span></div>
+      <div id="lowerHud">
+        <button class="glass" id="mapdial" data-key="KeyM" aria-label="Open street map">
+          <canvas id="radar" width="384" height="384"></canvas>
+        </button>
+        <div id="readout"><b id="area"></b><span id="range"></span></div>
+        <button id="use" class="gold" data-key="KeyF" hidden></button>
+      </div>
       <div id="tach" class="glass" hidden><span id="carname"></span><b id="kmh"></b> <small>KM/H</small></div>
       <div id="injury" hidden></div>
       <div id="equipment" class="glass" hidden>
@@ -92,7 +95,6 @@
       <div id="toast" role="status" hidden><strong></strong><span></span></div>
       <div id="panelKeys" class="glass"></div>
       <div id="hints" class="glass"></div>
-      <button id="use" class="gold" data-key="KeyF" hidden></button>
       <section id="dj" class="glass" hidden aria-label="DJ set">
         <header>
           <div><b>Miraggio</b> <span>120 BPM</span></div>
@@ -127,6 +129,19 @@
         <button id="beep" class="glass" data-key="KeyH">Horn</button>
       </div>
     </div>
+    <div id="padStatus" role="status" hidden></div>
+    <section id="leisure" role="dialog" aria-modal="true" aria-labelledby="sportName" hidden>
+      <div id="sportPanel">
+        <canvas id="sportScene" width="600" height="460" aria-label="Activity view"></canvas>
+        <div id="sportInfo">
+          <span id="sportPlace"></span>
+          <h2 id="sportName"></h2>
+          <div id="sportNote" role="status"></div>
+          <button id="sportAction" class="gold"></button><span id="sportGuide"></span>
+          <button id="sportLeave">Leave · Esc</button>
+        </div>
+      </div>
+    </section>
     <div id="wheel" role="dialog" aria-modal="true" aria-label="Equipment" hidden>
       <div id="wheelItems"></div>
       <button class="glass" data-key="Escape" id="closeGear">Back</button>
@@ -148,6 +163,11 @@
                 <path d="M2 15h20m-16 4h12M5 15a7 7 0 0 1 14 0M12 2v3M4 5l2 2m12 0 2-2" /></svg
               >Story
             </button>
+            <button id="pLeisure">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 4h8v6a4 4 0 1 1-8 0ZM8 6H3q0 6 5 6m8-6h5q0 6-5 6m-4 2v5m-5 1h10" /></svg
+              >Play
+            </button>
           </nav>
           <button id="pClose" aria-label="Close phone">
             <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -162,7 +182,7 @@
     </div>
     <div id="modal" hidden>
       <section id="menu" class="sheet">
-        <div class="kicker">PHASE 09 &nbsp; / &nbsp; HARBOUR CAMPAIGN</div>
+        <div class="kicker">PHASE 10 &nbsp; / &nbsp; COMPLETE EDITION</div>
         <h2>On a break</h2>
         <p id="progress"></p>
         <div class="outingHint" id="fleetHint">Phone &gt; Fleet · I for vehicle duties</div>

@@ -72,7 +72,7 @@ export function ruralVisibility(scene: T.Scene, sun: T.DirectionalLight) {
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const eye = cam.position;
     const rural = Math.abs(eye.x) > 304;
-    if (shadows && Math.abs(eye.x) > 72) {
+    if (shadows) {
       sun.updateMatrixWorld();
       sun.target.updateMatrixWorld();
       sun.shadow.updateMatrices(sun);
@@ -81,8 +81,8 @@ export function ruralVisibility(scene: T.Scene, sun: T.DirectionalLight) {
     const range = scene.fog instanceof T.FogExp2 ? Math.max(102, 2.45 / scene.fog.density) : 445;
     for (const { o, box } of city)
       o.visible =
-        !rural ||
-        (box.distanceToPoint(eye) < range && (frustum.intersectsBox(box) || !!shadow?.intersectsBox(box)));
+        (!rural || box.distanceToPoint(eye) < range) &&
+        (frustum.intersectsBox(box) || !!shadow?.intersectsBox(box));
     for (const compact of fields) compact(frustum, shadow);
   };
 }

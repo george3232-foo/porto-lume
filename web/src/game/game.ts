@@ -1,3 +1,9 @@
+import './edition.css';
+import { Gamepads, type Mode } from './gamepad';
+import { Settings } from './leisurePage';
+import { Recreation, nearby, venues } from './recreation';
+import { activityDisplay } from './activityDisplay';
+import { visibleFaces } from './visibleFaces';
 import { Campaign } from './campaign';
 import { carrying } from './plot';
 import './story.css';
@@ -120,6 +126,18 @@ async function launch() {
   load(0.83, 'Opening the mountain pass and airport');
   const country = buildCountry(w);
   const visibility = ruralVisibility(w.scene, light.sun);
+  const facing = ['town', 'fronts']
+    .map((name) => port.model.getObjectByName(name))
+    .filter((o): o is T.Mesh => o instanceof T.Mesh)
+    .map((o) => visibleFaces(o));
+  const walls: { mesh: T.Mesh; update: (position: T.Vector3) => void }[] = [];
+  w.scene.traverse((o) => {
+    if (!(o instanceof T.Mesh) || !o.userData.staticFaces) return;
+    const update = visibleFaces(o, 16);
+    if (update) walls.push({ mesh: o, update });
+  });
+  const screenFrustum = new T.Frustum(),
+    screenMatrix = new T.Matrix4();
   load(0.84, 'Opening the shops');
   await nextFrame();
   const life = createLife(w, port.fleet);
@@ -143,6 +161,7 @@ async function launch() {
   const after = new AfterDark(w, story, save, fx.note.bind(fx));
   const outing = new Outing(story, save);
   const campaign = new Campaign(story, save);
+  const recreation = new Recreation(story, save);
   const vessels = fleetScene(w, port);
   const operators = new Operators(
     story,
@@ -173,7 +192,7 @@ async function launch() {
   for (let i = 0; i < beatsPerSet; i++) $('markers').append(document.createElement('i'));
   const hud = new HUD(w, story, law);
   hud.show(false);
-  let state: 'title' | 'play' | 'pause' | 'map' | 'phone' | 'wheel' = 'title',
+  let state: Mode = 'title',
     fromPause = false;
   let visited = false,
     tick = 0,
@@ -224,6 +243,7 @@ async function launch() {
       outing: outing.snapshot(),
       fleet: structuredClone(operators.book),
       campaign: { ...campaign.r },
+      edition: { ...recreation.r },
     };
   }
   function checkpoint() {
@@ -238,6 +258,7 @@ async function launch() {
   function reload(slot: Save) {
     operators.reset(slot.fleet);
     campaign.reset(slot.campaign);
+    recreation.reset(slot.edition);
     $('toast').hidden = true;
     passage.reset();
     for (const c of drives.cars) {
@@ -275,6 +296,7 @@ async function launch() {
   function reset(free: boolean) {
     operators.reset();
     campaign.reset();
+    recreation.reset();
     $('toast').hidden = true;
     passage.reset();
     for (const car of drives.cars) park(car);
@@ -304,13 +326,15 @@ async function launch() {
     port.update(0);
     lastSave = 0;
   }
-  function show(next: 'title' | 'play' | 'pause' | 'map' | 'phone' | 'wheel') {
+  function show(next: Mode) {
     const play = next === 'play';
+    if (state === 'leisure' && next !== 'leisure') recreation.leave();
+    $('leisure').hidden = next !== 'leisure';
     state = next;
     last = 0;
     accumulator = 0;
     resetConfirm = false;
-    input.active = play;
+    input.active = play || next === 'leisure';
     hud.show(play);
     $('wheel').hidden = next !== 'wheel';
     if (next === 'wheel') wheel(law, selectGear);
@@ -366,10 +390,18 @@ async function launch() {
     const { x, z } = view.cam.position;
     port.model.visible = z > -394 && Math.hypot(Math.max(0, Math.abs(x) - 100), Math.max(0, -z - 25)) < 434;
     visibility(view.cam, renderer.shadowMap.enabled);
+    if (port.model.visible) for (const update of facing) update?.(view.cam.position);
   }
   function renderScene() {
     interiors.draw(view.cam.position, state === 'title' ? titleTime : story.clock);
     districts(view.cam.position.x, view.cam.position.z);
+    screenFrustum.setFromProjectionMatrix(
+      screenMatrix.multiplyMatrices(view.cam.projectionMatrix, view.cam.matrixWorldInverse),
+    );
+    for (const { mesh, update } of walls) {
+      if (mesh.visible && mesh.parent?.visible && screenFrustum.intersectsObject(mesh))
+        update(view.cam.position);
+    }
     renderer.render(w.scene, view.cam);
   }
   let intro = 0;
@@ -451,7 +483,40 @@ async function launch() {
     const p = player.target;
     return !p.car && p.x > 50 && p.x < 64 && p.z < -24 && p.z > -36 && p.y > 3;
   }
+  const settings = new Settings();
+  let statusUntil = 0;
+  const pads = new Gamepads(
+    input,
+    () => ({
+      mode: state,
+      driving: !!player.car,
+      operating: !!operators.active,
+      armed: law.combat.drawn && !operators.active && !player.car,
+    }),
+    (on) => {
+      document.body.classList.toggle('using-pad', on);
+      $('padStatus').textContent = on ? 'Gamepad · Phone → Play → Controls' : 'Gamepad disconnected';
+      $('padStatus').hidden = false;
+      statusUntil = performance.now() + 2800;
+    },
+  );
+  const sportDisplay = activityDisplay(recreation, input, () => show('play'));
+  function playSport() {
+    if (player.busy || !player.hero.grounded || passage.active || !recreation.begin(player.target))
+      return false;
+    show('leisure');
+    sportDisplay(after.reduced);
+    return true;
+  }
+  function sportTick(dt: number) {
+    const phase = recreation.round?.phase;
+    recreation.step(dt, input.down('Space', 'SportTouch'));
+    if (phase !== recreation.round?.phase) pads.pulse();
+  }
   const phone = new Phone({
+    settings,
+    playSport,
+    connected: () => pads.available,
     story,
     law,
     after,
@@ -500,6 +565,8 @@ async function launch() {
       if (campaign.canAct(player.target)) return 'Story · ' + campaign.current.speaker.split(' · ')[0];
       const prompt = law.prompt(player.target);
       if (prompt) return prompt;
+      const activity = nearby(player.target);
+      if (activity && recreation.available) return venues[activity].name;
       const stamp = outing.prompt(player.target);
       if (stamp) return stamp;
       const club = after.prompt(player.target);
@@ -556,6 +623,7 @@ async function launch() {
       if (after.mix) $('toast').hidden = true;
       return;
     }
+    if (playSport()) return;
     if (player.hero.grounded && operators.start(player.target)) {
       $('toast').hidden = true;
       input.reset();
@@ -647,6 +715,15 @@ async function launch() {
     }
   }
   input.act = (k) => {
+    if (state === 'leisure') {
+      if (k === 'Escape') show('play');
+      else if (k === 'Space' || k === 'KeyF' || k === 'Enter') {
+        recreation.action();
+        pads.pulse(0.24);
+        sportDisplay(after.reduced);
+      }
+      return;
+    }
     if (state === 'title') {
       if (k === 'Enter') start(false);
       return;
@@ -835,7 +912,13 @@ async function launch() {
     $('progress').textContent = 'Graphics paused. Restoring the city…';
   });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
+  addEventListener('blur', () => {
+    pads.cancel();
+    if (state === 'leisure') show('pause');
+  });
   document.addEventListener('visibilitychange', () => {
+    pads.cancel();
+    if (document.hidden && state === 'leisure') show('pause');
     last = 0;
     if (document.hidden && state === 'play') {
       if (intro) arrive();
@@ -870,7 +953,10 @@ async function launch() {
       );
     }
     visited = inside;
-    if (hit) fx.knock(0.43);
+    if (hit) {
+      fx.knock(0.43);
+      pads.pulse(0.65);
+    }
     if (respawn) recover(respawn);
 
     if (!passage.aboard && ((old && !player.busy) || story.clock - lastSave > 12)) save();
@@ -962,6 +1048,19 @@ async function launch() {
     const dt = last ? clamp((now - last) / 1000, 0, 0.16) : 0;
     last = now;
     try {
+      if (now > statusUntil && !$('padStatus').hidden) $('padStatus').hidden = true;
+      if (!document.hidden) {
+        pads.vibration = settings.vibration;
+        pads.update(dt);
+      }
+      if (!document.hidden && state === 'leisure') {
+        accumulator += dt;
+        while (accumulator >= 1 / 60) {
+          sportTick(1 / 60);
+          accumulator -= 1 / 60;
+        }
+        sportDisplay(after.reduced);
+      }
       if (!document.hidden && (state === 'play' || state === 'title')) {
         if (intro) {
           introduction(dt);
@@ -1049,6 +1148,9 @@ async function launch() {
         life,
         player,
         story,
+        recreation,
+        pads,
+        sportTick,
         law,
         view,
         hud,

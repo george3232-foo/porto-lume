@@ -1,3 +1,4 @@
+import { activityAt, nearby, venues, type Recreation } from './recreation';
 import type { Campaign } from './campaign';
 import { approachText, berthAt, boarding, type Operators } from './operators';
 import { berths } from './fleetTypes';
@@ -45,6 +46,7 @@ export class Journey {
   outing?: Outing;
   operators?: Operators;
   campaign?: Campaign;
+  recreation?: Recreation;
   closestCar(p: Target) {
     const available = this.cars.filter((c) => !this.law?.unavailable(c));
     return available.sort((a, b) => dist(a, p) - dist(b, p))[0] ?? null;
@@ -95,6 +97,7 @@ export class Journey {
   }
   get allowToggle() {
     return (
+      !this.recreation?.round &&
       !this.campaign?.active &&
       !this.operators?.active &&
       !this.outing?.r.active &&
@@ -119,6 +122,8 @@ export class Journey {
     if (this.campaign?.active && !this.wanted) return this.campaign.goal(p);
     if (this.outing?.r.active && !this.wanted) return this.outing.goal();
     if (this.manual && !this.wanted) {
+      const activity = activityAt(this.manual);
+      if (activity) return go(this.manual, venues[activity].hint, 1.27);
       const berth = berthAt(this.manual);
       if (berth) return go(this.manual, approachText(berth, p), 1.68);
       const landmark = countryStops.find((v) => dist(v.p, this.manual!) < 0.1);
@@ -140,7 +145,7 @@ export class Journey {
       );
     if (this.daily.shift) return workGoal(this.daily.shift, p, this.cars);
     if (!this.active)
-      return go(null, this.after?.tip(p) || 'Open Fleet on your phone to start a vehicle duty.');
+      return go(null, this.after?.tip(p) || 'Phone · Story for the campaign, Play for activities.');
     const car = this.cars[0],
       truck = this.cars[2];
     switch (this.chapter) {
@@ -314,21 +319,25 @@ export class Journey {
     const service = this.manual && serviceAt(this.manual);
     const miraggio = this.manual && dist(this.manual, club) < 0.1;
     const berth = berthAt(this.manual);
+    const activity = this.manual && activityAt(this.manual);
     const visit = this.manual && countryStops.find((d) => dist(this.manual!, d.p) < 0.1);
     if (
       this.manual &&
-      (berth
-        ? boarding(p) === berth
-        : visit
-          ? !p.car && dist(p, visit.p) < 1.95 && Math.abs(p.y - countryY(p.x, p.z)) < 0.55
-          : service || miraggio
-            ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
-            : platform < 0
-              ? dist(p, this.manual) < 4.5
-              : !p.car && canBoardAt(platform, p))
+      (activity
+        ? nearby(p) === activity
+        : berth
+          ? boarding(p) === berth
+          : visit
+            ? !p.car && dist(p, visit.p) < 1.95 && Math.abs(p.y - countryY(p.x, p.z)) < 0.55
+            : service || miraggio
+              ? !p.car && p.y < 0.5 && dist(p, this.manual) < 1.6
+              : platform < 0
+                ? dist(p, this.manual) < 4.5
+                : !p.car && canBoardAt(platform, p))
     ) {
       this.manual = null;
-      if (berth)
+      if (activity) this.say({ title: venues[activity].name, body: 'Use the gold action button to play.' });
+      else if (berth)
         this.say({
           title: berths[berth].name,
           body: 'Use the action button to begin. Open Fleet for controls.',

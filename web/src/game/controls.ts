@@ -3,6 +3,9 @@ import { clamp } from './spatial';
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export class Input {
   held = new Set<string>();
+  padHeld = new Set<string>();
+  padX = 0;
+  padY = 0;
   yaw = 0;
   pitch = -0.12;
   aimed = 0;
@@ -21,6 +24,8 @@ export class Input {
       nub = $('nub');
     const release = () => {
       this.held.clear();
+      this.padHeld.clear();
+      this.padX = this.padY = 0;
       buttons.clear();
       look = joy = -1;
       this.stickX = this.stickY = 0;
@@ -156,12 +161,20 @@ export class Input {
     this.reset();
   }
   down(...keys: string[]) {
-    return keys.some((k) => this.held.has(k));
+    return keys.some((k) => this.held.has(k) || this.padHeld.has(k));
   }
   get forward() {
-    return clamp(+this.down('KeyW', 'ArrowUp') - +this.down('KeyS', 'ArrowDown') + this.stickY, -1, 1);
+    return clamp(
+      +this.down('KeyW', 'ArrowUp') - +this.down('KeyS', 'ArrowDown') + this.stickY + this.padY,
+      -1,
+      1,
+    );
   }
   get right() {
-    return clamp(+this.down('KeyD', 'ArrowRight') - +this.down('KeyA', 'ArrowLeft') + this.stickX, -1, 1);
+    return clamp(
+      +this.down('KeyD', 'ArrowRight') - +this.down('KeyA', 'ArrowLeft') + this.stickX + this.padX,
+      -1,
+      1,
+    );
   }
 }

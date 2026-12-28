@@ -1,3 +1,4 @@
+import { validEdition, type EditionRecord } from './recreation';
 import { validCampaign } from './campaign';
 import type { CampaignRecord } from './plot';
 import { validFleet, type FleetRecord } from './operators';
@@ -17,6 +18,7 @@ export interface Save {
   outing?: OutingRecord;
   fleet?: FleetRecord;
   campaign?: CampaignRecord;
+  edition?: EditionRecord;
   saved: number;
   hero: Pose;
   seat: number;
@@ -31,7 +33,8 @@ const lawFields = [...extended, 'order'];
 const nightFields = [...lawFields, 'after'];
 const countryFields = [...nightFields, 'outing'];
 const fleetFields = [...countryFields, 'fleet'];
-const latest = [...fleetFields, 'campaign'];
+const storyFields = [...fleetFields, 'campaign'];
+const latest = [...storyFields, 'edition'];
 const poseFields = ['x', 'y', 'z', 'yaw'];
 const carFields = [...poseFields, 'id', 'lights', 'distance'];
 const lastPart = [1, 0, 2, 10, 1, 0];
@@ -112,6 +115,7 @@ export function validGame(v: unknown): v is Save {
       !fields(v, nightFields) &&
       !fields(v, countryFields) &&
       !fields(v, fleetFields) &&
+      !fields(v, storyFields) &&
       !fields(v, latest)) ||
     v.version !== 1 ||
     !between(v.saved, 1, 8.64e15) ||
@@ -125,6 +129,7 @@ export function validGame(v: unknown): v is Save {
     Reflect.ownKeys(v.cars).length !== PARK.length + 1
   )
     return false;
+  if ('edition' in v && !validEdition(v.edition)) return false;
   if ('after' in v && !validAfter(v.after)) return false;
   if ('fleet' in v && !validFleet(v.fleet)) return false;
   if ('campaign' in v) {

@@ -6,9 +6,9 @@ A working harbour in miniature, built in Blender and animated in Three.js. Ride 
 
 [![Blender render of Porto Lume, with the harbour in front, the tramway through the centre and the elevated railway behind the market](.github/porto-lume.webp)](https://george3232-foo.github.io/porto-lume/)
 
-## Under the Sun · The harbour campaign
+## Under the Sun · Complete Edition
 
-**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 9 brief](PHASE_9_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
+**[Play locally](http://localhost:5208/game/)** · [Local offline ZIP](http://localhost:5208/Porto-Lume-ThreeJS.zip) · [Phase 10 brief](PHASE_10_BUILD_PROMPT.md) · [Phase 9 brief](PHASE_9_BUILD_PROMPT.md) · [Development roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap)
 
 The local build includes the original showcase at `/` and the game at `/game/`. The GitHub Pages links above refer to the published showcase. Run the local build as described below. To play from the extracted ZIP, start `start.py` and choose **View settings → Play Under the Sun**. The launcher uses loopback port 5210 when available.
 
@@ -22,11 +22,38 @@ Start the story on Platform 1 at Centrale. At the gold arrow, turn right, descen
 | F or E | Interact, collect, deliver, shop, board, eat or rest |
 | L / H | Lights / horn |
 | P / M / Esc | Phone / maps / back or pause |
+| Z / Phone → Play | Harbour campaign / fishing, darts, awards and control preferences |
 | I / Q and X / Space / Shift during duties | Fleet / raise and lower / tool or guidance / brake |
 | O / R in the map / 1–4 in Region | Outings / regional map / select destination |
 | N / T / Y | After Dark / next station / radio off |
 
-On a touchscreen, steer with the left stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+On a touchscreen, steer with the on-screen stick and drag the scene to look. Tap the minimap for directions. The action button changes with your surroundings. Low, Medium and High settings change screen resolution and shadows; the GLB textures keep their authored sizes. The game uses sRGB output and no tone mapping, with PCFSoft shadows at Medium and High.
+
+### Complete Edition controls and activities
+
+In **Free roam**, open **Phone → Play**, pick an activity and choose **Set GPS**. Follow the gold route, step into the ring on foot and press **F/E**. Finish any current job or suspend the campaign first. Use **Space**, the on-screen action button or **A / Cross** to play. Press **Esc** or **B / Circle** to leave. The game saves your payment and records when you finish. If you leave or reload during a round, you can start again at the venue without receiving a partial payment.
+
+- **Breakwater fishing · East quay.** Cast at the sea rail. Wait for **Hook now!** before striking, then hold to reel. Release in short bursts to keep the line from snapping. You have 12 seconds to land the fish. Heavier catches pay more.
+- **Five darts · Club Miraggio.** Enter through the north door and walk to the centre. Start the round. For each dart, lock the horizontal position, then choose the height to throw. The thin inner ring triples the number and the outer ring doubles it. A treble 20 scores 60; the outer and inner bulls score 25 and 50. Earn €1 per three points over five darts.
+- **View awards** shows all 22 achievements, their requirements and your progress. Earlier saves get credit for the records they contain. Replaying the campaign keeps your previous endings.
+- **Controls** lets you move the touch stick to either side and toggle vibration. The map, pedals and action buttons move with the layout. These preferences stay on the device, separate from your portable save.
+
+Use a standard-mapped controller on localhost or HTTPS. Press a button to connect, then release the controls. Let go after changing screens, too. Disconnecting the active controller during ordinary play pauses the game. Some browsers restrict controllers on plain HTTP over Wi-Fi; touch remains available.
+
+| Xbox / PlayStation | Action |
+| --- | --- |
+| Left / right stick | Move or steer / look |
+| RT, LT / R2, L2 | Accelerate, brake or reverse; attack and aim with gear drawn |
+| A / Cross | Select, interact, enter or exit, cast, reel or throw |
+| B / Circle | Back, sprint or brake |
+| X / Square | Jump, handbrake, use tool or tap the beat |
+| Y / Triangle | Change perspective |
+| LB, RB / L1, R1 | Lower and raise on duties; horn and lights in a car; cover and dodge on foot |
+| D-pad ↑ / ↓ | Phone / equipment wheel on foot or next station in a vehicle |
+| D-pad ← / → | Story / Fleet; reload / guard with gear drawn |
+| L3 / R3 | Centre view / look back |
+| Menu / Options · View / Create | Pause · map |
+| D-pad or left stick in menus | Move focus; left and right adjust the volume slider |
 
 ### Under the Sun · the harbour campaign
 
@@ -153,6 +180,8 @@ Open **M → Transit** or tap the minimap and choose **Transit**. Select a stop 
 
 ### Verification
 
+[Complete Edition checks](OPEN_WORLD_PLAN.md#phase-10-verification) cover 35 Chromium exercises, 30 audio scenarios and seven same-frame rendering comparisons. All seven views submitted fewer triangles and matched pixel for pixel. Controller and touch checks used emulation. The extracted launcher ran both pages without external resources. Local archive: `dist/releases/Porto-Lume-Complete-Edition.zip` · 20,533,628 bytes · SHA-256 `eb092835d312ece58c234ff387a05a5ccc7b30a7c1e5b5a916fb96ebf74347e3`.
+
 [Under the Sun checks](OPEN_WORLD_PLAN.md#phase-9-verification) cover all four crews and outcomes, 210 save round trips, the continuous Costa drive, 31 browser exercises and offline startup. Local archive: `dist/releases/Porto-Lume-Under-the-Sun.zip` (20,522,608 bytes, SHA-256 `80ee9f64f51499be97889f19f4a112fdace3822904b7b8db18acf87e45e38105`).
 
 [Land, Sea and Air checks](OPEN_WORLD_PLAN.md#phase-8-verification) cover all six duties on a continuous trip, 29 Chromium exercises and 30 stereo audio scenarios. The independent archive is `dist/releases/Porto-Lume-Land-Sea-and-Air.zip` (20,513,841 bytes, SHA-256 `b8c03313d821040b87574e187f680cc0c732eb78bfad9eed9fe56094de6e1438`).
@@ -180,6 +209,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 ## Downloads
 
+- **[Complete Edition ZIP on the local preview](http://localhost:5208/Porto-Lume-ThreeJS.zip)** — includes the game and showcase. Extract the ZIP and run `python3 start.py` (Windows: `py start.py`).
 - **[Public showcase ZIP](https://george3232-foo.github.io/porto-lume/Porto-Lume-ThreeJS.zip)** — extract and run `python3 start.py` (Windows: `py start.py`) to open a local copy. All assets and fonts are included. Press Ctrl+C in the terminal to stop the server.
 - **[Editable Blender scene](https://github.com/george3232-foo/porto-lume/raw/refs/heads/main/R-TN%20Fleet.blend)** — the static city, all eleven vehicles, four packed textures and the studio cameras. Created with Angelo / Blender 5.3.1. [Full-size Cycles render](Porto%20Lume.png) (3400 × 2500).
 - **[Base model (GLB)](https://george3232-foo.github.io/porto-lume/Porto-Lume.glb)** — Y-up, metres, with the paint embedded. The web app adds the coaches, moving passengers, drivers, traffic and water effects at runtime.
@@ -188,7 +218,7 @@ Use a WebGL 2 browser. The first visit loads a 30.9 MB model with its painted te
 
 Use Node.js 24 with npm. The packaging step also uses Python 3. The exported assets are included, so the web build runs independently of Blender.
 
-For the harbour campaign, run these commands in the local `game/under-the-sun` checkout. The public `main` branch contains the showcase.
+For the complete game, run these commands in the local `game/complete-edition` checkout. The public `main` branch contains the showcase.
 
 ```sh
 cd web
@@ -209,7 +239,7 @@ The build writes the site and downloadable ZIP to `web/dist/`. The [Pages workfl
 
 ## Open-world game plan
 
-[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 9 checklist](OPEN_WORLD_PLAN.md#phase-9-acceptance-criteria). Start with **Resume here** for the latest progress.
+[Porto Lume: Under the Sun](OPEN_WORLD_PLAN.md) records the design, [ten-phase roadmap](OPEN_WORLD_PLAN.md#23-development-roadmap) and [Phase 10 checklist](OPEN_WORLD_PLAN.md#phase-10-acceptance-criteria). Start with **Resume here** for the latest progress.
 
 ## How it works
 

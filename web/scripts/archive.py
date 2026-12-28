@@ -11,7 +11,7 @@ with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) a
             html=path.read_text();html='\n'.join(line for line in html.splitlines() if 'Porto-Lume-ThreeJS.zip' not in line);z.writestr('Porto Lume/index.html',html)
         else:z.write(path,'Porto Lume/'+path.relative_to(out).as_posix())
     z.write(root/'scripts'/'start.py','Porto Lume/start.py')
-    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Harbour Campaign
+    z.writestr('Porto Lume/Read me.txt','''PORTO LUME  /  Under the Sun  /  Complete Edition
 
 Unzip first. Run python3 start.py in this folder (Windows: py start.py).
 A local-only server opens the city in your browser. Stop it with Ctrl+C.
@@ -27,6 +27,19 @@ F / E or the gold action button waits for or boards a bus or tram. A ticket
 costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
+
+Complete Edition  /  Phase 10
+Choose Free roam and open Phone > Play. Find Breakwater fishing or Five darts,
+select GPS, walk to the gold ring and press F/E. Use Space, A/Cross or touch.
+Tap to cast. When the float dips, strike and hold in short bursts to reel in.
+In darts, stop the horizontal guide and then the vertical one. Throw five darts.
+Play also holds achievements, controller help, vibration and touch handedness.
+On localhost or HTTPS, press a button on a standard Xbox or PlayStation pad.
+Release all controls after menu changes. Left stick moves, right looks, triggers
+drive and reverse. A/Cross interacts, X/Square uses tools, Y/Triangle changes
+view, B/Circle sprints or brakes. Bumpers lower/raise. D-pad up opens Phone.
+Use the D-pad to move through menus and A/Cross to select. B/Circle goes back.
+Menu/Options pauses. View/Create opens the map. Hardware support varies.
 
 Under the Sun  /  Phase 09
 Choose Free roam > Phone > Story (Z), or finish the five opening jobs.

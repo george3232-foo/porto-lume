@@ -1,3 +1,5 @@
+import { leisurePage, padPage, trophies, type Settings } from './leisurePage';
+import { sports, nearby, type Sport } from './recreation';
 import { casePage } from './casePage';
 import './phone.css';
 import { fleetPage } from './fleetPanel';
@@ -63,6 +65,9 @@ const dispatchTitles = {
 };
 type DispatchPage = keyof typeof dispatchTitles;
 interface Bridge {
+  settings: Settings;
+  playSport(): boolean;
+  connected(): boolean;
   outing: Outing;
   after: AfterDark;
   law: Law;
@@ -78,7 +83,18 @@ interface Bridge {
   capture(): HTMLCanvasElement;
 }
 type Screen =
-  'case' | 'operators' | 'outings' | 'home' | 'counter' | 'confirm' | DispatchPage | NightPage | App;
+  | 'awards'
+  | 'padHelp'
+  | 'leisure'
+  | 'case'
+  | 'operators'
+  | 'outings'
+  | 'home'
+  | 'counter'
+  | 'confirm'
+  | DispatchPage
+  | NightPage
+  | App;
 const page = $('apps');
 const card = (title: string, description = '', badge = '') =>
   `<div class="app-row"><div><b>${title}</b>${description ? `<small>${description}</small>` : ''}</div>${badge ? `<strong>${badge}</strong>` : ''}</div>`;
@@ -123,6 +139,7 @@ export class Phone {
       return v ? locations[v].name : placeName(p.x, p.z);
     });
     $('pClose').onclick = () => bridge.play();
+    $('pLeisure').onclick = () => this.render('leisure');
     $('pStory').onclick = () => this.openStory();
     $('pHome').onclick = () => this.render('home');
     $('pBack').onclick = () => this.back();
@@ -185,6 +202,10 @@ export class Phone {
     }
     if (this.pending) {
       this.render(this.pending.back);
+      return;
+    }
+    if (this.screen === 'awards' || this.screen === 'padHelp') {
+      this.render('leisure');
       return;
     }
     if (this.screen === 'home' || this.screen === 'counter') this.bridge.play();
@@ -388,7 +409,11 @@ export class Phone {
       const { job, leg } = d.shift,
         o = offers[job];
       return (
-        lead(o.employer, o.name, `${cash(o.pay)} on completion · Stop ${leg + 1} of ${o.stops.length}`) +
+        lead(
+          o.employer,
+          o.name,
+          `${cash(o.pay + (s.campaign?.bonus(job) ?? 0))} on completion · Stop ${leg + 1} of ${o.stops.length}`,
+        ) +
         o.stops
           .map(
             (stop, i) =>
@@ -414,7 +439,7 @@ export class Phone {
       offers
         .map(
           (o, i) =>
-            `<section class="app-panel">${card(o.name, o.brief, cash(o.pay))}${free ? btn('take:' + i, 'Accept shift', 'mint') : ''}</section>`,
+            `<section class="app-panel">${card(o.name, o.brief, cash(o.pay + (s.campaign?.bonus(i) ?? 0)))}${free ? btn('take:' + i, 'Accept shift', 'mint') : ''}</section>`,
         )
         .join('')
     );
@@ -563,6 +588,12 @@ export class Phone {
     if (screen in nightTitles)
       return nightPhone(screen as NightPage, this.bridge.after, Math.round(dist(this.bridge.target(), club)));
     switch (screen) {
+      case 'leisure':
+        return leisurePage(s, this.bridge.target(), this.bridge.riding());
+      case 'awards':
+        return trophies(s);
+      case 'padHelp':
+        return padPage(this.bridge.settings, this.bridge.connected());
       case 'case':
         return casePage(s, this.bridge.target(), this.bridge.riding());
       case 'operators':
@@ -668,17 +699,23 @@ export class Phone {
         ? locations[this.shop!].name
         : next === 'confirm'
           ? 'Confirm'
-          : next === 'case'
-            ? 'Under the Sun'
-            : next === 'operators'
-              ? 'Fleet'
-              : next === 'outings'
-                ? 'Outings'
-                : next in nightTitles
-                  ? nightTitles[next as NightPage]
-                  : next in dispatchTitles
-                    ? dispatchTitles[next as DispatchPage]
-                    : apps[next as App][0];
+          : next === 'leisure'
+            ? 'Play'
+            : next === 'awards'
+              ? 'Achievements'
+              : next === 'padHelp'
+                ? 'Controls'
+                : next === 'case'
+                  ? 'Under the Sun'
+                  : next === 'operators'
+                    ? 'Fleet'
+                    : next === 'outings'
+                      ? 'Outings'
+                      : next in nightTitles
+                        ? nightTitles[next as NightPage]
+                        : next in dispatchTitles
+                          ? dispatchTitles[next as DispatchPage]
+                          : apps[next as App][0];
     $('pClose').setAttribute('aria-label', counter ? 'Back to street' : 'Close phone');
     $('pAlert').textContent = notice;
     const host = document.createElement('div');
@@ -755,6 +792,25 @@ export class Phone {
       { story: s, saves, law, after, outing } = this.bridge,
       d = s.daily;
     switch (op) {
+      case 'padHelp':
+      case 'awards':
+        this.render(op);
+        break;
+      case 'handed':
+        this.bridge.settings.toggle('mirrored');
+        this.render('padHelp');
+        break;
+      case 'buzz':
+        this.bridge.settings.toggle('vibration');
+        this.render('padHelp');
+        break;
+      case 'sport': {
+        if (this.screen !== 'leisure' || !sports.includes(arg as Sport) || this.bridge.riding()) break;
+        if (nearby(this.bridge.target()) === arg) this.bridge.playSport();
+        else if (s.recreation?.gps(arg as Sport)) this.bridge.play();
+        else this.render('leisure', 'Finish your current activity first.');
+        break;
+      }
       case 'street':
         this.bridge.play();
         break;
