@@ -52,7 +52,14 @@ export function umbrellas(scene: T.Scene, w?: StreetsWorld) {
   const handle = new T.Object3D(),
     tint = new T.Color();
   function exposed(p: Visitor, c: Climate) {
-    if (p.tennis || c.rain < 0.1 + (p.id % 8) * 0.045 || mesh.count >= mesh.instanceMatrix.count) return false;
+    if (
+      p.tennis ||
+      p.vendor ||
+      p.dog ||
+      c.rain < 0.1 + (p.id % 8) * 0.045 ||
+      mesh.count >= mesh.instanceMatrix.count
+    )
+      return false;
     // Stop passengers put umbrellas away before approaching the narrow door.
     if (p.id >= 180 && p.id < 200 && (p.walk > 0 || (p.x === 6.7 && p.z > 6))) return false;
     return !w?.staticBlocked(p.x, p.z, 0.18, p.y + 1.85, p.y + 7);

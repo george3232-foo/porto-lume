@@ -289,7 +289,13 @@ export class Law {
   }
   private witnesses(p: Target) {
     let witnessed = false;
-    for (const crowd of [this.life.residents, this.life.locals.people, this.life.plazas.people])
+    this.life.street.update(this.s.clock, p);
+    for (const crowd of [
+      this.life.residents,
+      this.life.locals.people,
+      this.life.plazas.people,
+      this.life.street.people,
+    ])
       for (const a of crowd) {
         if (dist(a, p) > 22 || Math.abs(a.y - p.y) > 3 || !clearView(this.w, a, p)) continue;
         a.alarm = 1.85;

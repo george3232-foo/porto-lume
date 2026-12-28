@@ -1,4 +1,5 @@
 import { shell } from './shells';
+import type { StreetBlock } from './streetLayout';
 import type { World } from './layout';
 import type { Block } from './region';
 import type { Masonry } from './cityMesh';
@@ -127,7 +128,7 @@ const streets: House[][] = [
   ],
 ];
 
-export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
+export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry, street: StreetBlock) {
   const lot = b.i + 9 * b.j;
   function frame(x = 0, z = 0, s = 0) {
     m.frame(x, z, s);
@@ -265,6 +266,7 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
         const u = (i + 0.5 - n / 2) * pitch,
           seed = i + 3 * s + shop + lot;
         if (i === door && (s + front) % 2 === 0) {
+          street.bay(cx, cz, s, u, pitch, 'door');
           if (!(open && main)) {
             m.panel(u, 0.12, 0.035, 2.03, 3, cream);
             m.panel(u, 0.12, 0.052, 1.7, 2.84, ink);
@@ -284,6 +286,7 @@ export function buildOldTown(w: World, b: Block, m: Masonry, fine: Masonry) {
           fine.box(u, 0.27, 0.09, pitch - 0.59, 0.13, 0.27, cream);
           if (!arcade) awning(u, pitch - 0.5, enamel[retail % 8]);
         } else {
+          street.bay(cx, cz, s, u, pitch, 'window', seed % 6 === 0);
           m.panel(u, 0.96, 0.04, 1.58, 1.98, white, windowArt(4 + shade));
           fine.box(u, 0.84, 0.07, 1.79, 0.13, 0.26, cream);
           fine.panel(u, 2.99, 0.048, 1.8, 0.15, cream);

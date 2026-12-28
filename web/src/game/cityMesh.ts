@@ -6,6 +6,7 @@ const colors = new Map<number, T.Color>();
 // Reuse the staging arrays across lots. All coordinates are relative to the
 // block centre, so Three can use the same local origin for detail LODs.
 export class Masonry {
+  constructor(private solidTile: Tile = paper) {}
   private p = new Float32Array(60000 * 3);
   private n = new Int8Array(60000 * 3);
   private c = new Uint8Array(60000 * 3);
@@ -13,6 +14,12 @@ export class Masonry {
   private indices = new Uint16Array(90000);
   private v = 0;
   private count = 0;
+  get usedVertices() {
+    return this.v;
+  }
+  get usedIndices() {
+    return this.count;
+  }
   private x = 0;
   private z = 0;
   private sin = 0;
@@ -23,7 +30,7 @@ export class Masonry {
     this.sin = [0, 1, 0, -1][side];
     this.cos = [1, 0, -1, 0][side];
   }
-  face(color: number, a: Point, b: Point, c: Point, d?: Point, t: Tile = paper) {
+  face(color: number, a: Point, b: Point, c: Point, d?: Point, t: Tile = this.solidTile) {
     const ax = b[0] - a[0],
       ay = b[1] - a[1],
       az = b[2] - a[2];

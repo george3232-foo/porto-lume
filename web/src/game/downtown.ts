@@ -1,4 +1,5 @@
 import { shell } from './shells';
+import type { StreetBlock } from './streetLayout';
 import type { World } from './layout';
 import type { Block } from './region';
 import type { Masonry } from './cityMesh';
@@ -127,7 +128,7 @@ function lettering(m: Masonry) {
   });
 }
 
-export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
+export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry, street: StreetBlock) {
   const id = (b.j - 2) * 9 + b.i,
     aurora = id === 14;
   function frame(x = 0, z = 0, side = 0) {
@@ -162,6 +163,7 @@ export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
         pitch = span / count,
         store = retailers[(seed + side * 3) % retailers.length];
       const main = aurora && side === 0;
+      street.keep(cx, cz, side, 3.6, 6.5);
       m.panel(0, 4.76, 1.92, span + 3.8, 1.04, style === 3 ? clay : green);
       for (let k = 0; k < count; k++) {
         const a = pitch * (k - (count - 1) / 2),
@@ -196,6 +198,8 @@ export function buildDowntown(w: World, b: Block, m: Masonry, fine: Masonry) {
       // Continue the arcade around each corner without doubling the corner piers.
       for (let k = 0; k <= count; k++) {
         const a = k * pitch - span / 2;
+        if (!main && k > 0 && k < count && Math.abs(a) > pitch * 0.51)
+          street.bay(cx + nx * 2.115, cz + nz * 2.115, side, a, pitch, 'pier');
         m.box(a, 0.12, 1.89, 0.45, 4.08, 0.45, plaster);
         fine.box(a, 0.12, 1.89, 0.58, 0.43, 0.58, ink);
         fine.box(a, 0.55, 1.89, 0.51, 0.08, 0.51, brass);

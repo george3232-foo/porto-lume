@@ -12,6 +12,8 @@ import { BusSchedule, tramPosition, tramService, platforms } from './services';
 import { createRegionalLife, cruiseFactor, regionalPatrol } from './regionalLife';
 import { route as directions } from './navigation';
 import { makeStreetCast } from './lifeArt';
+import type { StreetMap } from './streetLayout';
+import { createStreetLife } from './streetLife';
 
 const { sin, cos, PI, abs, min, max, hypot, sqrt } = Math;
 const clamp = (x: number, r: number) => max(-r, min(x, r));
@@ -120,7 +122,7 @@ function motor(id: number, x: number, z: number, yaw: number): Motor {
   };
 }
 
-export function createLife(w: StreetsWorld, fleet: T.Group[]) {
+export function createLife(w: StreetsWorld, fleet: T.Group[], map: StreetMap) {
   const traffic: Motor[] = [],
     walkers: ReturnType<typeof makeWalker>[] = [];
   const tram = w.tram,
@@ -160,6 +162,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     locals = createResidents(w),
     doors = tramDoors(fleet[7]);
   const plazas = plazaVisitors();
+  const street = createStreetLife(w, map);
   const cast: Resident[] = [];
   function makeWalker(id: number, x: number, z: number, horizontal: boolean, lo: number, hi: number) {
     const dir = id % 2 ? 1 : -1;
@@ -190,6 +193,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     waterfront.length = 0;
     tick = 0;
     locals.reset();
+    street.reset();
     cop = goal = lastSeen = eye = undefined;
     visible = false;
     nextPlan = cool = previousSpeed = 0;
@@ -686,6 +690,7 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
     waterfront,
     regional,
     residents: walkers,
+    street,
     plazas,
     commuters,
     bus,
@@ -702,8 +707,10 @@ export function createLife(w: StreetsWorld, fleet: T.Group[]) {
 
       cast.length = 0;
       if (eye) plazas.update(t, eye);
-      cast.push(...walkers, ...locals.people, ...commuters(t, service), ...plazas.people);
-      art(traffic, cast, focus ?? eye ?? PARK[0], t, hideBus);
+      const listener = focus ?? eye ?? PARK[0];
+      street.update(t, listener);
+      cast.push(...walkers, ...locals.people, ...commuters(t, service), ...plazas.people, ...street.people);
+      art(traffic, cast, listener, t, hideBus, street.parked);
     },
   };
 }

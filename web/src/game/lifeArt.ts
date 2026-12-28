@@ -1,3 +1,4 @@
+import { coaches, carStyle } from './roadCars';
 import * as T from 'three';
 import { umbrellas } from './umbrellas';
 import type { StreetsWorld } from './spatial';
@@ -6,10 +7,8 @@ import type { Motor, Resident } from './life';
 import { rallyBall, type Visitor } from './visitors';
 import type { Spot } from './layout';
 
-const paints = [0xd6553b, 0xf6bc3c, 0x72b9b2, 0x355077, 0xffecc7, 0x8aa56a, 0x81394a, 0x4586a7];
 const shirts = [0xcc5640, 0x1f8290, 0xffce57, 0xf7eee0, 0x458ca9, 0xdd8862, 0x657955];
 const navy = 0x203346,
-  glass = 0x284962,
   ivory = 0xfff3cc,
   black = 0x17202b;
 
@@ -69,6 +68,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
   });
   scene.add(bus);
   const board = busDoors(bus);
+  const bodies = coaches(scene);
   const mat = new T.MeshLambertMaterial({ flatShading: true });
   function batch(g: T.BufferGeometry, n: number, m: T.Material = mat) {
     const b = new T.InstancedMesh(g, m, n);
@@ -81,9 +81,9 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     return b;
   }
   const cube = new T.BoxGeometry(),
-    boxes = batch(cube, 4608),
-    round = batch(new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateZ(Math.PI / 2), 576),
-    lamps = batch(cube, 300, new T.MeshBasicMaterial({ toneMapped: false }));
+    boxes = batch(cube, 12288),
+    round = batch(new T.CylinderGeometry(0.5, 0.5, 1, 32).rotateZ(Math.PI / 2), 1600),
+    lamps = batch(cube, 560, new T.MeshBasicMaterial({ toneMapped: false }));
   boxes.name = 'Street life • bodies';
   round.name = 'Street life • wheels';
   lamps.name = 'Street life • lamps';
@@ -123,7 +123,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     b.setMatrixAt(b.count, matrix);
     b.setColorAt(b.count++, tint.setHex(color));
   }
-  function vehicle(c: Motor, t: number, near: boolean) {
+  function vehicle(c: Motor, near: boolean, parked = false) {
     if (c.id === 0) {
       bus.visible = true;
       board(c.doors ?? 0);
@@ -134,79 +134,60 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     }
     root.position.set(c.x, c.y, c.z);
     root.rotation.set(c.pitch ?? 0, -c.yaw, c.bank ?? 0, 'YXZ');
-    root.scale.setScalar(1);
+    // Mirrors and wheel trim must fit inside the same 1.79 m as the collider.
+    root.scale.set(0.95, 1, 1);
     root.updateMatrix();
-    if (lights.visible) lights.setMatrixAt(lights.count++, root.matrix);
-    const patrol = c.police,
-      taxi = c.id >= 25 && c.id % 7 === 0,
-      paint = patrol ? 0x195698 : taxi ? 0xffbc35 : paints[c.id % 8],
-      wagon = !patrol && c.id % 3 === 1;
-    const high = wagon ? 1.58 : 1.42,
-      rear = wagon ? 1.53 : 1.07;
-    part(black, 0, 0.34, 0, 1.67, 0.22, 3.91);
-    part(paint, 0, 0.66, 0, 1.78, 0.53, 4.04);
-    part(glass, 0, (high + 0.9) / 2, 0.22, 1.54, high - 0.9, 2.12);
-    part(glass, 0, 1.12, -0.94, 1.52, 0.65, 0.19, 0.55);
-    part(glass, 0, (high + 0.88) / 2, rear, 1.52, high - 0.8, wagon ? 0.44 : 0.5, -0.29);
-    part(patrol ? ivory : paint, 0, high, 0.25 + (wagon ? 0.17 : 0), 1.59, 0.1, wagon ? 2.48 : 2.09);
-    part(black, 0, 0.6, -2.034, 0.91, 0.23, 0.04);
-    part(ivory, 0, 0.53, 2.035, 0.46, 0.14, 0.035);
-    if (taxi) {
-      part(black, 0, high + 0.09, 0.07, 0.65, 0.09, 0.22);
-      part(ivory, 0, high + 0.175, 0.07, 0.53, 0.12, 0.18);
-    }
+    if (!parked && lights.visible && lights.count < lights.instanceMatrix.count)
+      lights.setMatrixAt(lights.count++, root.matrix);
+    bodies.draw(c, root.matrix);
+    if (carStyle(c.id) === 12) part(0xffdc76, 0, 1.507, 0.08, 0.495, 0.124, 0.225, 0, lamps);
     for (const side of [-1, 1]) {
-      if (taxi) {
-        part(navy, side * 0.895, 0.78, 0, 0.024, 0.11, 3.78);
-        if (near) for (let k = -3; k <= 3; k++) part(ivory, side * 0.91, 0.78, k * 0.22, 0.014, 0.106, 0.106);
-      }
-      part(lights.visible ? 0xfffbe1 : 0xffedb0, side * 0.659, 0.725, -2.04, 0.38, 0.16, 0.041, 0, lamps);
       part(
-        c.braking ? 0xff3020 : lights.visible ? 0xd52718 : 0x96201e,
-        side * 0.66,
-        0.725,
-        2.04,
-        0.4,
-        0.17,
-        0.046,
+        lights.visible && !parked ? 0xfffdea : 0xffedb7,
+        side * 0.567,
+        0.728,
+        -2.06,
+        0.292,
+        0.105,
+        0.021,
         0,
         lamps,
       );
-      part(paint, side * 0.78, (high + 0.9) / 2, 0.19, 0.063, high - 0.84, 0.106);
-      if (near) {
-        part(paint, side * 0.931, 0.998, -0.799, 0.188, 0.125, 0.163);
-        part(black, side * 0.896, 0.825, 0.022, 0.022, 0.041, 0.195);
-        part(0x9bbcc9, side * 0.773, high - 0.11, -0.349, 0.017, 0.045, 0.8);
-        part(paint, side * 0.77, 1.146, -0.92, 0.086, 0.62, 0.083, 0.55);
-      }
+      part(
+        c.braking ? 0xff3225 : lights.visible && !parked ? 0xe53021 : 0xa22a21,
+        side * 0.57,
+        0.709,
+        2.044,
+        0.265,
+        0.097,
+        0.022,
+        0,
+        lamps,
+      );
       for (const axle of [-1, 1]) {
-        // Let each tyre follow easing joints independently of the chassis.
         let hub = 0.33;
-        if (w && Math.abs(c.x) > 336) {
-          contact.set(side * 0.818, 0, axle * 1.34).applyMatrix4(root.matrix);
+        if (w && !parked && (Math.abs(c.x) > 336 || c.z < -640)) {
+          contact.set(side * 0.8, 0, axle * 1.34).applyMatrix4(root.matrix);
           hub += (w.height(contact.x, contact.z, contact.y) - contact.y) / root.matrix.elements[5];
         }
-        part(black, side * 0.818, hub, axle * 1.34, 0.235, 0.66, 0.66, c.roll / 0.33, round);
-        if (near) part(0xb9c5bd, side * 0.941, hub, axle * 1.34, 0.025, 0.39, 0.39, c.roll / 0.33, round);
-      }
-      if (patrol) {
-        part(ivory, side * 0.895, 0.71, 0, 0.03, 0.18, 3.75);
-        part(0xffbf35, side * 0.921, 0.718, 0.1, 0.03, 0.355, 0.31);
-        const on = (Math.floor(t * 8) % 2 === 0) === side > 0;
-        part(
-          on ? (side > 0 ? 0x51deff : 0xff4430) : navy,
-          side * 0.383,
-          1.613,
-          0.08,
-          0.53,
-          0.15,
-          0.286,
-          0,
-          lamps,
-        );
+        part(black, side * 0.8, hub, axle * 1.34, 0.224, 0.66, 0.66, c.roll / 0.33, round);
+        part(0xb9c5bd, side * 0.912, hub, axle * 1.34, 0.019, 0.397, 0.397, c.roll / 0.33, round);
+        if (near) {
+          part(0x394556, side * 0.924, hub, axle * 1.34, 0.014, 0.267, 0.267, c.roll / 0.33, round);
+          for (let j = 0; j < 3; j++)
+            part(
+              0xe0ddd2,
+              side * 0.934,
+              hub,
+              axle * 1.34,
+              0.015,
+              0.294,
+              0.042,
+              c.roll / 0.33 + (j * Math.PI) / 3,
+            );
+        }
       }
     }
-    if (patrol) part(black, 0, 1.516, 0.08, 1.36, 0.073, 0.297);
   }
   function person(p: Visitor, near: boolean, t: number) {
     const c = w?.climate;
@@ -218,7 +199,7 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     const seated = p.activity === 'seated',
       shopping = p.activity === 'shopping',
       phone = umbrella ? 0 : (p.phone ?? 0),
-      top = shirts[i % 7],
+      top = p.vendor ? ivory : p.jog ? 0xe04d3e : shirts[i % 7],
       pants = i % 3 ? navy : 0xa77352,
       scale = seated || p.tennis ? 1 : 0.92 + 0.02 * (i % 8);
     const swing = Math.sin(p.phase) * p.walk,
@@ -232,13 +213,36 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     const tuck = brace * 0.36;
     part(skin, 0, 1.562, -0.018 - tuck, 0.266, 0.32, 0.258);
     part(hair, 0, 1.714, 0.013 - tuck, 0.282, 0.117, 0.293);
+    if (p.vendor) {
+      part(0x17655e, 0, 1.003, -0.145, 0.409, 0.613, 0.044);
+      part(0x184d50, 0, 1.698, -0.073, 0.319, 0.071, 0.392);
+      part(0xf2a943, 0, 1.05, -0.173, 0.21, 0.032, 0.021);
+    }
+    if (p.jog) {
+      part(ivory, 0, 1.635, -0.018 - tuck, 0.281, 0.056, 0.274);
+      part(navy, 0, 0.89, 0, 0.434, 0.162, 0.293);
+    }
+    if (p.dog) {
+      const coat = i % 2 ? 0xb96534 : 0x945738;
+      part(coat, 0.216, 0.352, -1.044, 0.276, 0.29, 0.526);
+      part(coat, 0.216, 0.532, -1.301, 0.263, 0.267, 0.268);
+      part(ivory, 0.216, 0.474, -1.463, 0.169, 0.125, 0.14);
+      part(black, 0.216, 0.515, -1.534, 0.092, 0.06, 0.062);
+      part(0xd8422b, 0.216, 0.419, -1.239, 0.282, 0.07, 0.128);
+      part(coat, 0.217, 0.53, -0.743, 0.064, 0.303, 0.087, 0.39 + 0.28 * Math.sin(6 * t));
+      for (const s of [-1, 1]) {
+        part(black, 0.216 + s * 0.133, 0.55, -1.253, 0.062, 0.195, 0.101, -0.44);
+        for (const k of [-1, 1])
+          part(ivory, 0.216 + s * 0.079, 0.142, -1.034 + k * 0.177, 0.083, 0.284, 0.088, s * k * swing * 0.49);
+      }
+    }
     if (near) {
       part(hair, 0, 1.602, 0.098 - tuck, 0.284, i % 3 ? 0.146 : 0.436, 0.113);
       part(skin, 0, 1.563, -0.159 - tuck, 0.065, 0.073, 0.057);
       part(ivory, 0, 1.373, 0, 0.283, 0.044, 0.29);
-      if (i % 4 === 1) part(top, 0, 1.713, -0.096 - tuck, 0.324, 0.049, 0.33);
+      if (!p.vendor && i % 4 === 1) part(top, 0, 1.713, -0.096 - tuck, 0.324, 0.049, 0.33);
       if (i % 5 === 2 && !seated) part(0x734430, 0, 1.097, 0.195, 0.323, 0.394, 0.133);
-      if (i % 6 === 0) {
+      if (i % 6 === 0 && !p.jog && !p.vendor) {
         part(0xe0a84f, 0, 1.704, -tuck, 0.49, 0.036, 0.48);
         part(0xffdc88, 0, 1.766, -tuck, 0.31, 0.116, 0.319);
       }
@@ -249,15 +253,18 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
         bag = shopping && s === -1,
         lift = s === 1 ? Math.max(phone, p.gesture ?? 0) : 0,
         holding = umbrella && s === 1,
-        arm = holding
-          ? (p.activity === 'talking' ? -0.26 : 0.03) + 0.035 * swing
-          : p.tennis && s === 1
-            ? 0.46 + 0.66 * lift
-            : bag
-              ? 0.12 - hip * 0.24
-              : seated
-                ? 0.79
-                : panic * 1.22 - hip + lift * 0.76;
+        arm =
+          p.dog && s === 1
+            ? 0.45
+            : holding
+              ? (p.activity === 'talking' ? -0.26 : 0.03) + 0.035 * swing
+              : p.tennis && s === 1
+                ? 0.46 + 0.66 * lift
+                : bag
+                  ? 0.12 - hip * 0.24
+                  : seated
+                    ? 0.79
+                    : panic * 1.22 - hip + lift * 0.76;
       const x = s * 0.115,
         kneeY = 0.9 - 0.407 * Math.cos(hip),
         kneeZ = -0.407 * Math.sin(hip);
@@ -285,17 +292,33 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
         0.268,
       );
       part(top, s * 0.257, 1.324 - 0.131 * Math.cos(arm), -0.131 * Math.sin(arm), 0.129, 0.316, 0.18, arm);
-      const bend = holding
-        ? 2.29 + 0.045 * swing
-        : p.tennis && s === 1
-          ? arm + 0.2
-          : arm + (seated ? 0.76 : 0) + lift * (seated ? 0.94 : 1.76);
+      const bend = p.jog
+        ? arm + 1.38
+        : holding
+          ? 2.29 + 0.045 * swing
+          : p.tennis && s === 1
+            ? arm + 0.2
+            : arm + (seated ? 0.76 : 0) + lift * (seated ? 0.94 : 1.76);
       const elbowY = 1.324 - 0.27 * Math.cos(arm),
         elbowZ = -0.27 * Math.sin(arm);
       const handY = elbowY - 0.34 * Math.cos(bend),
         handZ = elbowZ - 0.34 * Math.sin(bend);
       part(skin, s * 0.257, (elbowY + handY) / 2, (elbowZ + handZ) / 2, 0.111, 0.367, 0.129, bend);
       if (holding && c) shades.hold(p, root.matrix, handY, handZ, c, t);
+      if (p.dog && s === 1) {
+        const dy = handY - 0.451,
+          dz = handZ + 1.236;
+        part(
+          0x7f3330,
+          0.257,
+          handY - dy / 2,
+          handZ - dz / 2,
+          0.021,
+          Math.hypot(dy, dz),
+          0.021,
+          Math.atan2(dz, dy),
+        );
+      }
       if (p.tennis && s === 1) {
         // Follow the palm on the approach swing. Full extension meets the
         // ball at the same instant on either side of the net.
@@ -322,16 +345,22 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
       if (near) part(black, s * 0.061, 1.605, -0.149 - tuck, 0.027, 0.028, 0.012);
     }
   }
-  return (cars: Motor[], people: Resident[], eye: Spot, t: number, hideBus = false) => {
+  return (cars: Motor[], people: Resident[], eye: Spot, t: number, hideBus = false, parked: Motor[] = []) => {
     bus.visible = false;
     const c = w?.climate;
     glow.opacity = c ? Math.min(1, Math.max(c.night, 1.15 * c.rain, c.mist - 0.1)) : 0;
     lights.visible = glow.opacity > 0.025;
     for (const b of groups) b.count = 0;
+    bodies.reset();
     for (const c of cars) {
       const d = Math.hypot(c.x - eye.x, c.z - eye.z);
-      if (!c.police && (!hideBus || c.id !== 0) && d < 112) vehicle(c, t, d < 48);
+      if (!c.police && (!hideBus || c.id !== 0) && d < 112) vehicle(c, d < 40);
     }
+    for (const c of parked) {
+      const d = Math.hypot(c.x - eye.x, c.z - eye.z);
+      if (d < 112) vehicle(c, d < 40, true);
+    }
+    bodies.finish();
     for (const p of people) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (d < 68) person(p, d < 28, t);
@@ -344,8 +373,14 @@ export function makeStreetCast(scene: T.Scene, source: T.Group, w?: StreetsWorld
     shades.mesh.visible = shades.mesh.count > 0;
     for (const b of groups) {
       if (!b.count) continue;
+      b.instanceMatrix.clearUpdateRanges();
+      b.instanceMatrix.addUpdateRange(0, b.count * 16);
       b.instanceMatrix.needsUpdate = true;
-      if (b.instanceColor) b.instanceColor.needsUpdate = true;
+      if (b.instanceColor) {
+        b.instanceColor.clearUpdateRanges();
+        b.instanceColor.addUpdateRange(0, b.count * 3);
+        b.instanceColor.needsUpdate = true;
+      }
     }
   };
 }

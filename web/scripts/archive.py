@@ -28,6 +28,14 @@ costs EUR 2. Use the action again to cancel a wait, request the next stop
 or step off when the doors open. V switches between the cabin and exterior.
 An onboard save resumes on the most recent clear platform.
 
+Street Life  /  Local update
+Visit the red and green produce stalls or approach a painted food window on
+foot. Use F/E, A/Cross or the gold button to eat. The prompt shows the price.
+Full health costs nothing. Check the receipt under Wallet. Newsstands offer
+free directions. Businesses follow local hours; try 12:30 in After Dark.
+Allow crossing traffic to clear before driving into a junction. The parked
+street vehicles are scenery. The red hatchback, scooter and truck are yours.
+
 Complete Edition  /  Phase 10
 Choose Free roam and open Phone > Play. Find Breakwater fishing or Five darts,
 select GPS, walk to the gold ring and press F/E. Use Space, A/Cross or touch.

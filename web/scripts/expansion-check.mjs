@@ -12,7 +12,7 @@ export function checkExpansion(w, update) {
   assert.equal(shells.length, 54);
   assert.equal(avenues.length, 118);
   assert.equal(blocks.length, 54);
-  const vertices = [0, 0],
+  const vertices = [0, 0, 0],
     peaks = [0, 0, 0];
   let totalBytes = 0;
   for (const [k, o] of shells.entries()) {
@@ -24,7 +24,7 @@ export function checkExpansion(w, update) {
         positions = geo.getAttribute('position');
       assert(positions.count > 0 && positions.count <= 60000 && geo.index.count <= 90000);
       for (const index of geo.index.array) assert(index < positions.count);
-      vertices[i] += positions.count;
+      vertices[Math.min(i, 2)] += positions.count;
       totalBytes += geo.index.array.byteLength;
       for (const attribute of Object.values(geo.attributes)) totalBytes += attribute.array.byteLength;
       geo.computeBoundingBox();
@@ -50,7 +50,7 @@ export function checkExpansion(w, update) {
   console.log(
     '54 blocks: highest points',
     peaks.map((h) => h.toFixed(2)),
-    'm, mean shell/detail vertices',
+    'm, mean shell/detail/street vertices',
     vertices.map((v) => Math.round(v / 54)),
     (totalBytes / 1048576).toFixed(1),
     'MiB packed.',

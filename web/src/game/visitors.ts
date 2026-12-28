@@ -2,7 +2,7 @@ import type { Local } from './residents';
 import type { Target, Spot } from './layout';
 import { clamp } from './spatial';
 
-export type Visitor = Local & { tennis?: boolean };
+export type Visitor = Local & { tennis?: boolean; dog?: boolean; jog?: boolean; vendor?: boolean };
 const east = Math.PI / 2,
   west = -east;
 const period = 1.85;

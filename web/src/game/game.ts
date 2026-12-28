@@ -50,6 +50,7 @@ import { loadHarbor } from './portGame';
 import { createHero } from './hero';
 import { pierContact } from './lifeArt';
 import { createLife } from './life';
+import { shopLight } from './shopAtlas';
 import { createDrive } from './driver';
 import { Input, $ } from './controls';
 import { Player } from './player';
@@ -140,7 +141,7 @@ async function launch() {
     screenMatrix = new T.Matrix4();
   load(0.84, 'Opening the shops');
   await nextFrame();
-  const life = createLife(w, port.fleet);
+  const life = createLife(w, port.fleet, districts.map);
   w.traffic = life.traffic;
   const drives = createDrive(w, port.fleet);
   w.parked = drives.cars;
@@ -375,6 +376,7 @@ async function launch() {
     const fill = (1 - 0.855 * c.night) * (1 - 0.35 * c.rain - 0.18 * c.mist) + c.flash * 0.24;
     for (const material of paint) material.emissiveIntensity = fill;
     lamps(Math.max(c.night, c.mist * 0.4, c.rain * 0.25), t);
+    shopLight.value = Math.max(c.night * (c.hour < 5 ? 0.36 : 1), c.rain * 0.33, c.mist * 0.21);
     light.update(view.cam, view.focus, c, t, dt, after.reduced);
     illuminate(c, eye, t, after.reduced);
     vessels.draw(operators.active?.id, {
@@ -594,6 +596,10 @@ async function launch() {
     if (room()) return 'Rest & save';
     if (garage()) return 'Call vehicle · €15';
     if (diner()) return 'Lunch · €5';
+    if (player.hero.grounded) {
+      const prompt = life.street.prompt(player.target);
+      if (prompt) return prompt;
+    }
     return passage.prompt();
   }
   function endDuty(cancel = false) {
@@ -689,6 +695,7 @@ async function launch() {
         } else message('Garage full', 'Drive a vehicle out to make room.');
         return;
       }
+      if (player.hero.grounded && life.street.interact(player.target, story, save, message)) return;
     }
     if (!player.car && !player.nearest() && passage.interact()) {
       law.combat.holster();
@@ -1019,7 +1026,17 @@ async function launch() {
       }
       hero.action(passage.aboard || operators.active ? null : law.combat.pose, view.cam);
       if (state === 'play') {
-        fx.update(t, p, pose.stride, pose.grounded, patrol, passage.aboard, after, operators.active);
+        fx.update(
+          t,
+          p,
+          pose.stride,
+          pose.grounded,
+          patrol,
+          passage.aboard,
+          after,
+          operators.active,
+          life.street.hub(p),
+        );
         cityDisplay(after, story, p, !fx.enabled);
         hud.draw(
           p,

@@ -12,9 +12,9 @@ export function checkRegionalLife(w, life, dock) {
   w.traffic = life.traffic;
   life.reset();
   assert.equal(life.waterfront.length, 25);
-  assert.equal(cars.length, 46);
+  assert.equal(cars.length, 91);
   assert.equal(walkers.length, 108);
-  assert.equal(new Set(life.traffic.map((c) => c.id)).size, 89);
+  assert.equal(new Set(life.traffic.map((c) => c.id)).size, 134);
   for (const b of blocks) {
     const residents = walkers.filter((p) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2);
     assert.equal(residents.length, 2);
@@ -90,7 +90,7 @@ export function checkRegionalLife(w, life, dock) {
   w.parked.push(parked);
   try {
     life.reset(saved);
-    assert.equal(cars.length, 46);
+    assert.equal(cars.length, 91);
     assert(cars.every((c) => dist(c, saved) >= 8 && dist(c, parked) >= 8));
   } finally {
     w.parked.pop();

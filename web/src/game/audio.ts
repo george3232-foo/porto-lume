@@ -137,11 +137,12 @@ export class Soundscape {
     line: Stop['line'] | null,
     after: AfterDark,
     rig?: Rig | null,
+    street = 0,
   ) {
     if (!this.ctx || !this.enabled) return;
     const shelter = !!line || after.shelter(p);
     this.radio?.update(after.r.station, after.r.volume, t, after.volumeAt(p), false);
-    this.ambience?.update(after.c, p, t, shelter, false, rig?.id);
+    this.ambience?.update(after.c, p, t, shelter, false, rig?.id, street);
     this.fleet?.update(rig, t);
     const now = this.ctx.currentTime;
     const speed = Math.abs(p.speed),

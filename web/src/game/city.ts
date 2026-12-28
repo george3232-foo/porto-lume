@@ -1,6 +1,10 @@
 import { buildDistricts } from './districts';
 import * as T from 'three';
-import { X, Z, type World } from './layout';
+import { X, Z } from './layout';
+import type { StreetsWorld } from './spatial';
+import { Studio } from './streetArt';
+import { neutral } from './shopAtlas';
+import { StreetBlock, streetMap } from './streetLayout';
 import { regionalPaint, cityPaint, windowArt, display, label, dial, enamel, roof, stone } from './cityPaint';
 import { Masonry } from './cityMesh';
 
@@ -28,7 +32,11 @@ const signs = [
   [24, 18, 26, 30, 28],
 ];
 
-export function buildCity(w: World) {
+export function buildCity(w: StreetsWorld) {
+  const map = streetMap(),
+    studio = new Studio(neutral);
+  let street: StreetBlock | undefined;
+  const waterfrontDetail: { x: number; z: number; meshes: T.Mesh[] }[] = [];
   const paint = cityPaint(),
     m = new Masonry(),
     fine = new Masonry();
@@ -193,7 +201,18 @@ export function buildCity(w: World) {
       m.deck(x, h + 0.46, z, width - 0.3, depth - 0.3, wax);
     }
     for (let s = 0; s < 4; s++) {
-      frame(x + ([0, 1, 0, -1][s] * width) / 2, z + ([1, 0, -1, 0][s] * depth) / 2, s);
+      const fx = x + ([0, 1, 0, -1][s] * width) / 2,
+        fz = z + ([1, 0, -1, 0][s] * depth) / 2;
+      frame(fx, fz, s);
+      if (street) {
+        const span = s % 2 ? depth : width,
+          n = Math.max(2, Math.floor(span / 3.1));
+        for (let k = 0; k < n; k++) {
+          const entrance = (s + front) % 2 === 0 && k === Math.floor((n - 1) / 2);
+          if (entrance || s !== front)
+            street.bay(fx, fz, s, ((k + 0.5) / n - 0.5) * span, span / n, entrance ? 'door' : 'window', true);
+        }
+      }
       facade(
         s % 2 ? depth : width,
         levels,
@@ -488,6 +507,10 @@ export function buildCity(w: World) {
       cx = (X[i] + X[i + 1]) / 2;
       cz = (Z[j] + Z[j + 1]) / 2;
       const half = (X[i + 1] - X[i]) / 2 - 9.8;
+      // Leave the original seaside row, rail viaduct and tram approaches intact.
+      street = j
+        ? new StreetBlock({ x: cx, z: cz, w: X[i + 1] - X[i], d: Z[j] - Z[j + 1], i, j }, -1)
+        : undefined;
       if (!j) waterfront(i, half);
       else if (i === 2 && j < 3) plaza(j === 2);
       else lanes(i, j, half);
@@ -501,8 +524,19 @@ export function buildCity(w: World) {
       detail.addLevel(fine.mesh(paint), 0);
       detail.addLevel(new T.Group(), 72, 0.1);
       block.add(shell, detail);
+      if (street) waterfrontDetail.push({ x: cx, z: cz, meshes: street.build(w, studio, block, map) });
       block.userData.cityScenery = true;
       w.scene.add(block);
     }
-  return buildDistricts(w, regionalPaint(), m, fine);
+  const districts = buildDistricts(w, regionalPaint(), m, fine, studio, map);
+  return Object.assign(
+    (x: number, z: number) => {
+      districts(x, z);
+      for (const cell of waterfrontDetail) {
+        const d = Math.hypot(x - cell.x, z - cell.z);
+        for (const mesh of cell.meshes) mesh.visible = d < (mesh.visible ? 116 : 107);
+      }
+    },
+    { map },
+  );
 }

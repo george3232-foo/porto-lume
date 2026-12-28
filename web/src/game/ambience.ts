@@ -15,7 +15,15 @@ export function createAmbience(ctx: AudioContext, master: AudioNode, noise: Audi
     active?.fade();
     active = undefined;
   }
-  function update(c: Climate, p: Target, t: number, shelter: boolean, muted: boolean, duty?: Rig['id']) {
+  function update(
+    c: Climate,
+    p: Target,
+    t: number,
+    shelter: boolean,
+    muted: boolean,
+    duty?: Rig['id'],
+    street = 0,
+  ) {
     const next = duty === 'plane' || duty === 'heli' ? 'air' : duty === 'rail' ? 'rail' : undefined;
     // Release already-scheduled aircraft or timetable cues on takeover.
     if (muted || t < last || next !== reserved) stop();
@@ -23,7 +31,7 @@ export function createAmbience(ctx: AudioContext, master: AudioNode, noise: Audi
     last = t;
     if (muted) return;
     active ??= listen(ctx, master, noise, t);
-    active.mix(c, p, t, shelter, reserved);
+    active.mix(c, p, t, shelter, reserved, street);
   }
   return { update, stop };
 }
@@ -139,7 +147,7 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
     quietUntil = start,
     quarter = -1,
     previous = start - 0.1;
-  function mix(c: Climate, p: Target, t: number, shelter: boolean, reserved?: 'air' | 'rail') {
+  function mix(c: Climate, p: Target, t: number, shelter: boolean, reserved?: 'air' | 'rail', street = 0) {
     // Keep the strike audible on localLight's beat when reduced motion hides it.
     const strike = c.flash > 0.02 || (c.rain > 0.02 && Math.abs(((t + 8.4) % 13.6) - 10.6) < 0.1);
     if (c.weather === 'storm') {
@@ -264,8 +272,9 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
       for (let i = 0; i < 4; i++) sound('sine', pan, i * 0.074, 0.068, level, hz, hz * 1.035, 0.019);
     }
     if (t >= talk) {
-      talk = t + random(1.6, 4.2);
+      talk = t + random(1.6, 4.2) / (1 + 0.64 * street);
       const crowd = Math.max(
+        street,
         station,
         near(20, 4, 47),
         plaza,
@@ -278,6 +287,10 @@ function listen(ctx: AudioContext, master: AudioNode, noise: AudioBuffer, start:
       const level = 0.026 * Math.max(club, (0.15 + 0.85 * crowd) * busy) * (1 - 0.57 * c.rain);
       const hz = random(115, 209),
         pan = random(-0.74, 0.74);
+      if (street > 0.32) {
+        sound('noise', -pan, 0.52, 0.135, 0.026 * street, 2456, 675, 0.004);
+        sound('sine', -pan, 0.59, 0.17, 0.008 * street, 1885, 1876, 0.002);
+      }
       for (let i = 0; i < 4; i++)
         sound(
           'voice',

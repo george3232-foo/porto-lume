@@ -15,6 +15,7 @@ type Settings = {
   duty?: Rig['id'];
   reserved?: Rig['id'];
   working?: boolean;
+  street?: number;
   station?: number;
   club?: number;
   volume?: number;
@@ -73,6 +74,7 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
       duty,
       reserved = duty,
       working,
+      street = 0,
       station = 0,
       club = 0,
       volume = 1,
@@ -122,6 +124,7 @@ async function render(name: string, settings: (tick: number) => Settings, ticks 
         indoors,
         silent,
         reserved,
+        street,
       );
     }
     if (silent) check(total === before, `${name}: created voices while muted`);
@@ -204,6 +207,9 @@ export async function run() {
     }
   }
   const clear = await render('Clear', () => ({ weather: 'clear' }), 75);
+  const street = await render('Street tables', () => ({ weather: 'clear', street: 1 }), 75);
+  check(street.stats.total > clear.stats.total && street.stats.maxLive <= 32, 'Street voices and crockery');
+  rows.push(street.stats);
   const storm = await render('Storm', () => ({ weather: 'storm' }), 75);
   check(storm.stats.rms > clear.stats.rms * 1.5 && storm.stats.maxLive <= 32, 'Storm level or source budget');
   const across = (name: string, x: number, z: number, indoors = false) =>

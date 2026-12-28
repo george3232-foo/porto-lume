@@ -1,4 +1,5 @@
 import { shell } from './shells';
+import type { StreetBlock } from './streetLayout';
 import type { Masonry } from './cityMesh';
 import { dial, storefront, enamel, label, roof, stone, windowArt } from './cityPaint';
 import type { World } from './layout';
@@ -17,7 +18,7 @@ const sides = [-1, 1];
 
 // Each half-block faces out from a shared back lane. In a plot, +Z always
 // points towards the front gate, including on the north side of the lane.
-export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
+export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry, street: StreetBlock) {
   const width = b.w - 20,
     length = b.d / 2 - 13;
   let origin = 0,
@@ -288,8 +289,12 @@ export function buildSuburbs(w: World, b: Block, m: Masonry, fine: Masonry) {
       path(x, (3 + end) / 2, shop < 0 ? 2.1 : a + 1, end - 3);
     }
     house(x, front - d / 2, a, d, seed, seed % 3 === 1 && shop < 0 ? 1 : 2, shop, false, open);
+    const side = direction === 1 ? 0 : 2;
+    street.keep(origin + direction * x, direction * front, side, 3.15, end - front + 2);
     if (drive) {
       const apron = front - 1.5 + (seed % 3);
+      street.keep(origin + direction * gx, direction * end, side, 5, 2);
+      street.driveway(origin + direction * gx, direction * (apron + 3.1), side, seed);
       path(gx, (apron + end) / 2, 4.53, end - apron);
       for (const s of sides) fine.deck(gx + s * 1.15, 0.15, (apron + end) / 2, 0.24, end - apron, 0xc7ac8c);
       garage(gx, apron - 3.25, seed);

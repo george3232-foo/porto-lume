@@ -25,7 +25,8 @@ import { buildRooms } from './src/game/rooms';
 import { checkWork } from './scripts/work-check.mjs';
 import { checkExpansion, checkRoutes, checkHighwayViews, checkVisitors } from './scripts/expansion-check.mjs';
 import { checkRegionalLife } from './scripts/regional-life-check.mjs';
-import { a1, A1_LENGTH } from './src/game/region';
+import { checkStreetLife } from './scripts/street-check.mjs';
+import { a1, A1_LENGTH, NX, NZ } from './src/game/region';
 import { Passage } from './src/game/passage';
 import { platformPoint } from './src/game/services';
 import { checkWaterfront } from './scripts/waterfront-check.mjs';
@@ -81,11 +82,12 @@ checkClinic(w);
 checkLandmarks(w);
 checkExpansion(w, updateDistricts);
 checkRoutes();
-const life = createLife(w, dock.fleet),
+const life = createLife(w, dock.fleet, updateDistricts.map),
   drive = createDrive(w, dock.fleet),
   hero = createHero(w);
 const [red, riva, van] = drive.cars;
 w.parked = drive.cars;
+checkStreetLife(w, life, drive.cars);
 
 for (const c of drive.cars) {
   let bad = 0;
@@ -151,7 +153,7 @@ function walk(x, z) {
 }
 assert.equal(dock.fleet.length, 11);
 assert.equal(life.waterfront.length, 25);
-assert.equal(life.traffic.length, 89);
+assert.equal(life.traffic.length, 134);
 assert.ok(w.solids.length > 650);
 for (const s of w.solids)
   assert.ok(Object.values(s).every(Number.isFinite) && s.right >= s.left && s.far >= s.near && s.hi > s.lo);
@@ -201,8 +203,43 @@ const driveTowards = (px, pz, r = 4, speed = 9) => {
   let peakY = 0,
     peakSpeed = 0;
   let frame = 0;
+  // A left turn crosses the oncoming lane. Wait on our own side until a
+  // moving car has time to pass the mouth of the side street.
+  const entering = car.yaw;
+  let waiting = journey.free && turnBy(Math.atan2(px - car.x, car.z - pz) - entering) < -1;
   while (dist(car, goal) > r && ++frame < 3700) {
-    const d = turnBy(Math.atan2(px - car.x, car.z - pz) - car.yaw);
+    if (waiting) {
+      const approaching = w.traffic.some((c) => {
+        const dx = c.x - car.x,
+          dz = c.z - car.z;
+        const ahead = dx * Math.sin(entering) - dz * Math.cos(entering),
+          across = dx * Math.cos(entering) + dz * Math.sin(entering);
+        return (
+          c.speed > 0.5 &&
+          Math.cos(c.yaw - entering) < -0.91 &&
+          across < -2.6 &&
+          across > -6 &&
+          ahead > -0.2 &&
+          ahead < 10 + 2.5 * c.speed
+        );
+      });
+      if (approaching) {
+        controls.right = 0;
+        controls.forward = car.speed > 0.2 ? -1 : 0;
+        ticks();
+        continue;
+      }
+      waiting = false;
+    }
+    // Aim down the lane after a turn. Aiming directly at a goal hundreds of
+    // metres away lets the test driver cut across the parking strip.
+    let vx = px - car.x,
+      vz = car.z - pz;
+    if (car.z < -201 && car.z > -602 && Math.abs(car.x) < 324) {
+      if (Math.abs(vx) < 8 && NX.some((x) => Math.abs(Math.abs(x - px) - 2.25) < 0.01)) vz = clamp(vz, -9, 9);
+      if (Math.abs(vz) < 8 && NZ.some((z) => Math.abs(Math.abs(z - pz) - 2.25) < 0.01)) vx = clamp(vx, -9, 9);
+    }
+    const d = turnBy(Math.atan2(vx, vz) - car.yaw);
     let cap = Math.min(speed, Math.abs(d) > 0.49 ? 3.65 : car.z < -675 ? 27 : 17, dist(car, goal) * 0.7 + 2.8);
     if (journey.chapter >= 4 || journey.free) {
       // Follow the vehicle ahead at a safe distance. The scripted driver uses
@@ -212,7 +249,22 @@ const driveTowards = (px, pz, r = 4, speed = 9) => {
       for (const other of w.traffic) {
         const dx = other.x - car.x,
           dz = other.z - car.z;
-        if (other.police || Math.abs(dx * north + dz * dir) > 2.22) continue;
+        if (other.police) continue;
+        // Yield to a vehicle already committed to crossing our lane. Evaluate
+        // both its current footprint and the next second of travel.
+        const angle = other.yaw - car.yaw,
+          lateral = dx * north + dz * dir,
+          ahead = dx * dir - dz * north;
+        if (
+          ahead > 0 &&
+          ahead < 19 &&
+          Math.abs(Math.sin(angle)) > 0.82 &&
+          Math.abs(lateral) < (other.length + car.width) / 2 + 0.3 + other.speed * 1.02 &&
+          (lateral * Math.sin(angle) < 0 || Math.abs(lateral) < (other.length + car.width) / 2 + 0.13)
+        ) {
+          cap = Math.min(cap, Math.sqrt(Math.max(0, (ahead - (car.length + other.width) / 2 - 1.75) * 12)));
+        }
+        if (Math.abs(lateral) > 2.22) continue;
         const lead = dx * dir - dz * north,
           alignment = Math.cos(car.yaw - other.yaw);
         if (lead <= 0 || lead > 24 || alignment < 0.4) continue;
@@ -644,7 +696,7 @@ function explore() {
   journey.toggle();
   const time = journey.clock,
     start = red.distance;
-  assert(journey.free && player.seated && player.car === red && w.traffic.length === 89);
+  assert(journey.free && player.seated && player.car === red && w.traffic.length === 134);
   drivePath([
     [34.25, 2, 5],
     [34.25, -104, 4, 11],

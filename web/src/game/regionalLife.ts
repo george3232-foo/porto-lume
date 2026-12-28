@@ -3,24 +3,31 @@ import { countryY } from './country';
 import type { Climate } from './skyState';
 import type { Motor, Resident } from './life';
 import type { Car, Pose, Spot, Target, Traffic } from './layout';
-import { NX, NZ, a1, A1_LENGTH, blocks, deckY, flare, highway, avenues } from './region';
+import { NX, NZ, a1, A1_LENGTH, blocks, deckY, flare, highway, avenues, type Block } from './region';
 import { dist, type StreetsWorld } from './spatial';
 
 const { abs, min, max, cos, sin, sqrt, PI } = Math;
-const paths = blocks.flatMap(({ i, j, x, z, w, d }) => [
-  {
-    horizontal: true,
-    lo: x - w / 2 + 10.2,
-    hi: x + w / 2 - 10.2,
-    lane: z + ((i + j) % 2 ? 1 : -1) * (d / 2 - 7.65),
-  },
-  {
-    horizontal: false,
-    lo: z - d / 2 + 10.2,
-    hi: z + d / 2 - 10.2,
-    lane: x + ((i + 2 * j) % 3 ? 1 : -1) * (w / 2 - 7.65),
-  },
-]);
+export function regionalSides({ i, j }: Block) {
+  return [(i + j) % 2 ? 0 : 2, (i + 2 * j) % 3 ? 1 : 3];
+}
+const paths = blocks.flatMap((b) => {
+  const { x, z, w, d } = b,
+    [across, along] = regionalSides(b);
+  return [
+    {
+      horizontal: true,
+      lo: x - w / 2 + 10.2,
+      hi: x + w / 2 - 10.2,
+      lane: z + (across === 0 ? 1 : -1) * (d / 2 - 7.65),
+    },
+    {
+      horizontal: false,
+      lo: z - d / 2 + 10.2,
+      hi: z + d / 2 - 10.2,
+      lane: x + (along === 1 ? 1 : -1) * (w / 2 - 7.65),
+    },
+  ];
+});
 const junctions = NZ.slice(1).flatMap((z) => NX.map((x) => ({ x, z })));
 const sq = (a: Spot, b: Spot) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
@@ -120,6 +127,13 @@ export function createRegionalLife(
     [7, 9, 3, 5, 1],
     [1, 5, 4, 6, 1],
     [4, 8, 4, 6, 0],
+    // Through services on each side of the spine, the cross-town shopping
+    // streets and the outer neighbourhoods. Keep both directions in use.
+    [2, 5, 1, 6, 0],
+    [5, 7, 1, 6, 0],
+    [3, 6, 1, 6, 1],
+    [0, 4, 1, 5, 0],
+    [6, 9, 2, 6, 1],
   ])
     lanes.push(circuit(l, r, b, t, !!reverse, NX, NZ));
   const firstCountry = lanes.length;
@@ -149,7 +163,7 @@ export function createRegionalLife(
     lanes.forEach((lane, i) => {
       const fast = i < 2,
         rural = i >= firstCountry,
-        count = fast ? 8 : rural ? 4 - ((i - firstCountry) % 3) : 3;
+        count = fast ? 8 : rural ? 4 - ((i - firstCountry) % 3) : 5;
       for (let j = 0; j < count; j++) {
         const id = 25 + drivers.length;
         for (let k = 0; k < 90; k++) {
@@ -206,11 +220,14 @@ export function createRegionalLife(
           const px = q.x - player.x,
             pz = q.z - player.z;
           const approach = px * sin(player.yaw) - pz * cos(player.yaw);
+          // A car claiming the box at 17 m still needs to clear the far lane.
+          // Include that travel time before committing against a moving player.
+          const clearance = min(4.6, (ahead + 7) / max(5.2, c.speed) + 0.4);
           const yieldToPlayer =
             abs(player.y - c.y) < 1.8 &&
             abs(px * cos(player.yaw) + pz * sin(player.yaw)) < 5.4 &&
             approach > -5 &&
-            approach < 7 + player.speed * 1.6 &&
+            approach < 7 + max(0, player.speed) * clearance &&
             (abs(sin(player.yaw - c.yaw)) > 0.45 || abs(approach) < 6);
           if (owner || yieldToPlayer) room = min(room, ahead - 9);
           else if (ahead < 17 && (ahead < 12 || c.speed > 1)) claims.set(q, c);
